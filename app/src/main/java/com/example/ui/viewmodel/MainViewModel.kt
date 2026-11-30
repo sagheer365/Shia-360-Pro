@@ -34,14 +34,6 @@ import com.example.data.repository.OfflineContentRepository
 import com.example.data.repository.ShiaIslamicEventsRepository
 import com.example.data.repository.UserPreferencesRepository
 import android.net.NetworkCapabilities
-import com.example.ai.AiBackgroundSyncManager
-import com.example.ai.AiContentProcessor
-import com.example.ai.AiContentSettings
-import com.example.ai.AiDashboardState
-import com.example.ai.AiSettingsStore
-import com.example.ai.PendingContentQueueManager
-import com.example.ai.TranslationProgressManager
-import com.example.data.local.AiVerificationStatus
 import com.example.data.local.ShiaAppDatabase
 import com.example.notifications.PrayerNotificationHelper
 import com.example.notifications.ShiaPrayerTimeCalculator
@@ -129,12 +121,6 @@ data class UniversalSearchUiState(
     val history: List<SearchHistoryRecord> = emptyList()
 )
 
-data class AiManagerUiMeta(
-    val isScanning: Boolean = false,
-    val isRunningManualBatch: Boolean = false,
-    val statusMessage: String? = null
-)
-
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -145,15 +131,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     private val searchRepo by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         UniversalSearchRepository(application, contentRepo = contentRepo)
-    }
-    private val aiQueueManager by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        PendingContentQueueManager(application, contentRepo = contentRepo)
-    }
-    private val aiProgressManager by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        TranslationProgressManager(application)
-    }
-    private val aiContentProcessor by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        AiContentProcessor(application)
     }
 
     private val _contentState = MutableStateFlow<ContentState>(ContentState.Ready())
@@ -171,19 +148,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _refineRequested = MutableStateFlow(false)
     private val _cachedHistory = MutableStateFlow<List<SearchHistoryRecord>>(emptyList())
     private val _searchSuggestions = MutableStateFlow(UniversalSearchRepository.POPULAR_QUERIES)
-
-    private val _aiManagerUiMeta = MutableStateFlow(AiManagerUiMeta())
-    val aiManagerUiMeta: StateFlow<AiManagerUiMeta> = _aiManagerUiMeta
-
-    val aiDashboardState: StateFlow<AiDashboardState> = flow {
-        emitAll(aiProgressManager.observeDashboardState())
-    }
-        .flowOn(Dispatchers.IO)
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = AiDashboardState(settings = AiContentSettings())
-        )
 
     private var connectivityManager: ConnectivityManager? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
@@ -343,7 +307,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         initializeUniversalSearchEngine()
         startClockAndTimezoneMonitor()
         syncSchedulesAndAstronomyOnLaunch()
-        initializeAiContentCompletionSystem()
     }
 
     fun ensureQuranLoaded() {
@@ -474,21 +437,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        // Check SQLite metadata quickly, then pre-warm the in-memory index well after Home Frame 1 renders
+        // Check SQLite metadata quickly; only build index on first install (fastCount == 0).
+        // When already indexed, prewarm lazily when UniversalSearchScreen opens so cold launch stays lightweight.
         viewModelScope.launch(Dispatchers.IO) {
             delay(450L)
+            var existingCount = 0
             try {
-                val fastCount = runCatching { searchRepo.getExistingIndexCountFast() }.getOrDefault(0)
-                if (fastCount > 0) {
-                    _searchMeta.value = _searchMeta.value.copy(first = false, second = fastCount)
+                existingCount = runCatching { searchRepo.getExistingIndexCountFast() }.getOrDefault(0)
+                if (existingCount > 0) {
+                    _searchMeta.value = _searchMeta.value.copy(first = false, second = existingCount)
                 }
             } finally {
                 if (_searchMeta.value.first) {
                     _searchMeta.value = _searchMeta.value.copy(first = false)
                 }
             }
-            delay(1_850L)
-            prewarmSearchEngine()
+            if (existingCount == 0) {
+                delay(1_850L)
+                prewarmSearchEngine()
+            }
         }
 
         // Ultra-responsive debounced offline search — zero SQLite reads on keystrokes, instant cancellation
@@ -683,137 +650,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _refineRequested.value = false
     }
 
-    // =========================================================================
-    // AI-POWERED ISLAMIC CONTENT COMPLETION SYSTEM CONTROLS
-    // =========================================================================
-
-    private fun initializeAiContentCompletionSystem() {
-        viewModelScope.launch(Dispatchers.IO) {
-            delay(1_400L)
-            val settings = AiSettingsStore.get(getApplication())
-            val dao = ShiaAppDatabase.getInstance(getApplication()).aiContentDao()
-            if (dao.getAllQueueItems().isEmpty()) {
-                runCatching { aiQueueManager.scanAppAndEnqueueMissing() }
-            }
-            if (settings.backgroundProcessingEnabled && !settings.isPaused) {
-                AiBackgroundSyncManager.schedulePeriodicSync(getApplication())
-                if (checkIsOnlineNow()) {
-                    AiBackgroundSyncManager.enqueueWhenConnected(getApplication())
-                }
-            }
-        }
-    }
-
-    fun scanLibraryForMissingAiContent() {
-        viewModelScope.launch(Dispatchers.IO) {
-            _aiManagerUiMeta.value = _aiManagerUiMeta.value.copy(
-                isScanning = true,
-                statusMessage = "Scanning Duas, Ziyarats, Quran translations, Tafseer, Events & Masoomeen..."
-            )
-            val report = runCatching { aiQueueManager.scanAppAndEnqueueMissing() }.getOrNull()
-            _aiManagerUiMeta.value = _aiManagerUiMeta.value.copy(
-                isScanning = false,
-                statusMessage = if (report != null) {
-                    "Scan complete: ${report.newlyQueuedCount} newly queued • ${report.totalQueueItems} total tracked items."
-                } else {
-                    "Scan failed. Please try again."
-                }
-            )
-            val settings = AiSettingsStore.get(getApplication())
-            if (report != null && report.totalQueueItems > 0 && settings.backgroundProcessingEnabled && !settings.isPaused) {
-                AiBackgroundSyncManager.enqueueWhenConnected(getApplication())
-            }
-        }
-    }
-
-    fun processAiBatchNow() {
-        viewModelScope.launch(Dispatchers.IO) {
-            _aiManagerUiMeta.value = _aiManagerUiMeta.value.copy(
-                isRunningManualBatch = true,
-                statusMessage = "Processing queued Urdu translations & Tafseer sequentially..."
-            )
-            val dao = ShiaAppDatabase.getInstance(getApplication()).aiContentDao()
-            if (dao.getAllQueueItems().isEmpty()) {
-                runCatching { aiQueueManager.scanAppAndEnqueueMissing() }
-            }
-            val result = runCatching {
-                aiContentProcessor.processSequentialBatch(maxItems = 3, ignorePause = true)
-            }.getOrNull()
-            if (result != null && (result.processedCount > 0 || result.syncedFromCentralCount > 0)) {
-                // Reload offline catalogs so completed translations appear immediately across the app
-                refreshOfflineCatalogsAfterAiUpdate()
-            }
-            _aiManagerUiMeta.value = _aiManagerUiMeta.value.copy(
-                isRunningManualBatch = false,
-                statusMessage = if (result != null) {
-                    "Synced ${result.syncedFromCentralCount} from central library • Processed ${result.processedCount} • Failed: ${result.failedCount} (${result.stoppedReason})"
-                } else {
-                    "Autonomous sync paused temporarily; will retry automatically when online."
-                }
-            )
-        }
-    }
-
-    fun pauseAiProcessing() {
-        AiSettingsStore.update(getApplication()) { it.copy(isPaused = true) }
-        AiBackgroundSyncManager.cancelWork(getApplication())
-        _aiManagerUiMeta.value = _aiManagerUiMeta.value.copy(statusMessage = "AI content processing paused.")
-    }
-
-    fun resumeAiProcessing() {
-        AiSettingsStore.update(getApplication()) { it.copy(isPaused = false) }
-        AiBackgroundSyncManager.schedulePeriodicSync(getApplication())
-        AiBackgroundSyncManager.enqueueWhenConnected(getApplication())
-        _aiManagerUiMeta.value = _aiManagerUiMeta.value.copy(statusMessage = "AI content processing resumed.")
-    }
-
-    fun retryFailedAiItems() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val count = ShiaAppDatabase.getInstance(getApplication()).aiContentDao().resetFailedItemsToPending()
-            AiBackgroundSyncManager.enqueueWhenConnected(getApplication())
-            _aiManagerUiMeta.value = _aiManagerUiMeta.value.copy(
-                statusMessage = "Re-queued $count failed item(s) for automatic retry."
-            )
-        }
-    }
-
-    fun updateAiSettings(transform: (AiContentSettings) -> AiContentSettings) {
-        val updated = AiSettingsStore.update(getApplication(), transform)
-        if (updated.backgroundProcessingEnabled && !updated.isPaused) {
-            AiBackgroundSyncManager.schedulePeriodicSync(getApplication())
-            AiBackgroundSyncManager.enqueueWhenConnected(getApplication())
-        } else {
-            AiBackgroundSyncManager.cancelWork(getApplication())
-        }
-    }
-
-    fun markAiContentHumanReviewed(contentId: String, notes: String = "") {
-        viewModelScope.launch(Dispatchers.IO) {
-            ShiaAppDatabase.getInstance(getApplication()).aiContentDao().updateVerificationStatus(
-                contentId = contentId,
-                status = AiVerificationStatus.HUMAN_REVIEWED,
-                notes = notes
-            )
-            _aiManagerUiMeta.value = _aiManagerUiMeta.value.copy(
-                statusMessage = "Marked as Human Reviewed."
-            )
-        }
-    }
-
-    private suspend fun refreshOfflineCatalogsAfterAiUpdate() {
-        contentLoadMutex.withLock {
-            OfflineContentRepository.invalidateCachesForAiUpdate()
-            val cur = _contentState.value as? ContentState.Ready ?: return@withLock
-            if (cur.duas.isNotEmpty() || cur.ziarat.isNotEmpty()) {
-                runCatching { contentRepo.getDuaZiaratEntries() }
-            }
-            if (cur.surahs.isNotEmpty()) {
-                runCatching { contentRepo.getQuranSurahs() }
-            }
-            _contentState.value = buildInitialContentState()
-        }
-    }
-
     private fun checkIsOnlineNow(): Boolean {
         return runCatching {
             val cm = getApplication<Application>().getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
@@ -898,8 +734,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         nowMillis = nowMs
                     )
                     val nextMidnightMs = zdtNow.toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-                    val candidates = listOf(summary.sunriseEpochMillis, summary.sunsetEpochMillis, nextMidnightMs)
-                        .filter { it > nowMs }
+                    val candidates = listOf(
+                        summary.fajrEpochMillis,
+                        summary.sunriseEpochMillis,
+                        summary.maghribEpochMillis,
+                        summary.sunsetEpochMillis,
+                        nextMidnightMs
+                    ).filter { it > nowMs }
                     nextBoundaryMs = candidates.minOrNull() ?: Long.MAX_VALUE
                 }
 
@@ -930,11 +771,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         }
                         // Trigger automatic online discovery for pending offline searches
                         PendingSearchSyncScheduler.enqueueWhenConnected(getApplication())
-                        // Trigger automatic sequential AI content completion queue when online
-                        val aiSettings = AiSettingsStore.get(getApplication())
-                        if (aiSettings.backgroundProcessingEnabled && !aiSettings.isPaused) {
-                            AiBackgroundSyncManager.enqueueWhenConnected(getApplication())
-                        }
                     }
                 }
 
@@ -1028,8 +864,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleDarkLightQuick() {
-        val current = uiState.value.preferences.themeMode
-        val next = if (current == ThemeMode.DARK) ThemeMode.LIGHT else ThemeMode.DARK
+        val currentState = uiState.value
+        val isCurrentlyDark = when (currentState.preferences.themeMode) {
+            ThemeMode.AUTO -> currentState.prayerSummary.isAutoDarkPeriod
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+            ThemeMode.SYSTEM -> false
+        }
+        val next = if (isCurrentlyDark) ThemeMode.LIGHT else ThemeMode.DARK
         setThemeMode(next)
     }
 

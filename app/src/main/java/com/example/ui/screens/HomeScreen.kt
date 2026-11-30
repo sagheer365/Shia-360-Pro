@@ -1,13 +1,8 @@
 package com.example.ui.screens
 
 import android.Manifest
-import android.content.Context
-import android.graphics.Matrix
 import android.graphics.Paint as AndroidPaint
 import android.graphics.RectF
-import android.graphics.SweepGradient
-import android.os.PowerManager
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
@@ -65,7 +60,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -73,7 +67,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,7 +88,6 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -119,9 +111,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import com.example.R
 import com.example.data.model.HomepageLayoutStyle
 import com.example.data.model.PageTransitionStyle
@@ -132,6 +121,8 @@ import com.example.notifications.ResolvedDeviceLocation
 import com.example.notifications.ShiaPrayerTimeCalculator
 import com.example.notifications.ShiaPrayerTimeCalculator.DailyPrayerSummary
 import com.example.ui.components.UniversalSearchFab
+import com.example.ui.components.animatedSmoothRainbowBorder
+import com.example.ui.components.rememberSmoothBorderPhase
 import com.example.ui.components.sampleSmoothSearchColorArgb
 import com.example.ui.components.parchmentIncomingPageTransition
 import com.example.ui.components.parchmentOutgoingPageTransition
@@ -194,6 +185,7 @@ fun HomeScreen(
 
     val systemDark = isSystemInDarkTheme()
     val isDark = when (prefs.themeMode) {
+        ThemeMode.AUTO -> summary.isAutoDarkPeriod
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> systemDark
@@ -548,7 +540,7 @@ fun HomeScreen(
     }
 
     val isClassicLayout = activeHomepageLayout == HomepageLayoutStyle.CLASSIC_ISLAMIC
-    val rainbowPhaseState = rememberRainbowBorderPhase(enabled = isClassicLayout)
+    val rainbowPhaseState = rememberSmoothBorderPhase(enabled = isClassicLayout)
 
     Box(
         modifier = Modifier
@@ -964,7 +956,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Left Search Pill — button fill smoothly changes color; border remains static
+                // Left Search Pill — button fill smoothly cycles across expanded colors; static thin border
                 Surface(
                     onClick = onOpenSearch,
                     interactionSource = searchInteraction,
@@ -1037,7 +1029,7 @@ fun HomeScreen(
                             scaleX = locationScale
                             scaleY = locationScale
                         }
-                        .animatedRainbowBorder(
+                        .animatedSmoothRainbowBorder(
                             phaseProvider = { rainbowPhaseState.value },
                             phaseOffset = 0.74f,
                             speedMultiplier = 1.05f,
@@ -1107,7 +1099,7 @@ fun HomeScreen(
                     Icon(
                         imageVector = Icons.Default.Settings,
                         contentDescription = "Settings",
-                        tint = Color(0xFFC61C1C),
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(21.dp)
                     )
                     Text(
@@ -1717,32 +1709,8 @@ private fun ParchmentSingleSheetContent(
     }
 }
 
-// Pre-packed ARGB stops (8 rainbow hues + closing stop = stop 0 for seamless 360° GPU SweepGradient)
-private val RainbowBorderDarkArgb = intArrayOf(
-    Color(0xFFFF4D4F).toArgb(), // Red
-    Color(0xFFFF8A3D).toArgb(), // Orange
-    Color(0xFFFFD54F).toArgb(), // Yellow
-    Color(0xFF34D399).toArgb(), // Green
-    Color(0xFF22D3EE).toArgb(), // Cyan
-    Color(0xFF4C8DFF).toArgb(), // Blue
-    Color(0xFFA78BFA).toArgb(), // Purple
-    Color(0xFFF472B6).toArgb(), // Pink
-    Color(0xFFFF4D4F).toArgb()  // Seamless wrap back to Red
-)
-
-private val RainbowBorderLightArgb = intArrayOf(
-    Color(0xFFD93025).toArgb(), // Red
-    Color(0xFFE37400).toArgb(), // Orange
-    Color(0xFFC59600).toArgb(), // Rich Amber-Yellow (crisp on white)
-    Color(0xFF188038).toArgb(), // Green
-    Color(0xFF00838F).toArgb(), // Cyan
-    Color(0xFF1A73E8).toArgb(), // Blue
-    Color(0xFF7B1FA2).toArgb(), // Purple
-    Color(0xFFC2185B).toArgb(), // Pink
-    Color(0xFFD93025).toArgb()  // Seamless wrap back to Red
-)
-
-// Staggered phase offsets & gently varied speeds so every homepage card glides independently
+// Staggered phase offsets, varied speeds, and palette start indices so every homepage card
+// displays crisp non-mixing solid + light border segments independently.
 private val CardRainbowPhaseOffsets = floatArrayOf(
     0.00f, 0.13f, 0.27f,
     0.41f, 0.55f, 0.68f,
@@ -1754,172 +1722,6 @@ private val CardRainbowSpeedMultipliers = floatArrayOf(
     0.95f, 1.11f, 0.89f,
     1.04f, 0.96f, 1.08f
 )
-
-/**
- * Checks whether system animations should be paused (Battery Saver or Reduce Motion).
- */
-private fun shouldPauseAmbientBorderAnimation(context: Context): Boolean {
-    val powerSave = runCatching {
-        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-        pm?.isPowerSaveMode == true
-    }.getOrDefault(false)
-    if (powerSave) return true
-
-    val animatorScale = runCatching {
-        Settings.Global.getFloat(
-            context.contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f
-        )
-    }.getOrDefault(1f)
-    return animatorScale <= 0f
-}
-
-/**
- * Optimized lifecycle-aware continuous phase clock for smooth rainbow borders:
- * - Pauses completely in background (`repeatOnLifecycle(Lifecycle.State.STARTED)`) -> 0% background battery
- * - Respects Android Battery Saver and system Reduce Motion settings
- * - Frame-budget throttled to ~40fps (25ms cadence), imperceptibly smooth for a serene 14s glide
- *   while cutting GPU/CPU work by >60% on 90Hz/120Hz and low-end devices
- * - Read ONLY inside `drawWithCache`'s Draw phase -> ZERO Compose recompositions per frame
- */
-@Composable
-private fun rememberRainbowBorderPhase(
-    enabled: Boolean = true,
-    cycleDurationSeconds: Float = 6.5f
-): State<Float> {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val phaseState = remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(lifecycleOwner, enabled, cycleDurationSeconds) {
-        if (!enabled) return@LaunchedEffect
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            if (shouldPauseAmbientBorderAnimation(context)) return@repeatOnLifecycle
-            val minEmitIntervalNanos = 16_000_000L // Crisp ~60fps smooth zero-allocation GPU sweep
-            var lastFrameNanos = 0L
-            var lastEmitNanos = 0L
-            var accumulatedPhase = phaseState.floatValue
-            while (true) {
-                withFrameNanos { frameNanos ->
-                    if (lastFrameNanos != 0L) {
-                        val dtSec = ((frameNanos - lastFrameNanos) / 1_000_000_000f)
-                            .coerceIn(0f, 0.05f)
-                        accumulatedPhase = (accumulatedPhase + dtSec / cycleDurationSeconds) % 1000f
-                        if (frameNanos - lastEmitNanos >= minEmitIntervalNanos) {
-                            phaseState.floatValue = accumulatedPhase
-                            lastEmitNanos = frameNanos
-                        }
-                    } else {
-                        lastEmitNanos = frameNanos
-                    }
-                    lastFrameNanos = frameNanos
-                }
-            }
-        }
-    }
-    return phaseState
-}
-
-/**
- * High-performance, zero-per-frame-allocation Google-style animated rainbow border using a
- * hardware-accelerated GPU [SweepGradient] + reusable [Matrix] inside [drawWithCache].
- *
- * Responsiveness features:
- * - Automatically adapts stroke width & capsule corner radius to component size, screen density,
- *   orientation, foldable/tablet widths, and multi-window resizes
- * - Smoothly thickens border & adds a subtle luminous sheen on touch press or mouse/trackpad hover
- * - Zero object allocations per frame and zero Compose recompositions
- */
-private fun Modifier.animatedRainbowBorder(
-    phaseProvider: () -> Float,
-    phaseOffset: Float,
-    speedMultiplier: Float,
-    cornerRadiusDp: Dp = 18.dp,
-    isPill: Boolean = false,
-    strokeWidthDp: Dp = 1.5.dp,
-    emphasisProvider: () -> Float = { 0f },
-    isDark: Boolean
-): Modifier = this.drawWithCache {
-    val colorsArgb = if (isDark) RainbowBorderDarkArgb else RainbowBorderLightArgb
-    val cx = size.width * 0.5f
-    val cy = size.height * 0.5f
-    val sweepShader = SweepGradient(cx, cy, colorsArgb, null)
-    val shaderMatrix = Matrix()
-
-    // Responsive stroke thickness scaled smoothly for compact phones vs. large tablets/foldables
-    val minDimPx = minOf(size.width, size.height)
-    val sizeScale = if (isPill) {
-        (size.height / 44.dp.toPx()).coerceIn(0.92f, 1.25f)
-    } else {
-        (minDimPx / 106.dp.toPx()).coerceIn(0.88f, 1.28f)
-    }
-    val baseStrokePx = strokeWidthDp.toPx() * sizeScale
-    val baseCornerPx = cornerRadiusDp.toPx()
-
-    val strokePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-        style = AndroidPaint.Style.STROKE
-        shader = sweepShader
-        strokeWidth = baseStrokePx
-    }
-
-    val haloPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-        style = AndroidPaint.Style.STROKE
-        shader = sweepShader
-    }
-
-    val borderRect = RectF()
-    val haloRect = RectF()
-
-    onDrawWithContent {
-        drawContent()
-        val t = ((phaseProvider() * speedMultiplier + phaseOffset) % 1f + 1f) % 1f
-        val emphasis = emphasisProvider().coerceIn(0f, 1f)
-
-        // Rotate the pre-allocated SweepGradient in-place (zero allocations!)
-        shaderMatrix.setRotate(t * 360f, cx, cy)
-        sweepShader.setLocalMatrix(shaderMatrix)
-
-        val currentStrokePx = baseStrokePx * (1f + 0.45f * emphasis)
-        val halfStroke = currentStrokePx * 0.5f
-        val radiusPx = if (isPill) {
-            (size.height - currentStrokePx).coerceAtLeast(0f) * 0.5f
-        } else {
-            (baseCornerPx - halfStroke).coerceAtLeast(0f)
-        }
-
-        borderRect.set(
-            halfStroke,
-            halfStroke,
-            (size.width - halfStroke).coerceAtLeast(halfStroke),
-            (size.height - halfStroke).coerceAtLeast(halfStroke)
-        )
-        strokePaint.strokeWidth = currentStrokePx
-
-        drawIntoCanvas { canvas ->
-            val nativeCanvas = canvas.nativeCanvas
-            if (emphasis > 0.02f) {
-                val haloStroke = currentStrokePx * 2.4f
-                val haloHalf = haloStroke * 0.5f
-                haloRect.set(
-                    haloHalf,
-                    haloHalf,
-                    (size.width - haloHalf).coerceAtLeast(haloHalf),
-                    (size.height - haloHalf).coerceAtLeast(haloHalf)
-                )
-                haloPaint.strokeWidth = haloStroke
-                haloPaint.alpha = ((if (isDark) 78f else 56f) * emphasis).toInt().coerceIn(0, 255)
-                val haloRadius = if (isPill) {
-                    (size.height - haloStroke).coerceAtLeast(0f) * 0.5f
-                } else {
-                    (baseCornerPx - haloHalf).coerceAtLeast(0f)
-                }
-                nativeCanvas.drawRoundRect(haloRect, haloRadius, haloRadius, haloPaint)
-            }
-            nativeCanvas.drawRoundRect(borderRect, radiusPx, radiusPx, strokePaint)
-        }
-    }
-}
 
 @Composable
 private fun ClassicIslamicGridSection(
@@ -2019,7 +1821,7 @@ private fun ClassicIslamicMenuCard(
                 scaleX = pressScale
                 scaleY = pressScale
             }
-            .animatedRainbowBorder(
+            .animatedSmoothRainbowBorder(
                 phaseProvider = rainbowPhaseProvider,
                 phaseOffset = phaseOffset,
                 speedMultiplier = speedMultiplier,

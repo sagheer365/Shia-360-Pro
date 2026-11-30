@@ -237,7 +237,7 @@ fun IslamicCalendarScreen(
                     Icon(
                         imageVector = Icons.Default.Tune,
                         contentDescription = "Calendar Settings",
-                        tint = MaterialTheme.colorScheme.onBackground,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp)
                     )
                 }

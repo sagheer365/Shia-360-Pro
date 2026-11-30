@@ -142,6 +142,9 @@ object ShiaPrayerTimeCalculator {
         val isDaytime: Boolean = true,
         val isBeforeSunrise: Boolean = false,
         val isAfterSunset: Boolean = false,
+        val isAutoDarkPeriod: Boolean = false,
+        val fajrEpochMillis: Long = 0L,
+        val maghribEpochMillis: Long = 0L,
         val sunriseEpochMillis: Long = 0L,
         val sunsetEpochMillis: Long = 0L,
         val solarNoonEpochMillis: Long = 0L,
@@ -382,6 +385,15 @@ object ShiaPrayerTimeCalculator {
                 hijriAdjustmentDays = settings.hijriDateAdjustmentDays
             ).sunriseEpochMillis) + sunriseOffsetMs
 
+        val fajrPrayer = prayerTimes.first { it.key == PrayerKey.FAJR }
+        val maghribPrayer = prayerTimes.first { it.key == PrayerKey.MAGHRIB }
+        val fajrMinutes = fajrPrayer.hour * 60 + fajrPrayer.minute
+        val maghribMinutes = maghribPrayer.hour * 60 + maghribPrayer.minute
+        // Subh (Fajr) to Maghrib = White/Light mode; Maghrib through night until Fajr = Dark mode
+        val isAutoDarkPeriod = nowMinutes < fajrMinutes || nowMinutes >= maghribMinutes
+        val fajrEpochMs = localDate.atTime(fajrPrayer.hour, fajrPrayer.minute).atZone(zone).toInstant().toEpochMilli()
+        val maghribEpochMs = localDate.atTime(maghribPrayer.hour, maghribPrayer.minute).atZone(zone).toInstant().toEpochMilli()
+
         // Exact Day vs Night rule:
         // Day Mode iff current time >= today's Sunrise AND current time < today's Sunset
         // Otherwise Night Mode (Moon Arc: Left = Active Sunset, Right = Next Sunrise)
@@ -538,6 +550,9 @@ object ShiaPrayerTimeCalculator {
             isDaytime = isDaytimeNow,
             isBeforeSunrise = isBeforeSunrise,
             isAfterSunset = isAfterSunset,
+            isAutoDarkPeriod = isAutoDarkPeriod,
+            fajrEpochMillis = fajrEpochMs,
+            maghribEpochMillis = maghribEpochMs,
             sunriseEpochMillis = effectiveSunriseMs,
             sunsetEpochMillis = effectiveSunsetMs,
             solarNoonEpochMillis = effectiveNoonMs,

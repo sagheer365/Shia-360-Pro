@@ -133,19 +133,10 @@ import com.example.ui.components.parchmentIncomingPageTransition
 import com.example.ui.components.parchmentOutgoingPageTransition
 import com.example.ui.components.resolveIncomingZIndex
 import com.example.ui.components.resolveOutgoingZIndex
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
-import com.example.ai.AiCategoryProgress
-import com.example.ai.AiContentSettings
-import com.example.ai.AiDashboardState
-import com.example.data.local.AiCompletedContentEntity
-import com.example.data.local.AiContentCategory
 import com.example.ui.theme.JameelNooriNastaliqFontFamily
 import com.example.ui.theme.ScheherazadeNewFontFamily
 import com.example.ui.viewmodel.AppUiState
@@ -261,14 +252,7 @@ fun SettingsScreen(
     onSendTestShahadatAlert: () -> Unit = {},
     // G. Backup Export & Import
     onExportBackupJson: suspend () -> String = { "{}" },
-    onImportBackupJson: suspend (String) -> Boolean = { false },
-    // H. AI Content Completion System
-    aiDashboardState: AiDashboardState = AiDashboardState(),
-    onOpenAiContentManager: () -> Unit = {},
-    onUpdateAiSettings: ((AiContentSettings) -> AiContentSettings) -> Unit = {},
-    onPauseAiProcessing: () -> Unit = {},
-    onResumeAiProcessing: () -> Unit = {},
-    onRetryFailedAiItems: () -> Unit = {}
+    onImportBackupJson: suspend (String) -> Boolean = { false }
 ) {
     if (onBack != null) {
         BackHandler(onBack = onBack)
@@ -298,7 +282,6 @@ fun SettingsScreen(
     var backupJsonText by remember { mutableStateOf("") }
     var backupStatusMessage by remember { mutableStateOf<String?>(null) }
     var showAboutDialog by remember { mutableStateOf<String?>(null) }
-    var showAiAdditionsReportDialog by remember { mutableStateOf(false) }
     var cacheBytes by remember { mutableLongStateOf(0L) }
     var cacheClearedBanner by remember { mutableStateOf(false) }
 
@@ -583,238 +566,6 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // =========================================================================
-            // OFFLINE ISLAMIC LIBRARY & AI ADDITIONS REPORT (ZERO-CONFIGURATION)
-            // =========================================================================
-            item(key = "section_offline_library_updates") {
-                val aiSettings = aiDashboardState.settings
-                val emeraldColor = if (isDark) Color(0xFF66BB6A) else Color(0xFF1B5E20)
-                val goldColor = if (isDark) Color(0xFFFFD54F) else Color(0xFFB8860B)
-
-                SettingsCategoryCard(
-                    icon = Icons.Default.AutoAwesome,
-                    titleEn = "Offline Library & Additions Report",
-                    titleUr = "آف لائن لائبریری اور نئے تراجم کی رپورٹ",
-                    crimsonColor = crimsonHeaderColor,
-                    cardBgColor = cardBgColor,
-                    cardBorderColor = cardBorderColor
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (isUrduUi) "اردو تراجم اور تفسیر خودکار اپ ڈیٹ" else "Automatic Offline Urdu & Tafseer Library",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = when {
-                                    aiDashboardState.totalItems == 0 ->
-                                        "Scanning bundled Quran, Duas & Ziyarats to detect missing Urdu content."
-                                    aiDashboardState.pendingCount == 0 ->
-                                        "All detected Duas, Ziyarats & Quran content are updated offline."
-                                    else ->
-                                        "${aiDashboardState.activeStageLabel} • ${aiDashboardState.estimatedRemainingLabel}"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Text(
-                            text = "${aiDashboardState.globalCompletionPercent}%",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = crimsonHeaderColor
-                        )
-                    }
-
-                    LinearProgressIndicator(
-                        progress = { (aiDashboardState.globalCompletionPercent / 100f).coerceIn(0f, 1f) },
-                        color = crimsonHeaderColor,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                    )
-
-                    // Top Summary Counters: Total Added, Added Today, Remaining
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        LibraryStatChip(
-                            label = if (isUrduUi) "کل نئے شامل" else "AI Added",
-                            value = "${aiDashboardState.totalNewlyAddedCount}",
-                            accent = emeraldColor,
-                            modifier = Modifier.weight(1f)
-                        )
-                        LibraryStatChip(
-                            label = if (isUrduUi) "آج شامل" else "Added Today",
-                            value = "+${aiDashboardState.newlyAddedTodayCount}",
-                            accent = goldColor,
-                            modifier = Modifier.weight(1f)
-                        )
-                        LibraryStatChip(
-                            label = if (isUrduUi) "باقی" else "Remaining",
-                            value = "${aiDashboardState.pendingCount}",
-                            accent = crimsonHeaderColor,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    // Per-Category Breakdown (Duas, Ziyarats, Quran Translation, Quran Tafseer, Topics, Events)
-                    Text(
-                        text = if (isUrduUi) "زمرہ وار مکمل اور نئے شامل کردہ مواد کی رپورٹ" else "Category-Wise Completion & New Additions",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = crimsonHeaderColor
-                    )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        LibraryCategoryReportRow(
-                            titleEn = "Duas (دعائیں)",
-                            progress = aiDashboardState.duasProgress,
-                            newlyAddedNote = if (aiDashboardState.newlyAddedDuasCount > 0) {
-                                "+${aiDashboardState.newlyAddedDuasCount} added (${aiDashboardState.newlyAddedUniqueDuasCount} Dua${if (aiDashboardState.newlyAddedUniqueDuasCount == 1) "" else "s"})"
-                            } else null,
-                            accentColor = crimsonHeaderColor,
-                            addedColor = emeraldColor
-                        )
-                        LibraryCategoryReportRow(
-                            titleEn = "Ziyarat (زیارات)",
-                            progress = aiDashboardState.ziaratProgress,
-                            newlyAddedNote = if (aiDashboardState.newlyAddedZiaratCount > 0) {
-                                "+${aiDashboardState.newlyAddedZiaratCount} added (${aiDashboardState.newlyAddedUniqueZiaratCount} Ziyarat)"
-                            } else null,
-                            accentColor = crimsonHeaderColor,
-                            addedColor = emeraldColor
-                        )
-                        LibraryCategoryReportRow(
-                            titleEn = "Quran Urdu Translation (قرآن ترجمہ)",
-                            progress = aiDashboardState.quranTranslationProgress,
-                            newlyAddedNote = if (aiDashboardState.newlyAddedQuranTranslationsCount > 0) {
-                                "+${aiDashboardState.newlyAddedQuranTranslationsCount} Ayahs added"
-                            } else null,
-                            accentColor = emeraldColor,
-                            addedColor = emeraldColor
-                        )
-                        LibraryCategoryReportRow(
-                            titleEn = "Quran Urdu Tafseer (تفسیرِ قرآن)",
-                            progress = aiDashboardState.quranTafseerProgress,
-                            newlyAddedNote = if (aiDashboardState.newlyAddedQuranTafseerCount > 0) {
-                                "+${aiDashboardState.newlyAddedQuranTafseerCount} Tafseer added"
-                            } else null,
-                            accentColor = goldColor,
-                            addedColor = emeraldColor
-                        )
-                        if (aiDashboardState.quranExplanationProgress.total > 0) {
-                            LibraryCategoryReportRow(
-                                titleEn = "Quran Topics & Explanations",
-                                progress = aiDashboardState.quranExplanationProgress,
-                                newlyAddedNote = null,
-                                accentColor = goldColor,
-                                addedColor = emeraldColor
-                            )
-                        }
-                        LibraryCategoryReportRow(
-                            titleEn = "Masoomeen & Events (معصومین و واقعات)",
-                            progress = aiDashboardState.otherIslamicProgress,
-                            newlyAddedNote = if (aiDashboardState.newlyAddedOtherCount > 0) {
-                                "+${aiDashboardState.newlyAddedOtherCount} added"
-                            } else null,
-                            accentColor = crimsonHeaderColor,
-                            addedColor = emeraldColor
-                        )
-                    }
-
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    // Recent Newly Added Preview + Full Report Button
-                    Text(
-                        text = if (isUrduUi) "حالیہ نئے شامل کردہ تراجم" else "Recently Translated & Added Offline",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    if (aiDashboardState.recentCompleted.isEmpty()) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = crimsonHeaderColor,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = if (isUrduUi) {
-                                        "انٹرنیٹ دستیاب ہونے پر نئے شامل ہونے والے دعا، زیارت اور قرآن کے اردو تراجم یہاں خودکار نظر آئیں گے۔"
-                                    } else {
-                                        "Newly translated Duas, Ziyarats, and Quran items will appear here automatically as background sync adds them offline."
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            aiDashboardState.recentCompleted.take(3).forEach { completedItem ->
-                                RecentAddedSummaryRow(
-                                    item = completedItem,
-                                    emeraldColor = emeraldColor
-                                )
-                            }
-                        }
-                    }
-
-                    OutlinedButton(
-                        onClick = { showAiAdditionsReportDialog = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("open_ai_additions_report_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = null,
-                            tint = crimsonHeaderColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (isUrduUi) {
-                                "نئے شامل تراجم کی مکمل رپورٹ (${aiDashboardState.totalNewlyAddedCount})"
-                            } else {
-                                "View Full New Additions Report (${aiDashboardState.totalNewlyAddedCount})"
-                            },
-                            fontWeight = FontWeight.SemiBold,
-                            color = crimsonHeaderColor
-                        )
-                    }
-
-                    SettingsToggleRow(
-                        title = if (isUrduUi) "صرف وائی فائی پر لائبریری اپ ڈیٹ کریں" else "Download Library Updates on Wi-Fi Only",
-                        subtitle = if (isUrduUi) "موبائل ڈیٹا بچانے کے لیے صرف وائی فائی استعمال کریں" else "Save mobile data by syncing offline updates only on Wi-Fi",
-                        checked = aiSettings.wifiOnly,
-                        onCheckedChange = { wifi -> onUpdateAiSettings { it.copy(wifiOnly = wifi) } },
-                        testTag = "offline_library_wifi_only_switch"
-                    )
-                }
-            }
-
-            // =========================================================================
             // A. APPEARANCE & PAGE TRANSITION ANIMATION
             // =========================================================================
             item(key = "section_appearance") {
@@ -836,9 +587,35 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         FilterChip(
+                            selected = prefs.themeMode == ThemeMode.AUTO,
+                            onClick = { onSetThemeMode(ThemeMode.AUTO) },
+                            label = {
+                                Text(
+                                    if (isUrduUi) "خودکار (صبح تا مغرب)" else "Auto (Subh–Maghrib)",
+                                    maxLines = 1
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1.4f)
+                                .testTag("theme_auto_chip")
+                        )
+                        FilterChip(
+                            selected = prefs.themeMode == ThemeMode.SYSTEM,
+                            onClick = { onSetThemeMode(ThemeMode.SYSTEM) },
+                            label = { Text(if (isUrduUi) "سسٹم" else "System", maxLines = 1) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("theme_system_chip")
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
                             selected = prefs.themeMode == ThemeMode.LIGHT,
                             onClick = { onSetThemeMode(ThemeMode.LIGHT) },
-                            label = { Text(if (isUrduUi) "لائٹ" else "Light Mode") },
+                            label = { Text(if (isUrduUi) "لائٹ" else "Light Mode", maxLines = 1) },
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("theme_light_chip")
@@ -846,18 +623,10 @@ fun SettingsScreen(
                         FilterChip(
                             selected = prefs.themeMode == ThemeMode.DARK,
                             onClick = { onSetThemeMode(ThemeMode.DARK) },
-                            label = { Text(if (isUrduUi) "ڈارک" else "Dark Mode") },
+                            label = { Text(if (isUrduUi) "ڈارک" else "Dark Mode", maxLines = 1) },
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("theme_dark_chip")
-                        )
-                        FilterChip(
-                            selected = prefs.themeMode == ThemeMode.SYSTEM,
-                            onClick = { onSetThemeMode(ThemeMode.SYSTEM) },
-                            label = { Text(if (isUrduUi) "سسٹم" else "System") },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("theme_system_chip")
                         )
                     }
 
@@ -871,54 +640,74 @@ fun SettingsScreen(
                     val accentOptions = listOf(
                         Triple("auto", "Auto", Color(0xFF1A73E8)),
                         Triple("crimson", "Crimson", Color(0xFFC61C1C)),
-                        Triple("emerald", "Emerald", Color(0xFF0F5C3A)),
-                        Triple("gold", "Gold", Color(0xFFA67C1E)),
-                        Triple("maroon", "Maroon", Color(0xFF7B1113))
+                        Triple("emerald", "Emerald", Color(0xFF0F9D58)),
+                        Triple("cobalt", "Cobalt", Color(0xFF1565C0)),
+                        Triple("teal", "Teal", Color(0xFF00796B)),
+                        Triple("violet", "Violet", Color(0xFF6A1B9A)),
+                        Triple("gold", "Gold", Color(0xFFB8860B)),
+                        Triple("orange", "Orange", Color(0xFFE65100)),
+                        Triple("maroon", "Maroon", Color(0xFF7B1113)),
+                        Triple("sky_light", "Sky Light", Color(0xFF4FC3F7)),
+                        Triple("mint_light", "Mint Light", Color(0xFF4DD0B8)),
+                        Triple("lavender_light", "Lavender", Color(0xFFB39DDB)),
+                        Triple("rose_light", "Rose Light", Color(0xFFF48FB1))
                     )
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        accentOptions.forEach { (key, label, swatchColor) ->
-                            val selected = prefs.accentColorKey == key
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable { onSetAccentColorKey(key) }
-                                    .padding(vertical = 6.dp)
-                                    .testTag("accent_color_$key")
+                        accentOptions.chunked(5).forEach { rowItems ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(swatchColor)
-                                        .border(
-                                            width = if (selected) 2.5.dp else 1.dp,
-                                            color = if (selected) MaterialTheme.colorScheme.onBackground else Color.Transparent,
-                                            shape = CircleShape
-                                        ),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (selected) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = label,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(16.dp)
+                                rowItems.forEach { (key, label, swatchColor) ->
+                                    val selected = prefs.accentColorKey == key
+                                    val checkTint = if (swatchColor.luminance() > 0.55f) Color(0xFF111111) else Color.White
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { onSetAccentColorKey(key) }
+                                            .padding(vertical = 5.dp)
+                                            .testTag("accent_color_$key")
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clip(CircleShape)
+                                                .background(swatchColor)
+                                                .border(
+                                                    width = if (selected) 2.5.dp else 1.dp,
+                                                    color = if (selected) MaterialTheme.colorScheme.onBackground else swatchColor.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (selected) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Check,
+                                                    contentDescription = label,
+                                                    tint = checkTint,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                    maxLines = 1
-                                )
+                                repeat(5 - rowItems.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
                             }
                         }
                     }
@@ -2854,28 +2643,13 @@ fun SettingsScreen(
                         }
                     )
                     HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-                    var versionTapCount by remember { mutableIntStateOf(0) }
                     SettingsInfoClickRow(
                         title = "Application Version",
                         subtitle = "Version 1.0.0 (Offline Production Build)",
                         onClick = {
-                            versionTapCount++
-                            if (versionTapCount >= 7 && !aiDashboardState.settings.developerMonitorUnlocked) {
-                                onUpdateAiSettings { it.copy(developerMonitorUnlocked = true) }
-                                showAboutDialog = "Developer System Monitor unlocked in About Application."
-                            } else if (versionTapCount < 5 || aiDashboardState.settings.developerMonitorUnlocked) {
-                                showAboutDialog = "Shia v1.0.0\nPlatform: Android (Jetpack Compose • Material 3)\nOffline Database: Bundled & Verified"
-                            }
+                            showAboutDialog = "Shia v1.0.0\nPlatform: Android (Jetpack Compose • Material 3)\nOffline Database: Bundled & Verified"
                         }
                     )
-                    if (aiDashboardState.settings.developerMonitorUnlocked) {
-                        HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-                        SettingsInfoClickRow(
-                            title = "Developer: Autonomous AI System Monitor",
-                            subtitle = "Admin telemetry, queue progress & scholar review (Zero user setup required)",
-                            onClick = onOpenAiContentManager
-                        )
-                    }
                     HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
                     SettingsInfoClickRow(
                         title = "Privacy Policy",
@@ -3171,344 +2945,6 @@ fun SettingsScreen(
                 }
             }
         )
-    }
-
-    if (showAiAdditionsReportDialog) {
-        val emeraldColor = if (isDark) Color(0xFF66BB6A) else Color(0xFF1B5E20)
-        var selectedFilter by remember { mutableStateOf("ALL") }
-        val filteredAdditions = remember(aiDashboardState.recentCompleted, selectedFilter) {
-            when (selectedFilter) {
-                "DUA" -> aiDashboardState.recentCompleted.filter { it.category == AiContentCategory.DUA }
-                "ZIARAT" -> aiDashboardState.recentCompleted.filter { it.category == AiContentCategory.ZIARAT }
-                "QURAN" -> aiDashboardState.recentCompleted.filter {
-                    it.category == AiContentCategory.QURAN_TRANSLATION ||
-                        it.category == AiContentCategory.QURAN_TAFSEER ||
-                        it.category == AiContentCategory.QURAN_EXPLANATION
-                }
-                "OTHER" -> aiDashboardState.recentCompleted.filter {
-                    it.category == AiContentCategory.MASUM_BIO || it.category == AiContentCategory.ISLAMIC_EVENT
-                }
-                else -> aiDashboardState.recentCompleted
-            }
-        }
-
-        AlertDialog(
-            onDismissRequest = { showAiAdditionsReportDialog = false },
-            title = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = if (isUrduUi) "نئے شامل کردہ تراجم کی رپورٹ" else "AI Additions & Offline Report",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Total Added: ${aiDashboardState.totalNewlyAddedCount} • Today: +${aiDashboardState.newlyAddedTodayCount} • Pending: ${aiDashboardState.pendingCount}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 460.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    // Category Additions Breakdown Pills
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        val filters = listOf(
-                            "ALL" to "All (${aiDashboardState.totalNewlyAddedCount})",
-                            "DUA" to "Duas (${aiDashboardState.newlyAddedDuasCount})",
-                            "ZIARAT" to "Ziyarat (${aiDashboardState.newlyAddedZiaratCount})",
-                            "QURAN" to "Quran (${aiDashboardState.newlyAddedQuranTranslationsCount + aiDashboardState.newlyAddedQuranTafseerCount})",
-                            "OTHER" to "Events (${aiDashboardState.newlyAddedOtherCount})"
-                        )
-                        filters.forEach { (key, label) ->
-                            FilterChip(
-                                selected = selectedFilter == key,
-                                onClick = { selectedFilter = key },
-                                label = { Text(label, style = MaterialTheme.typography.labelSmall) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = crimsonHeaderColor.copy(alpha = 0.14f),
-                                    selectedLabelColor = crimsonHeaderColor
-                                )
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    if (filteredAdditions.isEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "No newly added offline items in this category yet.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(filteredAdditions, key = { it.contentId }) { item ->
-                                val categoryBadge = when (item.category) {
-                                    AiContentCategory.DUA -> "Dua • دعا"
-                                    AiContentCategory.ZIARAT -> "Ziyarat • زیارت"
-                                    AiContentCategory.QURAN_TRANSLATION -> "Quran Translation • ترجمہ"
-                                    AiContentCategory.QURAN_TAFSEER -> "Quran Tafseer • تفسیر"
-                                    AiContentCategory.QURAN_EXPLANATION -> "Quran Topic • موضوع"
-                                    AiContentCategory.MASUM_BIO -> "Masoomeen (ع)"
-                                    AiContentCategory.ISLAMIC_EVENT -> "Islamic Event • واقعہ"
-                                    else -> "Offline Content"
-                                }
-                                val timeText = remember(item.processedAtMillis) {
-                                    SimpleDateFormat("dd MMM, hh:mm a", Locale.ENGLISH).format(Date(item.processedAtMillis))
-                                }
-                                val previewText = item.urduTranslation.ifBlank { item.urduTafseer }
-
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(10.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Surface(
-                                                shape = RoundedCornerShape(6.dp),
-                                                color = emeraldColor.copy(alpha = 0.14f)
-                                            ) {
-                                                Text(
-                                                    text = categoryBadge,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = emeraldColor,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                                )
-                                            }
-                                            Text(
-                                                text = timeText,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-
-                                        Text(
-                                            text = item.titleEn,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Bold
-                                        )
-
-                                        if (item.titleUr.isNotBlank()) {
-                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                                Text(
-                                                    text = item.titleUr,
-                                                    fontFamily = JameelNooriNastaliqFontFamily,
-                                                    fontSize = 15.sp,
-                                                    color = crimsonHeaderColor,
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    textAlign = TextAlign.Right
-                                                )
-                                            }
-                                        }
-
-                                        if (previewText.isNotBlank()) {
-                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                                Text(
-                                                    text = previewText,
-                                                    fontFamily = JameelNooriNastaliqFontFamily,
-                                                    fontSize = 14.sp,
-                                                    lineHeight = 22.sp,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    textAlign = TextAlign.Right
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showAiAdditionsReportDialog = false }) {
-                    Text(if (isUrduUi) "بند کریں" else "Close")
-                }
-            }
-        )
-    }
-}
-
-@Composable
-private fun LibraryStatChip(
-    label: String,
-    value: String,
-    accent: Color,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = accent.copy(alpha = 0.10f),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = accent
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun LibraryCategoryReportRow(
-    titleEn: String,
-    progress: AiCategoryProgress,
-    newlyAddedNote: String?,
-    accentColor: Color,
-    addedColor: Color
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = titleEn,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                text = "${progress.completed} / ${progress.total} (${progress.percent}%)",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = accentColor
-            )
-        }
-        LinearProgressIndicator(
-            progress = { progress.fraction },
-            color = accentColor,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(5.dp)
-                .clip(RoundedCornerShape(3.dp))
-        )
-        if (!newlyAddedNote.isNullOrBlank()) {
-            Text(
-                text = newlyAddedNote,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = addedColor
-            )
-        }
-    }
-}
-
-@Composable
-private fun RecentAddedSummaryRow(
-    item: AiCompletedContentEntity,
-    emeraldColor: Color
-) {
-    val categoryShort = when (item.category) {
-        AiContentCategory.DUA -> "Dua"
-        AiContentCategory.ZIARAT -> "Ziyarat"
-        AiContentCategory.QURAN_TRANSLATION -> "Quran Tr"
-        AiContentCategory.QURAN_TAFSEER -> "Tafseer"
-        AiContentCategory.QURAN_EXPLANATION -> "Topic"
-        AiContentCategory.MASUM_BIO -> "Masoomeen"
-        AiContentCategory.ISLAMIC_EVENT -> "Event"
-        else -> "Added"
-    }
-    val timeText = remember(item.processedAtMillis) {
-        SimpleDateFormat("dd MMM, hh:mm a", Locale.ENGLISH).format(Date(item.processedAtMillis))
-    }
-
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    tint = emeraldColor,
-                    modifier = Modifier.size(16.dp)
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.titleEn,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "$categoryShort • $timeText",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            if (item.titleUr.isNotBlank()) {
-                Text(
-                    text = item.titleUr,
-                    fontFamily = JameelNooriNastaliqFontFamily,
-                    fontSize = 14.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = emeraldColor,
-                    modifier = Modifier.padding(start = 8.dp)
-                )
-            }
-        }
     }
 }
 

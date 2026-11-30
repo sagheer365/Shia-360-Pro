@@ -123,8 +123,8 @@ fun CompactVersePlayButton(
     val isPaused = status == VersePlayStatus.PAUSED
     val isError = status == VersePlayStatus.ERROR
 
-    val idleColor = if (isDark) Color(0xFFE5C158) else Color(0xFF9A6F0C)
-    val activeColor = if (isDark) Color(0xFFFFD54F) else Color(0xFF0E6B47)
+    val idleColor = if (isDark) Color(0xFF34D399) else Color(0xFF0F9D58)
+    val activeColor = if (isDark) Color(0xFF4ADE80) else Color(0xFF0B6B43)
     val errorColor = if (isDark) Color(0xFFFF6E6E) else Color(0xFFC62828)
     val iconColor = when {
         isError -> errorColor
@@ -216,6 +216,7 @@ data class MushafOvalMarker(
     val offset: Int,
     val label: String,
     val isCompactOrb: Boolean = false,
+    val isSmallRoundCircle: Boolean = false,
     val surahNumber: Int = 0,
     val ayahNumber: Int = 0
 )
@@ -248,7 +249,8 @@ data class MushafTextModel(
  */
 fun buildMushafTextModel(
     segments: List<Pair<String, String>>,
-    isCompactOrb: Boolean = false
+    isCompactOrb: Boolean = false,
+    isSmallRoundCircle: Boolean = false
 ): MushafTextModel {
     val sb = StringBuilder()
     val markers = mutableListOf<MushafOvalMarker>()
@@ -266,11 +268,17 @@ fun buildMushafTextModel(
             val colonIdx = badgeLabel.indexOf(':')
             val parsedSurah = if (colonIdx > 0) badgeLabel.substring(0, colonIdx).toIntOrNull() ?: 0 else 0
             val parsedAyah = if (colonIdx > 0) badgeLabel.substring(colonIdx + 1).toIntOrNull() ?: 0 else 0
+            val displayLabel = if (isSmallRoundCircle && parsedAyah > 0) {
+                parsedAyah.toString()
+            } else {
+                badgeLabel
+            }
             markers.add(
                 MushafOvalMarker(
                     offset = markerOffset,
-                    label = badgeLabel,
+                    label = displayLabel,
                     isCompactOrb = isCompactOrb,
+                    isSmallRoundCircle = isSmallRoundCircle,
                     surahNumber = parsedSurah,
                     ayahNumber = parsedAyah
                 )
@@ -356,6 +364,7 @@ private class AyahOvalReplacementSpan(
     private val ringColorArgb: Int,
     private val textColorArgb: Int,
     private val isCompactOrb: Boolean,
+    private val isSmallRoundCircle: Boolean = false,
     private val showPlayTriangle: Boolean = false,
     private val playStatus: VersePlayStatus = VersePlayStatus.IDLE,
     private val idlePlayColorArgb: Int = ringColorArgb,
@@ -366,15 +375,20 @@ private class AyahOvalReplacementSpan(
 
     val lastDrawnBounds = RectF()
 
-    private val sideMarginPx: Float = 4.2f * density
-    private val pillHeightPx: Float = (arabicTextSizePx * if (isCompactOrb) 0.78f else 0.82f)
-        .coerceIn(20f * density, 35f * density)
+    private val sideMarginPx: Float = (if (isSmallRoundCircle) 3.4f else 4.2f) * density
+    private val pillHeightPx: Float = when {
+        isSmallRoundCircle -> (arabicTextSizePx * 0.58f).coerceIn(15.5f * density, 23.5f * density)
+        isCompactOrb -> (arabicTextSizePx * 0.78f).coerceIn(20f * density, 35f * density)
+        else -> (arabicTextSizePx * 0.82f).coerceIn(20f * density, 35f * density)
+    }
 
     private val playIconSizePx: Float = if (showPlayTriangle) (13.0f * density) else 0f
     private val playGapPx: Float = if (showPlayTriangle) (5.5f * density) else 0f
     private val playReservePx: Float = if (showPlayTriangle) (playIconSizePx + playGapPx) else 0f
 
-    private val pillWidthPx: Float = run {
+    private val pillWidthPx: Float = if (isSmallRoundCircle) {
+        pillHeightPx // True compact round circle in Quran Reading Mode
+    } else {
         val aspect = when {
             isCompactOrb && label.length <= 2 -> 1.50f
             isCompactOrb -> 1.66f
@@ -388,22 +402,22 @@ private class AyahOvalReplacementSpan(
 
     private val fillPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
         style = AndroidPaint.Style.FILL
-        color = applyAlpha(ringColorArgb, if (playStatus == VersePlayStatus.PLAYING) 0.24f else 0.12f)
+        val fillAlpha = when {
+            playStatus == VersePlayStatus.PLAYING -> 0.14f
+            ringColorArgb == 0xFF000000.toInt() -> 0.04f
+            else -> 0.08f
+        }
+        color = applyAlpha(ringColorArgb, fillAlpha)
     }
 
     private val outerStrokePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
         style = AndroidPaint.Style.STROKE
-        strokeWidth = 1.35f * density
-        color = applyAlpha(
-            if (playStatus == VersePlayStatus.PLAYING || playStatus == VersePlayStatus.PAUSED) activePlayColorArgb else ringColorArgb,
-            0.94f
-        )
-    }
-
-    private val innerStrokePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-        style = AndroidPaint.Style.STROKE
-        strokeWidth = 0.65f * density
-        color = applyAlpha(ringColorArgb, 0.40f)
+        strokeWidth = 0.85f * density
+        color = if (ringColorArgb == 0xFF000000.toInt()) {
+            0xFF000000.toInt()
+        } else {
+            applyAlpha(ringColorArgb, 0.92f)
+        }
     }
 
     private val playPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
@@ -424,20 +438,29 @@ private class AyahOvalReplacementSpan(
     private val labelPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         textAlign = AndroidPaint.Align.CENTER
-        textScaleX = 1.0f // Always crisp unstretched numerals inside oval
+        textScaleX = 1.0f // Always crisp unstretched numerals inside circle/oval
         color = textColorArgb
-        val scale = when {
-            label.length <= 2 -> 0.50f
-            label.length == 3 -> 0.47f
-            label.length == 4 -> 0.43f
-            label.length == 5 -> 0.39f
-            else -> 0.35f
+        val scale = if (isSmallRoundCircle) {
+            when {
+                label.length <= 1 -> 0.50f
+                label.length == 2 -> 0.44f
+                else -> 0.35f
+            }
+        } else {
+            when {
+                label.length <= 2 -> 0.50f
+                label.length == 3 -> 0.47f
+                label.length == 4 -> 0.43f
+                label.length == 5 -> 0.39f
+                else -> 0.35f
+            }
         }
-        textSize = (pillHeightPx * scale).coerceIn(8.5f * density, 16f * density)
+        val minSize = (if (isSmallRoundCircle) 7.2f else 8.5f) * density
+        val maxSize = (if (isSmallRoundCircle) 13.0f else 16.0f) * density
+        textSize = (pillHeightPx * scale).coerceIn(minSize, maxSize)
     }
 
     private val rect = RectF()
-    private val innerRect = RectF()
     private val trianglePath = android.graphics.Path()
 
     override fun getSize(
@@ -506,13 +529,6 @@ private class AyahOvalReplacementSpan(
         rect.set(left, pillTop, right, pillBottom)
         canvas.drawRoundRect(rect, outerRadius, outerRadius, fillPaint)
         canvas.drawRoundRect(rect, outerRadius, outerRadius, outerStrokePaint)
-
-        val inset = 2.1f * density
-        if (rect.width() > inset * 2.5f && rect.height() > inset * 2.5f) {
-            innerRect.set(left + inset, pillTop + inset, right - inset, pillBottom - inset)
-            val innerRadius = innerRect.height() / 2f
-            canvas.drawRoundRect(innerRect, innerRadius, innerRadius, innerStrokePaint)
-        }
 
         val labelFm = labelPaint.fontMetrics
         val textBaseline = centerY - (labelFm.ascent + labelFm.descent) / 2f
@@ -718,8 +734,8 @@ fun MushafJustifiedArabicText(
     val textColorArgb = textColor.toArgb()
     val ringColorArgb = ringColor.toArgb()
     val badgeTextColorArgb = badgeTextColor.toArgb()
-    val idlePlayColorArgb = (if (isDark) Color(0xFFE5C158) else Color(0xFF9A6F0C)).toArgb()
-    val activePlayColorArgb = (if (isDark) Color(0xFFFFD54F) else Color(0xFF0E6B47)).toArgb()
+    val idlePlayColorArgb = (if (isDark) Color(0xFF34D399) else Color(0xFF0F9D58)).toArgb()
+    val activePlayColorArgb = (if (isDark) Color(0xFF4ADE80) else Color(0xFF0B6B43)).toArgb()
     val safeLineMult = maxOf(lineSpacingMultiplier, 2.36f).coerceAtMost(2.8f)
 
     val activeHighlightKey = if (sourceKey.isNotEmpty() &&
@@ -775,6 +791,7 @@ fun MushafJustifiedArabicText(
                             ringColorArgb = ringColorArgb,
                             textColorArgb = badgeTextColorArgb,
                             isCompactOrb = marker.isCompactOrb,
+                            isSmallRoundCircle = marker.isSmallRoundCircle,
                             showPlayTriangle = showInlinePlayTriangles && marker.surahNumber > 0 && marker.ayahNumber > 0,
                             playStatus = markerStatus,
                             idlePlayColorArgb = idlePlayColorArgb,

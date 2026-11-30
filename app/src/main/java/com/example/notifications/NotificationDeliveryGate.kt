@@ -27,8 +27,7 @@ object NotificationDeliveryGate {
         DAILY_WISDOM,
         ISLAMIC_EVENT,
         DAILY_REMINDER,
-        SEARCH_SYNC,
-        AI_CONTENT_COMPLETED
+        SEARCH_SYNC
     }
 
     data class QueuedNotification(
@@ -230,18 +229,6 @@ object NotificationDeliveryGate {
                     sourcesUsed = item.sourcesUsed,
                     soundEnabled = item.soundEnabled,
                     vibrateEnabled = item.vibrateEnabled
-                )
-            }
-
-            QueuedType.AI_CONTENT_COMPLETED -> {
-                PrayerNotificationHelper.postAiContentCompletedNotificationNow(
-                    context = appContext,
-                    titleUr = item.title,
-                    titleEn = item.originalQuery,
-                    isTafseer = item.daysBefore == 1,
-                    soundEnabled = item.soundEnabled,
-                    vibrateEnabled = item.vibrateEnabled,
-                    totalAddedCount = item.wisdomNumber
                 )
             }
         }

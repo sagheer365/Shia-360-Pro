@@ -82,18 +82,9 @@ class PrayerBootReceiver : BroadcastReceiver() {
                         AstronomicalSyncScheduler.triggerSyncWhenConnected(appContext, force = shouldForce)
                     }
 
-                    // Ensure pending offline searches & periodic AI content sync survive device reboot.
-                    // Avoid starting Firebase AI immediately on MY_PACKAGE_REPLACED before MainActivity
-                    // receives the App Check debug token via its launch Intent.
+                    // Ensure pending offline searches survive device reboot.
                     com.example.search.PendingSearchSyncScheduler.schedulePeriodicSafetySync(appContext)
                     com.example.search.PendingSearchSyncScheduler.enqueueWhenConnected(appContext)
-                    com.example.ai.AiBackgroundSyncManager.schedulePeriodicSync(appContext)
-                    if (
-                        intent.action != Intent.ACTION_MY_PACKAGE_REPLACED &&
-                        com.example.ai.ensureAppCheckReadyForBackgroundWorker(appContext)
-                    ) {
-                        com.example.ai.AiBackgroundSyncManager.enqueueWhenConnected(appContext)
-                    }
                     NotificationDeliveryGate.deliverNextIfTrayClear(appContext)
                 } finally {
                     pendingResult.finish()

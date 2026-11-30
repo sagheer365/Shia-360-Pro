@@ -15,19 +15,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         SearchIndexMetaEntity::class,
         SearchHistoryEntity::class,
         PendingSearchEntity::class,
-        OfflineDiscoveredTopicEntity::class,
-        AiContentQueueEntity::class,
-        AiCompletedContentEntity::class,
-        AiUsageMetricEntity::class
+        OfflineDiscoveredTopicEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class ShiaAppDatabase : RoomDatabase() {
     abstract fun astronomicalForecastDao(): AstronomicalForecastDao
     abstract fun searchDao(): SearchDao
     abstract fun smartDiscoveryDao(): SmartDiscoveryDao
-    abstract fun aiContentDao(): AiContentDao
 
     companion object {
         @Volatile

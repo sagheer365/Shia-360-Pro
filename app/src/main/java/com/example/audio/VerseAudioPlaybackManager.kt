@@ -109,7 +109,8 @@ object VerseAudioPlaybackManager {
     }
 
     /**
-     * Direct Play / Pause / Resume toggle for a single Quran Ayah (Sheikh Mishary Rashid Alafasy).
+     * Direct Play / Pause / Resume toggle for a single Quran Ayah (Surahs 1–114, including Juz 30).
+     * Plays Sheikh Mishary Rashid Alafasy recitation with Media3 disk caching.
      */
     fun toggleQuranAyah(
         context: Context,
@@ -123,6 +124,7 @@ object VerseAudioPlaybackManager {
         if (handleSameKeyToggle(key)) return
 
         val nextAyah = if (ayahNumber < totalAyahsInSurah) surahNumber to (ayahNumber + 1) else null
+
         startNewPlayback(
             app = app,
             key = key,
@@ -161,7 +163,8 @@ object VerseAudioPlaybackManager {
             is DuaAudioPlan.QuranAyahPlaylist -> plan.reciterName
             is DuaAudioPlan.ClippedMp3 -> plan.reciterName
             is DuaAudioPlan.WholeMp3 -> plan.reciterName
-            is DuaAudioPlan.ExactParagraphTajweed -> "Arabic Recitation"
+            is DuaAudioPlan.ExactParagraphTajweed,
+            is DuaAudioPlan.ExactMultiParagraphTajweed -> "Arabic Recitation"
         }
 
         startNewPlayback(
@@ -171,6 +174,44 @@ object VerseAudioPlaybackManager {
             nextPrefetchAyah = null
         ) {
             buildDuaAttempts(app, entryId, paragraphIdx, plan)
+        }
+    }
+
+    /**
+     * Direct Play / Pause / Resume toggle for the single top Play button alongside Bismillah
+     * in Dua & Ziyarat detail screens (plays the entire Dua/Ziyarat).
+     */
+    fun toggleDuaFullEntry(
+        context: Context,
+        entryId: String,
+        arabicParagraphs: List<String>
+    ) {
+        val app = context.applicationContext
+        appContext = app
+        val key = DuaAudioCatalog.duaFullKey(entryId)
+        if (handleSameKeyToggle(key)) return
+
+        val plan = DuaAudioCatalog.resolveFullPlan(
+            context = app,
+            entryId = entryId,
+            arabicParagraphs = arabicParagraphs
+        )
+
+        val label = when (plan) {
+            is DuaAudioPlan.QuranAyahPlaylist -> plan.reciterName
+            is DuaAudioPlan.ClippedMp3 -> plan.reciterName
+            is DuaAudioPlan.WholeMp3 -> plan.reciterName
+            is DuaAudioPlan.ExactParagraphTajweed,
+            is DuaAudioPlan.ExactMultiParagraphTajweed -> "Arabic Recitation"
+        }
+
+        startNewPlayback(
+            app = app,
+            key = key,
+            reciterLabel = label,
+            nextPrefetchAyah = null
+        ) {
+            buildDuaAttempts(app, entryId, 0, plan)
         }
     }
 
@@ -199,6 +240,10 @@ object VerseAudioPlaybackManager {
         if (clearError || _state.value.status != VersePlayStatus.ERROR) {
             _state.value = VerseAudioState()
         }
+    }
+
+    internal fun stopFromExternalPlayer() {
+        stopAndRelease(clearError = true)
     }
 
     /**
@@ -452,9 +497,9 @@ object VerseAudioPlaybackManager {
     private fun triggerNextAyahPrefetchIfNeeded(app: Context) {
         val next = activeNextPrefetchAyah ?: return
         activeNextPrefetchAyah = null
+        val (surah, ayah) = next
         if (!isNetworkAvailable(app)) return
 
-        val (surah, ayah) = next
         val urls = QuranGlobalAyahMapper.candidateUrlsForAyah(surah, ayah)
         val primaryUrl = urls.firstOrNull() ?: return
         if (isLegacyMisharyFileCached(app, surah, ayah) || isUrlCachedInMedia3(app, primaryUrl)) return
@@ -604,6 +649,45 @@ object VerseAudioPlaybackManager {
                     emptyList()
                 }
             }
+
+            is DuaAudioPlan.ExactMultiParagraphTajweed -> {
+                val wavCacheDir = File(app.filesDir, "dua_paragraph_wav_cache").apply {
+                    if (!exists()) mkdirs()
+                }
+                val items = mutableListOf<MediaItem>()
+                plan.paragraphs.forEachIndexed { idx, paraText ->
+                    val hash = sha256Short("${entryId}_${idx}_$paraText")
+                    val cachedWav = File(wavCacheDir, "p_$hash.wav")
+                    if (!cachedWav.exists() || cachedWav.length() < 1500L) {
+                        val tmp = File(wavCacheDir, "p_${hash}.tmp.wav")
+                        val ok = OfflineMisharyReciter.synthesizeParagraphMaleBaritoneWav(
+                            context = app,
+                            arabicParagraph = paraText,
+                            targetWavFile = tmp
+                        )
+                        if (ok && tmp.exists() && tmp.length() >= 1500L) {
+                            if (cachedWav.exists()) cachedWav.delete()
+                            tmp.renameTo(cachedWav)
+                        } else {
+                            runCatching { tmp.delete() }
+                        }
+                    }
+                    if (cachedWav.exists() && cachedWav.length() >= 1500L) {
+                        items.add(MediaItem.fromUri(Uri.fromFile(cachedWav)))
+                    }
+                }
+                if (items.isNotEmpty()) {
+                    listOf(
+                        PlaybackAttempt(
+                            mediaItems = items,
+                            cacheKeyUrls = emptyList(),
+                            isLocalFile = true
+                        )
+                    )
+                } else {
+                    emptyList()
+                }
+            }
         }
     }
 
@@ -651,16 +735,11 @@ object VerseAudioPlaybackManager {
         }.getOrDefault(false)
     }
 
-    private fun legacyMisharyCacheFile(app: Context, surah: Int, ayah: Int): File {
-        val dir = File(app.filesDir, "mishary_alafasy_cache")
-        val code = QuranGlobalAyahMapper.paddedSurahAyahCode(surah, ayah)
-        return File(dir, "$code.mp3")
-    }
+    private fun legacyMisharyCacheFile(app: Context, surah: Int, ayah: Int): File =
+        SurahOfflineAudioDownloader.ayahAudioFile(app, surah, ayah)
 
-    private fun isLegacyMisharyFileCached(app: Context, surah: Int, ayah: Int): Boolean {
-        val f = legacyMisharyCacheFile(app, surah, ayah)
-        return f.exists() && f.length() > 1500L
-    }
+    private fun isLegacyMisharyFileCached(app: Context, surah: Int, ayah: Int): Boolean =
+        SurahOfflineAudioDownloader.isAyahAudioCached(app, surah, ayah)
 
     private fun isNetworkAvailable(context: Context): Boolean {
         return runCatching {

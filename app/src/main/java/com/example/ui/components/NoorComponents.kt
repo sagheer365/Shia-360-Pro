@@ -1,7 +1,10 @@
 package com.example.ui.components
 
 import android.content.Context
+import android.graphics.Matrix
 import android.graphics.Paint as AndroidPaint
+import android.graphics.RectF
+import android.graphics.SweepGradient
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.animation.core.animateFloatAsState
@@ -46,6 +49,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -382,24 +386,35 @@ fun IslamicGeometricDivider(
     }
 }
 
-private val SearchFabFillPaletteDark = intArrayOf(
-    Color(0xFFD93025).toArgb(), // Red
-    Color(0xFFE37400).toArgb(), // Orange
-    Color(0xFF0F9D58).toArgb(), // Emerald Green
-    Color(0xFF00838F).toArgb(), // Cyan Teal
+// Original 4-color Google rainbow palettes for smooth card borders (closing stop = stop 0)
+internal val SmoothMultiColorBorderDarkArgb = intArrayOf(
+    Color(0xFF4285F4).toArgb(), // Google Blue
+    Color(0xFFEA4335).toArgb(), // Google Red
+    Color(0xFFFBBC05).toArgb(), // Google Yellow / Gold
+    Color(0xFF34A853).toArgb(), // Google Green
+    Color(0xFF4285F4).toArgb()  // Seamless wrap
+)
+
+internal val SmoothMultiColorBorderLightArgb = intArrayOf(
     Color(0xFF1A73E8).toArgb(), // Google Blue
-    Color(0xFF8E24AA).toArgb(), // Purple
-    Color(0xFFD81B60).toArgb()  // Pink
+    Color(0xFFD93025).toArgb(), // Google Red
+    Color(0xFFF59E0B).toArgb(), // Google Amber Gold
+    Color(0xFF0F9D58).toArgb(), // Google Green
+    Color(0xFF1A73E8).toArgb()  // Seamless wrap
+)
+
+private val SearchFabFillPaletteDark = intArrayOf(
+    Color(0xFF1A73E8).toArgb(), // Google Blue
+    Color(0xFFD93025).toArgb(), // Google Red
+    Color(0xFFD97706).toArgb(), // Google Amber Gold
+    Color(0xFF0F9D58).toArgb()  // Google Green
 )
 
 private val SearchFabFillPaletteLight = intArrayOf(
-    Color(0xFFC5221F).toArgb(), // Red
-    Color(0xFFD96B00).toArgb(), // Orange
-    Color(0xFF137333).toArgb(), // Emerald Green
-    Color(0xFF007B83).toArgb(), // Cyan Teal
     Color(0xFF1A73E8).toArgb(), // Google Blue
-    Color(0xFF7B1FA2).toArgb(), // Purple
-    Color(0xFFC2185B).toArgb()  // Pink
+    Color(0xFFC5221F).toArgb(), // Google Red
+    Color(0xFFD97706).toArgb(), // Google Amber Gold
+    Color(0xFF137333).toArgb()  // Google Green
 )
 
 internal fun sampleSmoothSearchColorArgb(isDark: Boolean, phase: Float): Int {
@@ -417,11 +432,165 @@ internal fun sampleSmoothSearchColorArgb(isDark: Boolean, phase: Float): Int {
     return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
 }
 
+internal fun shouldPauseAmbientBorderAnimation(context: Context): Boolean {
+    if (android.os.Build.FINGERPRINT.equals("robolectric", ignoreCase = true)) return true
+
+    val powerSave = runCatching {
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        pm?.isPowerSaveMode == true
+    }.getOrDefault(false)
+    if (powerSave) return true
+
+    val animatorScale = runCatching {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        )
+    }.getOrDefault(1f)
+    return animatorScale <= 0f
+}
+
+/**
+ * Lifecycle-aware continuous phase clock for smooth flowing multi-color borders & buttons.
+ * Pauses completely in background, respects Battery Saver & Reduce Motion, and triggers
+ * zero Compose recompositions per frame.
+ */
+@Composable
+fun rememberSmoothBorderPhase(
+    enabled: Boolean = true,
+    cycleDurationSeconds: Float = 6.5f
+): State<Float> {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val phaseState = remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(lifecycleOwner, enabled, cycleDurationSeconds) {
+        if (!enabled) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            if (shouldPauseAmbientBorderAnimation(context)) return@repeatOnLifecycle
+            val minEmitIntervalNanos = 16_000_000L
+            var lastFrameNanos = 0L
+            var lastEmitNanos = 0L
+            var accumulatedPhase = phaseState.floatValue
+            while (true) {
+                withFrameNanos { frameNanos ->
+                    if (lastFrameNanos != 0L) {
+                        val dtSec = ((frameNanos - lastFrameNanos) / 1_000_000_000f)
+                            .coerceIn(0f, 0.05f)
+                        accumulatedPhase = (accumulatedPhase + dtSec / cycleDurationSeconds) % 1000f
+                        if (frameNanos - lastEmitNanos >= minEmitIntervalNanos) {
+                            phaseState.floatValue = accumulatedPhase
+                            lastEmitNanos = frameNanos
+                        }
+                    } else {
+                        lastEmitNanos = frameNanos
+                    }
+                    lastFrameNanos = frameNanos
+                }
+            }
+        }
+    }
+    return phaseState
+}
+
+/**
+ * High-performance smooth flowing multi-color gradient border using a hardware-accelerated
+ * GPU [SweepGradient] + reusable [Matrix] with expanded solid + light colors.
+ */
+fun Modifier.animatedSmoothRainbowBorder(
+    phaseProvider: () -> Float,
+    phaseOffset: Float = 0f,
+    speedMultiplier: Float = 1f,
+    cornerRadiusDp: Dp = 18.dp,
+    isPill: Boolean = false,
+    strokeWidthDp: Dp = 1.5.dp,
+    emphasisProvider: () -> Float = { 0f },
+    isDark: Boolean
+): Modifier = this.drawWithCache {
+    val colorsArgb = if (isDark) SmoothMultiColorBorderDarkArgb else SmoothMultiColorBorderLightArgb
+    val cx = size.width * 0.5f
+    val cy = size.height * 0.5f
+    val sweepShader = SweepGradient(cx, cy, colorsArgb, null)
+    val shaderMatrix = Matrix()
+
+    val minDimPx = minOf(size.width, size.height)
+    val sizeScale = if (isPill) {
+        (size.height / 44.dp.toPx()).coerceIn(0.92f, 1.25f)
+    } else {
+        (minDimPx / 106.dp.toPx()).coerceIn(0.88f, 1.28f)
+    }
+    val baseStrokePx = strokeWidthDp.toPx() * sizeScale
+    val baseCornerPx = cornerRadiusDp.toPx()
+
+    val strokePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        style = AndroidPaint.Style.STROKE
+        shader = sweepShader
+        strokeWidth = baseStrokePx
+    }
+
+    val haloPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        style = AndroidPaint.Style.STROKE
+        shader = sweepShader
+    }
+
+    val borderRect = RectF()
+    val haloRect = RectF()
+
+    onDrawWithContent {
+        drawContent()
+        val t = ((phaseProvider() * speedMultiplier + phaseOffset) % 1f + 1f) % 1f
+        val emphasis = emphasisProvider().coerceIn(0f, 1f)
+
+        shaderMatrix.setRotate(t * 360f, cx, cy)
+        sweepShader.setLocalMatrix(shaderMatrix)
+
+        val currentStrokePx = baseStrokePx * (1f + 0.45f * emphasis)
+        val halfStroke = currentStrokePx * 0.5f
+        val radiusPx = if (isPill) {
+            (size.height - currentStrokePx).coerceAtLeast(0f) * 0.5f
+        } else {
+            (baseCornerPx - halfStroke).coerceAtLeast(0f)
+        }
+
+        borderRect.set(
+            halfStroke,
+            halfStroke,
+            (size.width - halfStroke).coerceAtLeast(halfStroke),
+            (size.height - halfStroke).coerceAtLeast(halfStroke)
+        )
+        strokePaint.strokeWidth = currentStrokePx
+
+        drawIntoCanvas { canvas ->
+            val nativeCanvas = canvas.nativeCanvas
+            if (emphasis > 0.02f) {
+                val haloStroke = currentStrokePx * 2.4f
+                val haloHalf = haloStroke * 0.5f
+                haloRect.set(
+                    haloHalf,
+                    haloHalf,
+                    (size.width - haloHalf).coerceAtLeast(haloHalf),
+                    (size.height - haloHalf).coerceAtLeast(haloHalf)
+                )
+                haloPaint.strokeWidth = haloStroke
+                haloPaint.alpha = ((if (isDark) 78f else 56f) * emphasis).toInt().coerceIn(0, 255)
+                val haloRadius = if (isPill) {
+                    (size.height - haloStroke).coerceAtLeast(0f) * 0.5f
+                } else {
+                    (baseCornerPx - haloHalf).coerceAtLeast(0f)
+                }
+                nativeCanvas.drawRoundRect(haloRect, haloRadius, haloRadius, haloPaint)
+            }
+            nativeCanvas.drawRoundRect(borderRect, radiusPx, radiusPx, strokePaint)
+        }
+    }
+}
+
 /**
  * Shared Universal Search Floating Action Button reused identically across Homepage,
  * Quran Surah List, Dua List, Ziyarat List, and Amal List screens.
- * Smoothly cycles through vibrant Google rainbow colors with zero per-frame recompositions
- * and pauses automatically when the app is in the background.
+ * Smoothly cycles its button fill across the expanded 14 solid + light color palette
+ * with no surrounding animated border ring and zero per-frame recompositions.
  */
 @Composable
 fun UniversalSearchFab(
@@ -432,44 +601,7 @@ fun UniversalSearchFab(
     testTag: String = "home_search_fab"
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val phaseState = remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(lifecycleOwner) {
-        val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-        val animatorScale = runCatching {
-            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-        }.getOrDefault(1f)
-
-        if (animatorScale <= 0f) {
-            phaseState.floatValue = 0f
-            return@LaunchedEffect
-        }
-
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            var lastFrameNanos = 0L
-            var lastEmitNanos = 0L
-            var accumulatedPhase = phaseState.floatValue
-            val minEmitIntervalNanos = 16_000_000L // ~60fps smooth
-
-            while (true) {
-                withFrameNanos { frameNanos ->
-                    if (lastFrameNanos != 0L) {
-                        val deltaSec = ((frameNanos - lastFrameNanos).coerceIn(0L, 100_000_000L)) / 1_000_000_000f
-                        val isPowerSave = powerManager?.isPowerSaveMode == true
-                        val cycleSeconds = if (isPowerSave) 14f else 6.5f
-                        accumulatedPhase = (accumulatedPhase + deltaSec / cycleSeconds) % 1f
-                        if (frameNanos - lastEmitNanos >= minEmitIntervalNanos) {
-                            phaseState.floatValue = accumulatedPhase
-                            lastEmitNanos = frameNanos
-                        }
-                    }
-                    lastFrameNanos = frameNanos
-                }
-            }
-        }
-    }
+    val phaseState = rememberSmoothBorderPhase(enabled = true, cycleDurationSeconds = 7.0f)
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -486,10 +618,6 @@ fun UniversalSearchFab(
         color = Color.Transparent,
         contentColor = Color.White,
         shadowElevation = 5.dp,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (isDark) Color(0xFFE6C166).copy(alpha = 0.55f) else Color(0xFFD4AF37).copy(alpha = 0.50f)
-        ),
         modifier = modifier
             .size(size)
             .scale(scale)
@@ -502,15 +630,15 @@ fun UniversalSearchFab(
                 .drawWithCache {
                     val cx = this.size.width / 2f
                     val cy = this.size.height / 2f
-                    val fillRadius = minOf(cx, cy).coerceAtLeast(1f)
+                    val radius = minOf(cx, cy)
                     val fillPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
                         style = AndroidPaint.Style.FILL
                     }
 
                     onDrawBehind {
-                        fillPaint.color = sampleSmoothSearchColorArgb(isDark, phaseState.floatValue)
+                        fillPaint.color = sampleSmoothSearchColorArgb(isDark, phaseState.value % 1f)
                         drawIntoCanvas { canvas ->
-                            canvas.nativeCanvas.drawCircle(cx, cy, fillRadius, fillPaint)
+                            canvas.nativeCanvas.drawCircle(cx, cy, radius, fillPaint)
                         }
                     }
                 }

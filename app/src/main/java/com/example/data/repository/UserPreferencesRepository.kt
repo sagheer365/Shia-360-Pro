@@ -57,6 +57,8 @@ class UserPreferencesRepository(private val context: Context) {
         val REMEMBER_LAST_READ_QURAN = booleanPreferencesKey("remember_last_read_quran")
         val LAST_READ_SURAH = intPreferencesKey("last_read_surah_number")
         val LAST_READ_AYAH = intPreferencesKey("last_read_ayah_number")
+        val LAST_AUDIO_SURAH = intPreferencesKey("last_audio_surah_number")
+        val LAST_AUDIO_POS_MS = longPreferencesKey("last_audio_position_ms")
         val QURAN_BOOKMARKS = stringSetPreferencesKey("quran_bookmarks")
 
         // D. Dua & Ziyarat Preferences
@@ -138,8 +140,8 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     val userPreferencesFlow: Flow<UserPreferences> = context.noorDataStore.data.map { prefs ->
-        val themeStr = prefs[Keys.THEME_MODE] ?: ThemeMode.LIGHT.name
-        val theme = runCatching { ThemeMode.valueOf(themeStr) }.getOrDefault(ThemeMode.LIGHT)
+        val themeStr = prefs[Keys.THEME_MODE] ?: ThemeMode.AUTO.name
+        val theme = runCatching { ThemeMode.valueOf(themeStr) }.getOrDefault(ThemeMode.AUTO)
 
         val layoutStr = prefs[Keys.HOMEPAGE_LAYOUT_STYLE] ?: HomepageLayoutStyle.CLASSIC_ISLAMIC.name
         val homepageLayoutStyle = runCatching { HomepageLayoutStyle.valueOf(layoutStr) }
@@ -185,6 +187,8 @@ class UserPreferencesRepository(private val context: Context) {
             rememberLastReadQuran = prefs[Keys.REMEMBER_LAST_READ_QURAN] ?: true,
             lastReadSurahNumber = (prefs[Keys.LAST_READ_SURAH] ?: 1).coerceIn(1, 114),
             lastReadAyahNumber = (prefs[Keys.LAST_READ_AYAH] ?: 1).coerceAtLeast(1),
+            lastAudioSurahNumber = (prefs[Keys.LAST_AUDIO_SURAH] ?: 78).coerceIn(78, 114),
+            lastAudioPositionMs = (prefs[Keys.LAST_AUDIO_POS_MS] ?: 0L).coerceAtLeast(0L),
             quranBookmarks = prefs[Keys.QURAN_BOOKMARKS] ?: emptySet(),
             defaultDuaLanguage = prefs[Keys.DEFAULT_DUA_LANGUAGE] ?: "ARABIC",
             lineSpacingMultiplier = (prefs[Keys.LINE_SPACING_MULTIPLIER] ?: 1.95f).coerceIn(1.4f, 2.4f),
@@ -347,6 +351,13 @@ class UserPreferencesRepository(private val context: Context) {
                 it[Keys.LAST_READ_SURAH] = surahNumber.coerceIn(1, 114)
                 it[Keys.LAST_READ_AYAH] = ayahNumber.coerceAtLeast(1)
             }
+        }
+    }
+
+    suspend fun saveLastAudioPlaybackPosition(surahNumber: Int, positionMs: Long) {
+        context.noorDataStore.edit {
+            it[Keys.LAST_AUDIO_SURAH] = surahNumber.coerceIn(78, 114)
+            it[Keys.LAST_AUDIO_POS_MS] = positionMs.coerceAtLeast(0L)
         }
     }
 

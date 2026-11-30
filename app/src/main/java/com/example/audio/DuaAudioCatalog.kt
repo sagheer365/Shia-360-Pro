@@ -31,6 +31,11 @@ sealed interface DuaAudioPlan {
     data class ExactParagraphTajweed(
         val arabicText: String
     ) : DuaAudioPlan
+
+    /** Sequential offline male Qari Tajweed recitation for full multi-paragraph Duas lacking external MP3. */
+    data class ExactMultiParagraphTajweed(
+        val paragraphs: List<String>
+    ) : DuaAudioPlan
 }
 
 data class DuaCatalogEntry(
@@ -56,6 +61,8 @@ object DuaAudioCatalog {
     private var cachedEntries: Map<String, DuaCatalogEntry>? = null
 
     fun duaParagraphKey(entryId: String, paragraphIdx: Int): String = "dua:$entryId:p$paragraphIdx"
+
+    fun duaFullKey(entryId: String): String = "dua:$entryId:full"
 
     fun loadCatalog(context: Context): Map<String, DuaCatalogEntry> {
         cachedEntries?.let { return it }
@@ -187,6 +194,43 @@ object DuaAudioCatalog {
         }
 
         return DuaAudioPlan.ExactParagraphTajweed(arabicParagraphText)
+    }
+
+    /**
+     * Resolves the audio plan for the single whole-Dua/Ziyarat Play button next to Bismillah.
+     */
+    fun resolveFullPlan(
+        context: Context,
+        entryId: String,
+        arabicParagraphs: List<String>
+    ): DuaAudioPlan {
+        val catalogEntry = loadCatalog(context)[entryId]
+        if (catalogEntry != null) {
+            when (catalogEntry.type) {
+                "QURAN_RANGE" -> {
+                    if (catalogEntry.quranAyahs.isNotEmpty()) {
+                        return DuaAudioPlan.QuranAyahPlaylist(
+                            ayahs = catalogEntry.quranAyahs,
+                            reciterName = catalogEntry.reciter.ifBlank { "Mishary Rashid Alafasy" }
+                        )
+                    }
+                }
+                "TIMED_MP3", "WHOLE_MP3" -> {
+                    if (catalogEntry.url.isNotBlank()) {
+                        return DuaAudioPlan.WholeMp3(
+                            url = catalogEntry.url,
+                            reciterName = catalogEntry.reciter
+                        )
+                    }
+                }
+            }
+        }
+        val nonBlank = arabicParagraphs.map { it.trim() }.filter { it.isNotEmpty() }
+        return if (nonBlank.size <= 1) {
+            DuaAudioPlan.ExactParagraphTajweed(nonBlank.firstOrNull().orEmpty())
+        } else {
+            DuaAudioPlan.ExactMultiParagraphTajweed(nonBlank)
+        }
     }
 
     private fun isStandaloneBismillah(text: String): Boolean {

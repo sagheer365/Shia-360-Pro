@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import com.example.ui.components.LazyColumnScrollProgressBar
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
@@ -233,6 +235,7 @@ fun SacredLibraryPagerScreen(
     duas: List<DuaZiaratEntry>,
     ziarat: List<DuaZiaratEntry>,
     initialPage: Int = 0,
+    preferences: com.example.data.model.UserPreferences = com.example.data.model.UserPreferences(),
     transitionStyle: PageTransitionStyle = PageTransitionStyle.NONE,
     onBack: (() -> Unit)? = null,
     onSelectSurah: (Int) -> Unit,
@@ -317,6 +320,7 @@ fun SacredLibraryPagerScreen(
                             QuranListScreen(
                                 surahs = surahs,
                                 onSelectSurah = onSelectSurah,
+                                preferences = preferences,
                                 onBack = onBack,
                                 onOpenSearch = null
                             )
@@ -737,7 +741,6 @@ fun DuaZiaratDetailScreen(
     LaunchedEffect(selectedTab) {
         if (selectedTab != DuaReaderLanguageTab.ARABIC) {
             OfflineMisharyReciter.stopAndDismiss()
-            VerseAudioPlaybackManager.stopAndRelease()
         }
     }
 
@@ -950,22 +953,27 @@ fun DuaZiaratDetailScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
+                                FilterChip(
+                                    selected = preferences.themeMode == ThemeMode.AUTO,
+                                    onClick = { onSetThemeMode(ThemeMode.AUTO) },
+                                    label = { Text("Auto", maxLines = 1) }
+                                )
                                 FilterChip(
                                     selected = preferences.themeMode == ThemeMode.LIGHT,
                                     onClick = { onSetThemeMode(ThemeMode.LIGHT) },
-                                    label = { Text("White Mode") },
-                                    leadingIcon = { Icon(Icons.Default.LightMode, null, Modifier.size(16.dp)) },
-                                    modifier = Modifier.weight(1f)
+                                    label = { Text("Light", maxLines = 1) },
+                                    leadingIcon = { Icon(Icons.Default.LightMode, null, Modifier.size(15.dp)) }
                                 )
                                 FilterChip(
                                     selected = preferences.themeMode == ThemeMode.DARK,
                                     onClick = { onSetThemeMode(ThemeMode.DARK) },
-                                    label = { Text("Dark Mode") },
-                                    leadingIcon = { Icon(Icons.Default.DarkMode, null, Modifier.size(16.dp)) },
-                                    modifier = Modifier.weight(1f)
+                                    label = { Text("Dark", maxLines = 1) },
+                                    leadingIcon = { Icon(Icons.Default.DarkMode, null, Modifier.size(15.dp)) }
                                 )
                             }
                             Row(
@@ -1108,8 +1116,14 @@ fun DuaZiaratDetailScreen(
                     bottom = if (recitationState.words.isNotEmpty()) 136.dp else 88.dp
                 )
             ) {
-                // Centered Crimson Title + Black Serif Subtitle + Crimson Bismillah matching screenshot
+                // Centered Crimson Title + Black Serif Subtitle + Crimson Bismillah with single Play button
                 item(key = "dua_header_block") {
+                    val duaFullAudioKey = remember(entry.id) {
+                        DuaAudioCatalog.duaFullKey(entry.id)
+                    }
+                    val isFullAudioError = verseAudioState.activeKey == duaFullAudioKey &&
+                        verseAudioState.status == VersePlayStatus.ERROR &&
+                        !verseAudioState.errorMessage.isNullOrBlank()
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1136,52 +1150,57 @@ fun DuaZiaratDetailScreen(
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(14.dp))
-                        val bismillahAudioKey = QuranGlobalAyahMapper.ayahKey(1, 1)
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
                             ) {
                                 CompactVersePlayButton(
-                                    audioKey = bismillahAudioKey,
+                                    audioKey = duaFullAudioKey,
                                     audioState = verseAudioState,
                                     isDark = isDark,
                                     onClick = {
-                                        VerseAudioPlaybackManager.toggleQuranAyah(
+                                        VerseAudioPlaybackManager.toggleDuaFullEntry(
                                             context = context,
-                                            surahNumber = 1,
-                                            ayahNumber = 1,
-                                            totalAyahsInSurah = 7
+                                            entryId = entry.id,
+                                            arabicParagraphs = arabicParagraphBlocks.map { it.text }
                                         )
                                     },
                                     testTagName = "dua_bismillah_play_button"
                                 )
-                                Box(
-                                    modifier = Modifier.weight(1f),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                        Text(
-                                            text = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ",
-                                            style = ArabicTypography.headerTextStyle(
-                                                baseStyle = LocalTextStyle.current,
-                                                fontSizeSp = 29f,
-                                                lineSpacingMultiplier = 1.65f,
-                                                color = crimsonColor
-                                            )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                    Text(
+                                        text = "بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ",
+                                        style = ArabicTypography.headerTextStyle(
+                                            baseStyle = LocalTextStyle.current,
+                                            fontSizeSp = 29f,
+                                            lineSpacingMultiplier = 1.65f,
+                                            color = crimsonColor
                                         )
-                                    }
+                                    )
                                 }
-                                Spacer(modifier = Modifier.width(48.dp))
                             }
+                        }
+                        if (isFullAudioError) {
+                            Text(
+                                text = verseAudioState.errorMessage.orEmpty(),
+                                fontSize = 11.5.sp,
+                                color = MaterialTheme.colorScheme.error,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
                         }
                     }
                 }
 
                 when (selectedTab) {
                     DuaReaderLanguageTab.ARABIC -> {
-                        val orbRingColor = if (isDark) Color(0xFFE5C158) else Color(0xFFC29218)
-                        val orbTextColor = if (isDark) Color(0xFFFFF1C1) else Color(0xFF5A3B00)
+                        val orbRingColor = if (isDark) Color(0xFFE0E0E0) else Color(0xFF000000)
+                        val orbTextColor = if (isDark) Color(0xFFFFFFFF) else Color(0xFF000000)
                         val isCentered = preferences.textAlignmentPref == "CENTER"
                         items(
                             items = arabicParagraphBlocks.indices.toList(),
@@ -1193,16 +1212,6 @@ fun DuaZiaratDetailScreen(
                             val sourceKey = remember(entry.id, idx) {
                                 "dua_${entry.id}_p_$idx"
                             }
-                            val paraAudioKey = remember(entry.id, idx) {
-                                DuaAudioCatalog.duaParagraphKey(entry.id, idx)
-                            }
-                            val isParaAudioActive = verseAudioState.activeKey == paraAudioKey &&
-                                (verseAudioState.status == VersePlayStatus.PLAYING ||
-                                    verseAudioState.status == VersePlayStatus.PAUSED ||
-                                    verseAudioState.status == VersePlayStatus.LOADING)
-                            val isParaAudioError = verseAudioState.activeKey == paraAudioKey &&
-                                verseAudioState.status == VersePlayStatus.ERROR &&
-                                !verseAudioState.errorMessage.isNullOrBlank()
 
                             val mushafModel = remember(block.text, lineNumber) {
                                 buildMushafTextModel(
@@ -1220,10 +1229,6 @@ fun DuaZiaratDetailScreen(
                                                 .clip(RoundedCornerShape(10.dp))
                                                 .background(Color(0xFFFFD54F).copy(alpha = 0.22f))
                                                 .padding(horizontal = 6.dp, vertical = 6.dp)
-                                            isParaAudioActive -> Modifier
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(Color(0xFFFFD54F).copy(alpha = 0.12f))
-                                                .padding(horizontal = 4.dp, vertical = 6.dp)
                                             isImamWiseParagraphEntry -> Modifier.padding(
                                                 top = if (idx == 0) 4.dp else 10.dp,
                                                 bottom = 10.dp
@@ -1232,63 +1237,29 @@ fun DuaZiaratDetailScreen(
                                         }
                                     )
                             ) {
-                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.Top
-                                    ) {
-                                        CompactVersePlayButton(
-                                            audioKey = paraAudioKey,
-                                            audioState = verseAudioState,
-                                            isDark = isDark,
-                                            onClick = {
-                                                VerseAudioPlaybackManager.toggleDuaParagraph(
-                                                    context = context,
-                                                    entryId = entry.id,
-                                                    paragraphIdx = idx,
-                                                    verseRange = block.verseRange,
-                                                    totalParagraphsInEntry = arabicParagraphBlocks.size,
-                                                    arabicParagraphText = block.text
-                                                )
-                                            },
-                                            modifier = Modifier.padding(top = 6.dp),
-                                            testTagName = "dua_play_$idx"
+                                MushafJustifiedArabicText(
+                                    model = mushafModel,
+                                    sourceKey = sourceKey,
+                                    recitationState = recitationState,
+                                    arabicFontSizeSp = preferences.arabicFontSizeSp,
+                                    lineSpacingMultiplier = preferences.lineSpacingMultiplier,
+                                    textColor = MaterialTheme.colorScheme.onBackground,
+                                    ringColor = orbRingColor,
+                                    badgeTextColor = orbTextColor,
+                                    isCentered = isCentered,
+                                    isDark = isDark,
+                                    onTapToken = { hitIdx ->
+                                        OfflineMisharyReciter.reciteWordByIndex(
+                                            context = context,
+                                            sourceKey = sourceKey,
+                                            tokens = mushafModel.tokens,
+                                            hitIdx = hitIdx
                                         )
-                                        Box(modifier = Modifier.weight(1f)) {
-                                            MushafJustifiedArabicText(
-                                                model = mushafModel,
-                                                sourceKey = sourceKey,
-                                                recitationState = recitationState,
-                                                arabicFontSizeSp = preferences.arabicFontSizeSp,
-                                                lineSpacingMultiplier = preferences.lineSpacingMultiplier,
-                                                textColor = MaterialTheme.colorScheme.onBackground,
-                                                ringColor = orbRingColor,
-                                                badgeTextColor = orbTextColor,
-                                                isCentered = isCentered,
-                                                isDark = isDark,
-                                                onTapToken = { hitIdx ->
-                                                    OfflineMisharyReciter.reciteWordByIndex(
-                                                        context = context,
-                                                        sourceKey = sourceKey,
-                                                        tokens = mushafModel.tokens,
-                                                        hitIdx = hitIdx
-                                                    )
-                                                },
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .testTag("dua_arabic_paragraph_$idx")
-                                            )
-                                        }
-                                    }
-                                }
-                                if (isParaAudioError) {
-                                    Text(
-                                        text = verseAudioState.errorMessage.orEmpty(),
-                                        fontSize = 11.5.sp,
-                                        color = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.padding(start = 6.dp, top = 2.dp)
-                                    )
-                                }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("dua_arabic_paragraph_$idx")
+                                )
                             }
                         }
                     }

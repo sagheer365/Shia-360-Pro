@@ -93,8 +93,6 @@ import com.example.ui.screens.IslamicEventDetailScreen
 import com.example.ui.screens.MasumBiographyDetailScreen
 import com.example.ui.screens.NamazDetailScreen
 import com.example.ui.screens.SacredLibraryPagerScreen
-import com.example.ai.configureAppCheck
-import com.example.ui.screens.AiContentDashboardScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SurahDetailScreen
 import com.example.ui.screens.UniversalSearchScreen
@@ -153,8 +151,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // CRITICAL: Configure Firebase App Check BEFORE setContent, ViewModels, or any Firebase call
-        configureAppCheck(this, intent)
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE))
         PrayerNotificationHelper.createNotificationChannel(this)
         handleIncomingNotificationIntent(intent)
@@ -166,6 +162,7 @@ class MainActivity : ComponentActivity() {
 
             NoorAlHudaTheme(
                 themeMode = uiState.preferences.themeMode,
+                isAutoDark = uiState.prayerSummary.isAutoDarkPeriod,
                 accentColorKey = uiState.preferences.accentColorKey,
                 interfaceFontScale = uiState.preferences.interfaceFontScale
             ) {
@@ -226,9 +223,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.hasExtra("FIREBASE_APPCHECK_DEBUG_TOKEN")) {
-            configureAppCheck(this, intent)
-        }
         handleIncomingNotificationIntent(intent)
     }
 }
@@ -612,6 +606,7 @@ fun NoorAlHudaApp(
                                         duas = content.duas,
                                         ziarat = content.ziarat,
                                         initialPage = 0,
+                                        preferences = uiState.preferences,
                                         transitionStyle = transitionStyle,
                                         onBack = { navController.popBackStack() },
                                         onSelectSurah = { surahNum ->
@@ -653,7 +648,12 @@ fun NoorAlHudaApp(
                                         onToggleTranslation = { viewModel.setShowTranslation(it) },
                                         onSelectQuranTafsir = { viewModel.setSelectedQuranTafsir(it) },
                                         onToggleBookmark = { sNum, aNum -> viewModel.toggleQuranBookmark(sNum, aNum) },
-                                        onSaveLastRead = { sNum, aNum -> viewModel.saveLastReadQuran(sNum, aNum) }
+                                        onSaveLastRead = { sNum, aNum -> viewModel.saveLastReadQuran(sNum, aNum) },
+                                        onNavigateToSurah = { targetSurah ->
+                                            navController.navigate("surah/$targetSurah") {
+                                                popUpTo("surah/$num") { inclusive = true }
+                                            }
+                                        }
                                     )
                                 } else if (content.surahs.isEmpty()) {
                                     LaunchedEffect(Unit) { viewModel.ensureQuranLoaded() }
@@ -676,6 +676,7 @@ fun NoorAlHudaApp(
                                         duas = content.duas,
                                         ziarat = content.ziarat,
                                         initialPage = if (duaInitialTab == "ZIARAT") 2 else 1,
+                                        preferences = uiState.preferences,
                                         transitionStyle = transitionStyle,
                                         onBack = { navController.popBackStack() },
                                         onSelectSurah = { surahNum ->
@@ -892,7 +893,6 @@ fun NoorAlHudaApp(
                             }
 
                             composable(TopNavDestination.Settings.route) {
-                                val aiDash by viewModel.aiDashboardState.collectAsStateWithLifecycle()
                                 SettingsScreen(
                                     uiState = uiState,
                                     onBack = { navController.popBackStack() },
@@ -978,35 +978,7 @@ fun NoorAlHudaApp(
                                     onSendTestShahadatAlert = { viewModel.sendTestShahadatNotification() },
                                     // G. Backup Export & Import
                                     onExportBackupJson = { viewModel.exportBackupJson() },
-                                    onImportBackupJson = { viewModel.importBackupJson(it) },
-                                    // H. AI Content Completion Manager
-                                    aiDashboardState = aiDash,
-                                    onOpenAiContentManager = { navigateTop("ai_content_manager") },
-                                    onUpdateAiSettings = { viewModel.updateAiSettings(it) },
-                                    onPauseAiProcessing = { viewModel.pauseAiProcessing() },
-                                    onResumeAiProcessing = { viewModel.resumeAiProcessing() },
-                                    onRetryFailedAiItems = { viewModel.retryFailedAiItems() }
-                                )
-                            }
-
-                            composable("ai_content_manager") {
-                                val aiDash by viewModel.aiDashboardState.collectAsStateWithLifecycle()
-                                val aiMeta by viewModel.aiManagerUiMeta.collectAsStateWithLifecycle()
-                                AiContentDashboardScreen(
-                                    dashboardState = aiDash,
-                                    isScanning = aiMeta.isScanning,
-                                    isRunningManualBatch = aiMeta.isRunningManualBatch,
-                                    statusBannerMessage = aiMeta.statusMessage,
-                                    onBack = { navController.popBackStack() },
-                                    onScanLibrary = { viewModel.scanLibraryForMissingAiContent() },
-                                    onProcessBatchNow = { viewModel.processAiBatchNow() },
-                                    onPauseProcessing = { viewModel.pauseAiProcessing() },
-                                    onResumeProcessing = { viewModel.resumeAiProcessing() },
-                                    onRetryFailed = { viewModel.retryFailedAiItems() },
-                                    onUpdateSettings = { viewModel.updateAiSettings(it) },
-                                    onMarkHumanReviewed = { contentId, notes ->
-                                        viewModel.markAiContentHumanReviewed(contentId, notes)
-                                    }
+                                    onImportBackupJson = { viewModel.importBackupJson(it) }
                                 )
                             }
                         }

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -19,7 +20,9 @@ import com.example.data.model.Surah
 import com.example.data.model.ThemeMode
 import com.example.data.model.UserPreferences
 import com.example.data.repository.OfflineContentRepository
+import com.example.ui.components.buildMushafTextModel
 import com.example.ui.screens.DuaZiaratDetailScreen
+import com.example.ui.screens.QuranListScreen
 import com.example.ui.screens.SurahDetailScreen
 import com.example.ui.screens.buildDuaArabicParagraphBlocks
 import com.example.ui.theme.NoorAlHudaTheme
@@ -67,7 +70,7 @@ class VerseAudioSystemTest {
         assertNull(QuranGlobalAyahMapper.toGlobalAyahNumber(1, 8))
         assertNull(QuranGlobalAyahMapper.toGlobalAyahNumber(2, 0))
 
-        // Mishary Alafasy primary & fallback URLs
+        // Mishary Alafasy primary & fallback URLs (Surahs 1..77)
         val kursiUrls = QuranGlobalAyahMapper.candidateUrlsForAyah(2, 255)
         assertEquals(3, kursiUrls.size)
         assertEquals("https://everyayah.com/data/Alafasy_128kbps/002255.mp3", kursiUrls[0])
@@ -183,16 +186,16 @@ class VerseAudioSystemTest {
     }
 
     @Test
-    fun `quran detail screen shows left play button beside ayah number in light mode`() {
-        verifyQuranPlayButtonsForTheme(ThemeMode.LIGHT)
+    fun `quran detail screen hides preview bar and shows classical tafasir without ai in light mode`() {
+        verifyQuranDetailScreenForTheme(ThemeMode.LIGHT)
     }
 
     @Test
-    fun `quran detail screen shows left play button beside ayah number in dark mode`() {
-        verifyQuranPlayButtonsForTheme(ThemeMode.DARK)
+    fun `quran detail screen hides preview bar and shows classical tafasir without ai in dark mode`() {
+        verifyQuranDetailScreenForTheme(ThemeMode.DARK)
     }
 
-    private fun verifyQuranPlayButtonsForTheme(mode: ThemeMode) {
+    private fun verifyQuranDetailScreenForTheme(mode: ThemeMode) {
         val sampleSurah = Surah(
             number = 112,
             arabicName = "سُورَةُ الْإِخْلَاصِ",
@@ -225,14 +228,153 @@ class VerseAudioSystemTest {
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("bismillah_play_button")
-            .assertIsDisplayed()
-            .assertContentDescriptionEquals("Play recitation")
-        composeTestRule.onNodeWithTag("quran_ayah_arabic_1")
-            .assertIsDisplayed()
-        composeTestRule.onNodeWithTag("ayah_play_1")
-            .assertDoesNotExist()
+        // Juz 30 (Surah 112) now uses unified Mishary Alafasy per-Ayah audio without Bismillah or preview bars
+        composeTestRule.onNodeWithTag("bismillah_play_button").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("juz30_player_bar").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("surah_full_play_button").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("quran_ayah_arabic_1").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("tafsir_toggle_1").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("ai_tafsir_quick_button_1").assertDoesNotExist()
+
+        // Open Tafsir panel and verify classical Tafasir appear without AI Tafasir
+        composeTestRule.onNodeWithTag("tafsir_toggle_1").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("tafsir_card_1").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("ayah_1_tafsir_chip_al_mizan").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("ayah_1_tafsir_chip_ai").assertDoesNotExist()
+
+        // Switch to Reading mode: NO Play buttons anywhere
+        composeTestRule.onNodeWithTag("quran_mode_reading").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("bismillah_play_button").assertDoesNotExist()
         VerseAudioPlaybackManager.stopAndRelease()
+    }
+
+    @Test
+    fun `non-juz30 surah omits bismillah play button in both translation and reading modes`() {
+        val sampleBaqarah = Surah(
+            number = 2,
+            arabicName = "سُورَةُ الْبَقَرَةِ",
+            englishName = "Al-Baqara",
+            englishMeaning = "The Cow",
+            revelationType = "Medinan",
+            ayahCount = 286,
+            juz = "1",
+            category = "Medinan",
+            shiaVirtueNote = "",
+            ayahs = listOf(
+                Ayah(1, "الم", "Alif, Lam, Meem", "الم", "Alif-Lam-Meem")
+            )
+        )
+
+        composeTestRule.setContent {
+            NoorAlHudaTheme(themeMode = ThemeMode.LIGHT, accentColorKey = "emerald") {
+                Box(modifier = Modifier.width(390.dp).height(780.dp)) {
+                    SurahDetailScreen(
+                        surah = sampleBaqarah,
+                        preferences = UserPreferences(themeMode = ThemeMode.LIGHT, showQuranTranslation = true),
+                        onBack = {},
+                        onAdjustFont = {},
+                        onToggleUrdu = {},
+                        onToggleTransliteration = {},
+                        onToggleTranslation = {}
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("bismillah_play_button").assertDoesNotExist()
+
+        composeTestRule.onNodeWithTag("quran_mode_reading").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("bismillah_play_button").assertDoesNotExist()
+        VerseAudioPlaybackManager.stopAndRelease()
+    }
+
+    @Test
+    fun `juz 30 surahs 78 to 114 resolve to mishary alafasy urls cleanly`() {
+        val nabaUrls = QuranGlobalAyahMapper.candidateUrlsForAyah(78, 1)
+        assertEquals("https://everyayah.com/data/Alafasy_128kbps/078001.mp3", nabaUrls[0])
+        val ikhlasUrls = QuranGlobalAyahMapper.candidateUrlsForAyah(112, 1)
+        assertEquals("https://everyayah.com/data/Alafasy_128kbps/112001.mp3", ikhlasUrls[0])
+        val nasUrls = QuranGlobalAyahMapper.candidateUrlsForAyah(114, 6)
+        assertEquals("https://everyayah.com/data/Alafasy_128kbps/114006.mp3", nasUrls[0])
+    }
+
+    @Test
+    fun `quran list screen displays right side juz numbers uniformly without juz 30 audio buttons`() {
+        val sampleSurahs = listOf(
+            Surah(
+                number = 1,
+                arabicName = "الفاتحة",
+                englishName = "Al-Fatiha",
+                englishMeaning = "The Opener",
+                revelationType = "Meccan",
+                ayahCount = 7,
+                juz = "1",
+                category = "Meccan",
+                shiaVirtueNote = "",
+                ayahs = emptyList()
+            ),
+            Surah(
+                number = 78,
+                arabicName = "النبأ",
+                englishName = "An-Naba",
+                englishMeaning = "The Tidings",
+                revelationType = "Meccan",
+                ayahCount = 40,
+                juz = "30",
+                category = "Meccan",
+                shiaVirtueNote = "",
+                ayahs = emptyList()
+            )
+        )
+
+        composeTestRule.setContent {
+            NoorAlHudaTheme(themeMode = ThemeMode.LIGHT, accentColorKey = "emerald") {
+                Box(modifier = Modifier.width(390.dp).height(780.dp)) {
+                    QuranListScreen(
+                        surahs = sampleSurahs,
+                        onSelectSurah = {},
+                        preferences = UserPreferences(themeMode = ThemeMode.LIGHT)
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("juz30_player_bar").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("surah_juz_badge_1", useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("surah_juz_badge_78", useUnmergedTree = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("جز", substring = true, useUnmergedTree = true).assertDoesNotExist()
+        composeTestRule.onNodeWithTag("juz30_surah_play_1").assertDoesNotExist()
+        composeTestRule.onNodeWithTag("juz30_surah_play_78").assertDoesNotExist()
+    }
+
+    @Test
+    fun `reading mode mushaf markers render only ayah number in compact round circle without surah number`() {
+        val readingModel = buildMushafTextModel(
+            segments = listOf("الم" to "2:1", "ذَٰلِكَ الْكِتَابُ" to "2:2"),
+            isCompactOrb = false,
+            isSmallRoundCircle = true
+        )
+        assertEquals(2, readingModel.markers.size)
+        assertEquals("1", readingModel.markers[0].label)
+        assertEquals(2, readingModel.markers[0].surahNumber)
+        assertEquals(1, readingModel.markers[0].ayahNumber)
+        assertTrue(readingModel.markers[0].isSmallRoundCircle)
+
+        assertEquals("2", readingModel.markers[1].label)
+        assertEquals(2, readingModel.markers[1].surahNumber)
+        assertEquals(2, readingModel.markers[1].ayahNumber)
+        assertTrue(readingModel.markers[1].isSmallRoundCircle)
+
+        val translationModel = buildMushafTextModel(
+            segments = listOf("الم" to "2:1"),
+            isCompactOrb = false,
+            isSmallRoundCircle = false
+        )
+        assertEquals("2:1", translationModel.markers[0].label)
+        assertFalse(translationModel.markers[0].isSmallRoundCircle)
     }
 
     @Test
@@ -284,10 +426,9 @@ class VerseAudioSystemTest {
         composeTestRule.onNodeWithTag("dua_bismillah_play_button")
             .assertIsDisplayed()
             .assertContentDescriptionEquals("Play recitation")
-        composeTestRule.onNodeWithTag("dua_play_0")
-            .assertIsDisplayed()
-            .assertContentDescriptionEquals("Play recitation")
             .performClick()
+        composeTestRule.onNodeWithTag("dua_play_0")
+            .assertDoesNotExist()
         VerseAudioPlaybackManager.stopAndRelease()
     }
 }

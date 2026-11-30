@@ -1,10 +1,6 @@
 package com.example.data.repository
 
 import android.content.Context
-import com.example.ai.PendingContentQueueManager
-import com.example.data.local.AiCompletedContentEntity
-import com.example.data.local.AiContentCategory
-import com.example.data.local.ShiaAppDatabase
 import com.example.data.model.AmalEntry
 import com.example.data.model.AmalNamazCatalog
 import com.example.data.model.DuaZiaratCatalog
@@ -71,32 +67,11 @@ class OfflineContentRepository(context: Context) {
                 val parsed = appContext.assets.open("quran.json").source().buffer().use { source ->
                     adapter.fromJson(source)?.surahs.orEmpty()
                 }
-                val aiQuranMap = runCatching {
-                    ShiaAppDatabase.getInstance(appContext).aiContentDao().getAllCompleted()
-                        .filter { it.category == AiContentCategory.QURAN_TRANSLATION && it.urduTranslation.isNotBlank() }
-                        .associateBy { "${it.surahNumber}:${it.ayahNumber}" }
-                }.getOrDefault(emptyMap())
-
-                val merged = if (aiQuranMap.isEmpty()) {
-                    parsed
-                } else {
-                    parsed.map { surah ->
-                        val updatedAyahs = surah.ayahs.map { ayah ->
-                            if (PendingContentQueueManager.isMissingOrPlaceholder(ayah.urduTranslation)) {
-                                val ai = aiQuranMap["${surah.number}:${ayah.number}"]
-                                if (ai != null) ayah.copy(urduTranslation = ai.urduTranslation) else ayah
-                            } else {
-                                ayah
-                            }
-                        }
-                        surah.copy(ayahs = updatedAyahs)
-                    }
+                if (parsed.isNotEmpty()) {
+                    surahByNumberMap = parsed.associateBy { it.number }
+                    cachedQuran = parsed
                 }
-                if (merged.isNotEmpty()) {
-                    surahByNumberMap = merged.associateBy { it.number }
-                    cachedQuran = merged
-                }
-                merged
+                parsed
             }
         }
     }
@@ -110,48 +85,16 @@ class OfflineContentRepository(context: Context) {
                 val parsed = appContext.assets.open("dua_ziarat.json").source().buffer().use { source ->
                     adapter.fromJson(source)?.entries.orEmpty()
                 }
-                val aiOverlayMap = runCatching {
-                    ShiaAppDatabase.getInstance(appContext).aiContentDao().getAllCompleted()
-                        .filter {
-                            (it.category == AiContentCategory.DUA || it.category == AiContentCategory.ZIARAT) &&
-                                it.urduTranslation.isNotBlank()
-                        }
-                        .associateBy { "${it.parentId}:${it.itemIndex}" }
-                }.getOrDefault(emptyMap())
-
-                val merged = if (aiOverlayMap.isEmpty()) {
-                    parsed
-                } else {
-                    parsed.map { entry ->
-                        val updatedVerses = entry.verses.mapIndexed { idx, verse ->
-                            if (PendingContentQueueManager.isMissingOrPlaceholder(verse.urduTranslation)) {
-                                val ai = aiOverlayMap["${entry.id}:$idx"]
-                                if (ai != null) verse.copy(urduTranslation = ai.urduTranslation) else verse
-                            } else {
-                                verse
-                            }
-                        }
-                        entry.copy(verses = updatedVerses)
-                    }
+                if (parsed.isNotEmpty()) {
+                    cachedDuasOnly = parsed.filter { it.type == "DUA" }
+                    cachedZiaratOnly = parsed.filter { it.type == "ZIARAT" }
+                    duaZiaratByIdMap = parsed.associateBy { it.id }
+                    cachedDuaZiarat = parsed
                 }
-                if (merged.isNotEmpty()) {
-                    cachedDuasOnly = merged.filter { it.type == "DUA" }
-                    cachedZiaratOnly = merged.filter { it.type == "ZIARAT" }
-                    duaZiaratByIdMap = merged.associateBy { it.id }
-                    cachedDuaZiarat = merged
-                }
-                merged
+                parsed
             }
         }
     }
-
-    suspend fun getAiTafseerForAyah(surahNumber: Int, ayahNumber: Int): AiCompletedContentEntity? =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                ShiaAppDatabase.getInstance(appContext).aiContentDao()
-                    .getCompletedTafseerForAyah(surahNumber, ayahNumber)
-            }.getOrNull()
-        }
 
     suspend fun getDuasOnly(): List<DuaZiaratEntry> {
         cachedDuasOnly?.let { return it }
@@ -324,13 +267,5 @@ class OfflineContentRepository(context: Context) {
             "data/masumeen/imam_hasan_askari.json",
             "data/masumeen/imam_mahdi.json"
         )
-        fun invalidateCachesForAiUpdate() {
-            cachedQuran = null
-            surahByNumberMap = emptyMap()
-            cachedDuaZiarat = null
-            cachedDuasOnly = null
-            cachedZiaratOnly = null
-            duaZiaratByIdMap = emptyMap()
-        }
     }
 }

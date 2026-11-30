@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -49,7 +50,7 @@ private data class GoogleDynamicPalette(
  * while preserving crisp high-contrast readability on pure white/black surfaces.
  */
 private val GoogleAmbientPalettes = listOf(
-    // 1. Google Sapphire Blue & Teal
+    // 1. Solid Sapphire Blue & Teal
     GoogleDynamicPalette(
         primaryLight = Color(0xFF1A73E8),
         secondaryLight = Color(0xFF00897B),
@@ -58,7 +59,7 @@ private val GoogleAmbientPalettes = listOf(
         secondaryDark = Color(0xFF4DD0E1),
         tertiaryDark = Color(0xFFD0BCFF)
     ),
-    // 2. Google Emerald & Warm Gold
+    // 2. Solid Emerald & Warm Gold
     GoogleDynamicPalette(
         primaryLight = Color(0xFF0F9D58),
         secondaryLight = Color(0xFFC29218),
@@ -67,7 +68,16 @@ private val GoogleAmbientPalettes = listOf(
         secondaryDark = Color(0xFFFDD663),
         tertiaryDark = Color(0xFF4DB6AC)
     ),
-    // 3. Google Royal Amethyst & Orchid
+    // 3. Light Sky Azure & Soft Mint
+    GoogleDynamicPalette(
+        primaryLight = Color(0xFF039BE5),
+        secondaryLight = Color(0xFF26A69A),
+        tertiaryLight = Color(0xFF5C6BC0),
+        primaryDark = Color(0xFF81D4FA),
+        secondaryDark = Color(0xFF80CBC4),
+        tertiaryDark = Color(0xFF9FA8DA)
+    ),
+    // 4. Solid Royal Amethyst & Orchid
     GoogleDynamicPalette(
         primaryLight = Color(0xFF6750A4),
         secondaryLight = Color(0xFF8E24AA),
@@ -76,7 +86,16 @@ private val GoogleAmbientPalettes = listOf(
         secondaryDark = Color(0xFFF2B8B5),
         tertiaryDark = Color(0xFF8AB4F8)
     ),
-    // 4. Warm Saffron Gold & Terracotta
+    // 5. Light Lavender Mist & Rose
+    GoogleDynamicPalette(
+        primaryLight = Color(0xFF7E57C2),
+        secondaryLight = Color(0xFFEC407A),
+        tertiaryLight = Color(0xFF29B6F6),
+        primaryDark = Color(0xFFB39DDB),
+        secondaryDark = Color(0xFFF48FB1),
+        tertiaryDark = Color(0xFF81D4FA)
+    ),
+    // 6. Warm Saffron Gold & Terracotta
     GoogleDynamicPalette(
         primaryLight = Color(0xFFD97706),
         secondaryLight = Color(0xFFC62828),
@@ -85,7 +104,16 @@ private val GoogleAmbientPalettes = listOf(
         secondaryDark = Color(0xFFF28B82),
         tertiaryDark = Color(0xFF81C995)
     ),
-    // 5. Deep Ocean Teal & Azure
+    // 7. Light Mint Aqua & Sage
+    GoogleDynamicPalette(
+        primaryLight = Color(0xFF00A88F),
+        secondaryLight = Color(0xFF43A047),
+        tertiaryLight = Color(0xFF0288D1),
+        primaryDark = Color(0xFF64FFDA),
+        secondaryDark = Color(0xFFA5D6A7),
+        tertiaryDark = Color(0xFF80D8FF)
+    ),
+    // 8. Deep Ocean Teal & Azure
     GoogleDynamicPalette(
         primaryLight = Color(0xFF00796B),
         secondaryLight = Color(0xFF1976D2),
@@ -94,7 +122,34 @@ private val GoogleAmbientPalettes = listOf(
         secondaryDark = Color(0xFF81D4FA),
         tertiaryDark = Color(0xFFFDD663)
     ),
-    // 6. Google Ruby Crimson & Amber
+    // 9. Solid Sunset Orange & Coral
+    GoogleDynamicPalette(
+        primaryLight = Color(0xFFE65100),
+        secondaryLight = Color(0xFFD81B60),
+        tertiaryLight = Color(0xFF00897B),
+        primaryDark = Color(0xFFFFAB40),
+        secondaryDark = Color(0xFFFF80AB),
+        tertiaryDark = Color(0xFF80CBC4)
+    ),
+    // 10. Light Blossom Rose & Peach
+    GoogleDynamicPalette(
+        primaryLight = Color(0xFFD81B60),
+        secondaryLight = Color(0xFFFB8C00),
+        tertiaryLight = Color(0xFF8E24AA),
+        primaryDark = Color(0xFFF48FB1),
+        secondaryDark = Color(0xFFFFCC80),
+        tertiaryDark = Color(0xFFCE93D8)
+    ),
+    // 11. Solid Cobalt Indigo & Cyan
+    GoogleDynamicPalette(
+        primaryLight = Color(0xFF283593),
+        secondaryLight = Color(0xFF0097A7),
+        tertiaryLight = Color(0xFF1E88E5),
+        primaryDark = Color(0xFF8C9EFF),
+        secondaryDark = Color(0xFF4DD0E1),
+        tertiaryDark = Color(0xFF82B1FF)
+    ),
+    // 12. Solid Ruby Crimson & Amber
     GoogleDynamicPalette(
         primaryLight = Color(0xFFC5221F),
         secondaryLight = Color(0xFFE37400),
@@ -107,21 +162,64 @@ private val GoogleAmbientPalettes = listOf(
 
 private fun resolveStaticAccentColors(accentKey: String, isDark: Boolean): Triple<Color, Color, Color> {
     return when (accentKey.lowercase()) {
+        // Solid rich jewel colors
         "emerald" -> if (isDark) {
             Triple(Color(0xFF42C899), Color(0xFFE6C166), Color(0xFF81D4FA))
         } else {
             Triple(Color(0xFF005A43), Color(0xFF9A6F0B), Color(0xFF00796B))
+        }
+        "cobalt" -> if (isDark) {
+            Triple(Color(0xFF64B5F6), Color(0xFF4DD0E1), Color(0xFFB388FF))
+        } else {
+            Triple(Color(0xFF1565C0), Color(0xFF00838F), Color(0xFF5E35B1))
+        }
+        "teal" -> if (isDark) {
+            Triple(Color(0xFF26D0CE), Color(0xFF80CBC4), Color(0xFFFFD54F))
+        } else {
+            Triple(Color(0xFF00695C), Color(0xFF00897B), Color(0xFFC29218))
+        }
+        "violet" -> if (isDark) {
+            Triple(Color(0xFFB388FF), Color(0xFFF48FB1), Color(0xFF8AB4F8))
+        } else {
+            Triple(Color(0xFF6A1B9A), Color(0xFF8E24AA), Color(0xFF1A73E8))
         }
         "gold" -> if (isDark) {
             Triple(Color(0xFFE6C166), Color(0xFFF3A952), Color(0xFF8AB4F8))
         } else {
             Triple(Color(0xFFB8860B), Color(0xFF8B5A00), Color(0xFF6750A4))
         }
+        "orange" -> if (isDark) {
+            Triple(Color(0xFFFFAB40), Color(0xFFFFCC80), Color(0xFFFF8A65))
+        } else {
+            Triple(Color(0xFFE65100), Color(0xFFF57C00), Color(0xFFC62828))
+        }
         "maroon" -> if (isDark) {
             Triple(Color(0xFFE57373), Color(0xFFF3A952), Color(0xFFD0BCFF))
         } else {
             Triple(Color(0xFF7B1113), Color(0xFF9E0B0F), Color(0xFFB8860B))
         }
+        // Soft light / luminous pastel colors
+        "sky_light" -> if (isDark) {
+            Triple(Color(0xFF81D4FA), Color(0xFFB3E5FC), Color(0xFF80CBC4))
+        } else {
+            Triple(Color(0xFF29B6F6), Color(0xFF039BE5), Color(0xFF26A69A))
+        }
+        "mint_light" -> if (isDark) {
+            Triple(Color(0xFF80CBC4), Color(0xFFA5D6A7), Color(0xFF81D4FA))
+        } else {
+            Triple(Color(0xFF26C6A0), Color(0xFF43A047), Color(0xFF29B6F6))
+        }
+        "lavender_light" -> if (isDark) {
+            Triple(Color(0xFFD0BCFF), Color(0xFFE1BEE7), Color(0xFF9FA8DA))
+        } else {
+            Triple(Color(0xFF9575CD), Color(0xFF7E57C2), Color(0xFF5C6BC0))
+        }
+        "rose_light" -> if (isDark) {
+            Triple(Color(0xFFF48FB1), Color(0xFFFFAB91), Color(0xFFD0BCFF))
+        } else {
+            Triple(Color(0xFFF06292), Color(0xFFEC407A), Color(0xFF9575CD))
+        }
+        // Default solid crimson
         else -> if (isDark) {
             Triple(Color(0xFFEF5350), Color(0xFFE57373), WarmAmberAccent)
         } else {
@@ -154,12 +252,14 @@ private fun scaleTypography(base: Typography, scale: Float): Typography {
 
 @Composable
 fun NoorAlHudaTheme(
-    themeMode: ThemeMode = ThemeMode.LIGHT,
+    themeMode: ThemeMode = ThemeMode.AUTO,
+    isAutoDark: Boolean = false,
     accentColorKey: String = "auto",
     interfaceFontScale: Float = 1.0f,
     content: @Composable () -> Unit
 ) {
     val useDarkTheme = when (themeMode) {
+        ThemeMode.AUTO -> isAutoDark
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -243,15 +343,15 @@ fun NoorAlHudaTheme(
         } else {
             lightColorScheme(
                 primary = primaryAccent,
-                onPrimary = Color.White,
-                primaryContainer = primaryAccent.copy(alpha = 0.12f),
+                onPrimary = if (primaryAccent.luminance() > 0.52f) Color(0xFF0E1116) else Color.White,
+                primaryContainer = primaryAccent.copy(alpha = 0.14f),
                 onPrimaryContainer = Color(0xFF1B1B1F),
                 secondary = secondaryAccent,
-                onSecondary = Color.White,
-                secondaryContainer = secondaryAccent.copy(alpha = 0.12f),
+                onSecondary = if (secondaryAccent.luminance() > 0.52f) Color(0xFF0E1116) else Color.White,
+                secondaryContainer = secondaryAccent.copy(alpha = 0.14f),
                 onSecondaryContainer = Color(0xFF1F1B16),
                 tertiary = tertiaryAccent,
-                onTertiary = Color.White,
+                onTertiary = if (tertiaryAccent.luminance() > 0.52f) Color(0xFF0E1116) else Color.White,
                 background = Color(0xFFFFFFFF),
                 onBackground = Color(0xFF111111),
                 surface = Color(0xFFFFFFFF),

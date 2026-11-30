@@ -1,6 +1,7 @@
 package com.example.data.model
 
 enum class ThemeMode(val label: String) {
+    AUTO("Auto (Subh–Maghrib)"),
     DARK("Dark Mode"),
     LIGHT("Light Mode"),
     SYSTEM("Follow System")
@@ -237,8 +238,8 @@ enum class QuranTafsirSelection(
 
 data class UserPreferences(
     // A. Appearance, Homepage Layout & Rolling Page Animation
-    val themeMode: ThemeMode = ThemeMode.LIGHT,
-    val accentColorKey: String = "auto", // "auto", "crimson", "emerald", "gold", "maroon"
+    val themeMode: ThemeMode = ThemeMode.AUTO,
+    val accentColorKey: String = "auto", // "auto", "crimson", "emerald", "cobalt", "teal", "violet", "gold", "orange", "maroon", "sky_light", "mint_light", "lavender_light", "rose_light"
     val interfaceFontScale: Float = 1.0f, // 0.85f .. 1.25f
     val homepageLayoutStyle: HomepageLayoutStyle = HomepageLayoutStyle.CLASSIC_ISLAMIC,
     val pageTransitionStyle: PageTransitionStyle = PageTransitionStyle.NONE,
@@ -262,6 +263,8 @@ data class UserPreferences(
     val rememberLastReadQuran: Boolean = true,
     val lastReadSurahNumber: Int = 1,
     val lastReadAyahNumber: Int = 1,
+    val lastAudioSurahNumber: Int = 78,
+    val lastAudioPositionMs: Long = 0L,
     val quranBookmarks: Set<String> = emptySet(), // e.g., "1:1", "2:255"
 
     // D. Dua & Ziyarat Preferences

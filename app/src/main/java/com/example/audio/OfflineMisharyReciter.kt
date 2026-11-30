@@ -550,7 +550,9 @@ object OfflineMisharyReciter {
 
         val spans = mutableListOf<AyahSpan>()
         window.forEachIndexed { pos, tok ->
-            if (tok.surahNumber !in 1..114 || tok.ayahNumber <= 0 || tok.ayahWordIndex < 0) return false
+            if (tok.surahNumber !in 1..114 ||
+                tok.ayahNumber <= 0 || tok.ayahWordIndex < 0
+            ) return false
             val last = spans.lastOrNull()
             if (last != null && last.surah == tok.surahNumber && last.ayah == tok.ayahNumber) {
                 spans[spans.lastIndex] = last.copy(

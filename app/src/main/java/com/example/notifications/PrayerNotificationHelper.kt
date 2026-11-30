@@ -35,7 +35,6 @@ object PrayerNotificationHelper {
     const val EVENTS_CHANNEL_ID = "shia_islamic_events_v1"
     const val DAILY_WISDOM_CHANNEL_ID = "shia_daily_urdu_wisdom_v1"
     const val SEARCH_SYNC_CHANNEL_ID = "shia_smart_search_sync_v1"
-    const val AI_CONTENT_CHANNEL_ID = "shia_ai_content_completion_v1"
 
     const val ACTION_PRAYER_ALARM = "com.example.action.PRAYER_ALARM"
     const val ACTION_DAILY_REMINDER = "com.example.action.DAILY_REMINDER"
@@ -66,7 +65,6 @@ object PrayerNotificationHelper {
     const val NOTIFICATION_ID_DUA_REMINDER = 202
     const val NOTIFICATION_ID_DAILY_WISDOM = 203
     const val NOTIFICATION_ID_SEARCH_SYNC = 240
-    const val NOTIFICATION_ID_AI_CONTENT = 260
     const val NOTIFICATION_ID_DEMO_TEST = 999
     private const val NOTIFICATION_ID_EVENT_CHECK = 300
     private const val NOTIFICATION_ID_EVENT_CHECK_EVENING = 301
@@ -148,22 +146,6 @@ object PrayerNotificationHelper {
                 }
             }
             manager.createNotificationChannel(searchSyncChannel)
-
-            val aiContentChannel = NotificationChannel(
-                AI_CONTENT_CHANNEL_ID,
-                "AI Offline Content Completion",
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = "Notifies when new Urdu translations or Quranic Tafseer are completed and saved offline"
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0L, 200L, 120L, 200L)
-                enableLights(true)
-                lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
-                if (defaultSoundUri != null) {
-                    setSound(defaultSoundUri, audioAttributes)
-                }
-            }
-            manager.createNotificationChannel(aiContentChannel)
         }
     }
 
@@ -1223,111 +1205,6 @@ object PrayerNotificationHelper {
         if (!vibrateEnabled) {
             builder.setVibrate(longArrayOf(0L))
         }
-
-        return try {
-            NotificationManagerCompat.from(context).notify(notifId, builder.build())
-            true
-        } catch (_: SecurityException) {
-            false
-        }
-    }
-
-    /**
-     * Notifies the user when a Dua/Ziyarat Urdu translation or Quran Tafseer has been completed
-     * and saved offline. Always routed through NotificationDeliveryGate so notifications never stack.
-     */
-    fun showAiContentCompletedNotification(
-        context: Context,
-        titleUr: String,
-        titleEn: String,
-        isTafseer: Boolean,
-        soundEnabled: Boolean = true,
-        vibrateEnabled: Boolean = true,
-        totalAddedCount: Int = 0
-    ): Boolean {
-        createNotificationChannel(context)
-        if (!areSystemNotificationsEnabled(context)) return false
-        val notifId = NOTIFICATION_ID_AI_CONTENT + (titleEn.hashCode() and 0x1F)
-        return NotificationDeliveryGate.postOrEnqueue(
-            context = context,
-            item = NotificationDeliveryGate.QueuedNotification(
-                dedupKey = "ai_content_${if (isTafseer) "tafsir" else "tr"}_${titleEn.take(36)}",
-                type = NotificationDeliveryGate.QueuedType.AI_CONTENT_COMPLETED,
-                notificationId = notifId,
-                soundEnabled = soundEnabled,
-                vibrateEnabled = vibrateEnabled,
-                daysBefore = if (isTafseer) 1 else 0,
-                title = titleUr,
-                originalQuery = titleEn,
-                wisdomNumber = totalAddedCount
-            )
-        )
-    }
-
-    internal fun postAiContentCompletedNotificationNow(
-        context: Context,
-        titleUr: String,
-        titleEn: String,
-        isTafseer: Boolean,
-        soundEnabled: Boolean = true,
-        vibrateEnabled: Boolean = true,
-        totalAddedCount: Int = 0
-    ): Boolean {
-        createNotificationChannel(context)
-        if (!areSystemNotificationsEnabled(context)) return false
-        val notifId = NOTIFICATION_ID_AI_CONTENT + (titleEn.hashCode() and 0x1F)
-
-        val openAiManagerIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(EXTRA_OPEN_DEST, "ai_content_manager")
-            putExtra(EXTRA_READ_NOTIFICATION_ID, notifId)
-        }
-        val contentIntent = PendingIntent.getActivity(
-            context,
-            notifId + 5000,
-            openAiManagerIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val headline = if (isTafseer) {
-            "نئی قرآنی اردو تفسیر Offline شامل ہو گئی"
-        } else {
-            "نیا مکمل اردو ترجمہ Offline شامل ہو گیا"
-        }
-        val countSuffix = if (totalAddedCount > 0) " (کل نئے شامل تراجم: $totalAddedCount)" else ""
-        val bodyText = if (isTafseer) {
-            "قرآن مجید کی نئی اردو تفسیر ($titleUr) اب Offline دستیاب ہے$countSuffix۔"
-        } else {
-            "الحمدللہ! $titleUr کا مکمل اردو ترجمہ شامل کر دیا گیا ہے$countSuffix۔ اب آپ اسے Offline بھی پڑھ سکتے ہیں۔"
-        }
-
-        val builder = NotificationCompat.Builder(context, AI_CONTENT_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_mosque)
-            .setContentTitle("${RLM}$headline")
-            .setContentText("${RLM}$bodyText")
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setAutoCancel(true)
-            .setContentIntent(contentIntent)
-            .setDeleteIntent(buildDismissNotificationPendingIntent(context, notifId))
-
-        val appliedNastaliq = NastaliqNotificationRenderer.applyNastaliqStyle(
-            context = context,
-            builder = builder,
-            title = headline,
-            body = bodyText
-        )
-        if (!appliedNastaliq) {
-            builder.setStyle(
-                NotificationCompat.BigTextStyle()
-                    .setBigContentTitle("${RLM}$headline")
-                    .bigText("${RLM}$bodyText")
-            )
-        }
-
-        if (!soundEnabled) builder.setSilent(true)
-        if (!vibrateEnabled) builder.setVibrate(longArrayOf(0L))
 
         return try {
             NotificationManagerCompat.from(context).notify(notifId, builder.build())
