@@ -1,0 +1,775 @@
+package com.example.ui.components
+
+import android.content.Context
+import android.graphics.Canvas as AndroidCanvas
+import android.graphics.Paint as AndroidPaint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.text.LineBreaker
+import android.os.Build
+import android.text.Layout
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.BackgroundColorSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.ReplacementSpan
+import android.text.style.UnderlineSpan
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.widget.TextView
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.widget.TextViewCompat
+import com.example.R
+import com.example.audio.ArabicWordToken
+import com.example.audio.OfflineMisharyReciter
+import com.example.audio.RecitationWindowState
+import com.example.ui.theme.ArabicTypography
+import com.example.ui.theme.ScheherazadeNewFontFamily
+import kotlin.math.roundToInt
+
+/**
+ * Cached Scheherazade New native Typeface for zero-allocation native Mushaf rendering.
+ */
+private object MushafTypefaceCache {
+    @Volatile
+    private var scheherazade: Typeface? = null
+
+    fun getScheherazade(context: Context): Typeface {
+        scheherazade?.let { return it }
+        return synchronized(this) {
+            scheherazade ?: (runCatching {
+                ResourcesCompat.getFont(context.applicationContext, R.font.scheherazade_new)
+            }.getOrNull() ?: Typeface.SERIF).also { scheherazade = it }
+        }
+    }
+}
+
+/**
+ * Descriptor for a single horizontally-stretched oval Ayah/Dua marker embedded inside
+ * [MushafJustifiedArabicText] at [offset] (which holds `\uFFFC`).
+ */
+data class MushafOvalMarker(
+    val offset: Int,
+    val label: String,
+    val isCompactOrb: Boolean = false
+)
+
+/**
+ * Prebuilt plain text + oval marker offsets + Arabic word tokens for zero-overlap native Mushaf rendering
+ * and exact 5-word offline word-tap recitation.
+ */
+data class MushafTextModel(
+    val plainText: String,
+    val markers: List<MushafOvalMarker>,
+    val tokens: List<ArabicWordToken>
+)
+
+/**
+ * Builds a [MushafTextModel] for a list of (arabicText, badgeLabel) segments separated by
+ * non-breaking space + word joiner + `\uFFFC` so every stretched oval Ayah/Dua badge stays
+ * atomically attached to the ending word and NEVER overlaps justified Arabic text.
+ */
+fun buildMushafTextModel(
+    segments: List<Pair<String, String>>,
+    isCompactOrb: Boolean = false
+): MushafTextModel {
+    val sb = StringBuilder()
+    val markers = mutableListOf<MushafOvalMarker>()
+    data class SegmentSpanInfo(
+        val startOffset: Int,
+        val endOffset: Int,
+        val surahNumber: Int,
+        val ayahNumber: Int
+    )
+    val segmentSpans = ArrayList<SegmentSpanInfo>(segments.size)
+
+    segments.forEachIndexed { idx, (rawArabic, badgeLabel) ->
+        val clean = ArabicTypography.normalizeArabicForDisplay(rawArabic)
+        if (clean.isNotEmpty()) {
+            val segStart = sb.length
+            sb.append(clean)
+            sb.append(ArabicTypography.NON_BREAKING_SPACE)
+            sb.append(ArabicTypography.WORD_JOINER)
+            val markerOffset = sb.length
+            sb.append('\uFFFC')
+            markers.add(
+                MushafOvalMarker(
+                    offset = markerOffset,
+                    label = badgeLabel,
+                    isCompactOrb = isCompactOrb
+                )
+            )
+            val colonIdx = badgeLabel.indexOf(':')
+            val parsedSurah = if (colonIdx > 0) badgeLabel.substring(0, colonIdx).toIntOrNull() ?: 0 else 0
+            val parsedAyah = if (colonIdx > 0) badgeLabel.substring(colonIdx + 1).toIntOrNull() ?: 0 else 0
+            segmentSpans.add(
+                SegmentSpanInfo(
+                    startOffset = segStart,
+                    endOffset = markerOffset,
+                    surahNumber = parsedSurah,
+                    ayahNumber = parsedAyah
+                )
+            )
+            if (idx < segments.lastIndex) {
+                sb.append(' ')
+            }
+        }
+    }
+    val plain = sb.toString()
+    val rawTokens = OfflineMisharyReciter.tokenizeArabicWords(plain)
+    val enrichedTokens = if (segmentSpans.any { it.surahNumber > 0 && it.ayahNumber > 0 }) {
+        val groupedIndices = Array(segmentSpans.size) { mutableListOf<Int>() }
+        var segPtr = 0
+        rawTokens.forEachIndexed { tokIdx, tok ->
+            while (segPtr < segmentSpans.lastIndex && tok.startOffset >= segmentSpans[segPtr].endOffset) {
+                segPtr++
+            }
+            val span = segmentSpans.getOrNull(segPtr)
+            if (span != null && tok.startOffset >= span.startOffset && tok.endOffset <= span.endOffset) {
+                groupedIndices[segPtr].add(tokIdx)
+            }
+        }
+        val ayahMetaByTokenIdx = HashMap<Int, Triple<Int, Int, Pair<Int, Int>>>(rawTokens.size)
+        segmentSpans.forEachIndexed { sIdx, span ->
+            if (span.surahNumber > 0 && span.ayahNumber > 0) {
+                val list = groupedIndices[sIdx]
+                val totalInAyah = list.size
+                list.forEachIndexed { wordInAyahIdx, tokIdx ->
+                    ayahMetaByTokenIdx[tokIdx] = Triple(
+                        span.surahNumber,
+                        span.ayahNumber,
+                        wordInAyahIdx to totalInAyah
+                    )
+                }
+            }
+        }
+        rawTokens.mapIndexed { tokIdx, tok ->
+            val meta = ayahMetaByTokenIdx[tokIdx]
+            if (meta != null) {
+                tok.copy(
+                    surahNumber = meta.first,
+                    ayahNumber = meta.second,
+                    ayahWordIndex = meta.third.first,
+                    ayahWordCount = meta.third.second
+                )
+            } else {
+                tok
+            }
+        }
+    } else {
+        rawTokens
+    }
+
+    return MushafTextModel(
+        plainText = plain,
+        markers = markers,
+        tokens = enrichedTokens
+    )
+}
+
+/**
+ * Native Android [ReplacementSpan] that draws a sleek, horizontally stretched rounded oval
+ * ("gol ho lekin left right stretched ho") directly inside Android's `TextLine.draw()` pass
+ * at the EXACT justified `x` coordinate — making overlapping with justified Arabic text
+ * mathematically impossible in both Quran Reading Mode and Translation Mode.
+ */
+private class AyahOvalReplacementSpan(
+    private val label: String,
+    private val arabicTextSizePx: Float,
+    private val density: Float,
+    private val ringColorArgb: Int,
+    private val textColorArgb: Int,
+    private val isCompactOrb: Boolean
+) : ReplacementSpan() {
+
+    private val sideMarginPx: Float = 4.2f * density
+    private val pillHeightPx: Float = (arabicTextSizePx * if (isCompactOrb) 0.78f else 0.82f)
+        .coerceIn(20f * density, 35f * density)
+
+    private val pillWidthPx: Float = run {
+        val aspect = when {
+            isCompactOrb && label.length <= 2 -> 1.50f
+            isCompactOrb -> 1.66f
+            label.length <= 3 -> 1.64f
+            label.length == 4 -> 1.78f
+            label.length == 5 -> 1.94f
+            else -> 2.10f
+        }
+        pillHeightPx * aspect
+    }
+
+    private val fillPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        style = AndroidPaint.Style.FILL
+        color = applyAlpha(ringColorArgb, 0.12f)
+    }
+
+    private val outerStrokePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        style = AndroidPaint.Style.STROKE
+        strokeWidth = 1.35f * density
+        color = applyAlpha(ringColorArgb, 0.92f)
+    }
+
+    private val innerStrokePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        style = AndroidPaint.Style.STROKE
+        strokeWidth = 0.65f * density
+        color = applyAlpha(ringColorArgb, 0.40f)
+    }
+
+    private val labelPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        textAlign = AndroidPaint.Align.CENTER
+        textScaleX = 1.0f // Always crisp unstretched numerals inside oval
+        color = textColorArgb
+        val scale = when {
+            label.length <= 2 -> 0.50f
+            label.length == 3 -> 0.47f
+            label.length == 4 -> 0.43f
+            label.length == 5 -> 0.39f
+            else -> 0.35f
+        }
+        textSize = (pillHeightPx * scale).coerceIn(8.5f * density, 16f * density)
+    }
+
+    private val rect = RectF()
+    private val innerRect = RectF()
+
+    override fun getSize(
+        paint: AndroidPaint,
+        text: CharSequence,
+        start: Int,
+        end: Int,
+        fm: AndroidPaint.FontMetricsInt?
+    ): Int {
+        // Preserve native Arabic font metrics so diacritics never clip
+        return (pillWidthPx + sideMarginPx * 2f).roundToInt()
+    }
+
+    override fun draw(
+        canvas: AndroidCanvas,
+        text: CharSequence,
+        start: Int,
+        end: Int,
+        x: Float,
+        top: Int,
+        y: Int,
+        bottom: Int,
+        paint: AndroidPaint
+    ) {
+        val left = x + sideMarginPx
+        val right = left + pillWidthPx
+        // Center smoothly on the visual mid-body of Scheherazade New Arabic glyphs
+        val centerY = y - arabicTextSizePx * 0.25f
+        val pillTop = centerY - pillHeightPx / 2f
+        val pillBottom = centerY + pillHeightPx / 2f
+        val outerRadius = pillHeightPx / 2f
+
+        // Stadium / capsule shape: straight horizontal top & bottom lines with semicircular left & right ends
+        rect.set(left, pillTop, right, pillBottom)
+        canvas.drawRoundRect(rect, outerRadius, outerRadius, fillPaint)
+        canvas.drawRoundRect(rect, outerRadius, outerRadius, outerStrokePaint)
+
+        val inset = 2.1f * density
+        if (rect.width() > inset * 2.5f && rect.height() > inset * 2.5f) {
+            innerRect.set(left + inset, pillTop + inset, right - inset, pillBottom - inset)
+            val innerRadius = innerRect.height() / 2f
+            canvas.drawRoundRect(innerRect, innerRadius, innerRadius, innerStrokePaint)
+        }
+
+        val labelFm = labelPaint.fontMetrics
+        val textBaseline = centerY - (labelFm.ascent + labelFm.descent) / 2f
+        canvas.drawText(label, rect.centerX(), textBaseline, labelPaint)
+    }
+
+    private fun applyAlpha(argb: Int, alphaFraction: Float): Int {
+        val a = (255f * alphaFraction).roundToInt().coerceIn(0, 255)
+        return (argb and 0x00FFFFFF) or (a shl 24)
+    }
+}
+
+/**
+ * Finds the exact tapped Arabic word token inside a native RTL (justified or centered) TextView,
+ * explicitly compensating for `JUSTIFICATION_MODE_INTER_WORD` stretch so tapping ANY word
+ * selects THAT EXACT word (triggering 2 right + selected + 2 left offline recitation).
+ */
+private fun findExactTappedTokenIndex(
+    textView: TextView,
+    tokens: List<ArabicWordToken>,
+    tapX: Float,
+    tapY: Float,
+    isJustified: Boolean
+): Int? {
+    val layout = textView.layout ?: return null
+    if (tokens.isEmpty() || layout.lineCount <= 0) return null
+
+    val localX = (tapX - textView.totalPaddingLeft + textView.scrollX)
+        .coerceIn(0f, layout.width.toFloat())
+    val localY = (tapY - textView.totalPaddingTop + textView.scrollY)
+        .toInt()
+        .coerceIn(0, (layout.height - 1).coerceAtLeast(0))
+
+    val line = layout.getLineForVertical(localY)
+    val lineStart = layout.getLineStart(line)
+    val lineEnd = layout.getLineEnd(line)
+    val lineTokens = tokens.filter { it.startOffset < lineEnd && it.endOffset > lineStart }
+    if (lineTokens.isEmpty()) return null
+
+    val layoutWidth = layout.width.toFloat().coerceAtLeast(1f)
+    val lineWidth = layout.getLineWidth(line).coerceAtLeast(1f)
+    val lineEndsWithNewline = lineEnd > lineStart &&
+        lineEnd <= textView.text.length &&
+        textView.text[lineEnd - 1] == '\n'
+    val applyJustificationCompensation = isJustified &&
+        line < layout.lineCount - 1 &&
+        !lineEndsWithNewline &&
+        lineWidth < layoutWidth * 0.995f
+
+    // Map visual tapX into the line's unjustified RTL coordinate space
+    val lookupX = if (applyJustificationCompensation) {
+        val distFromRight = (layoutWidth - localX).coerceAtLeast(0f)
+        (layoutWidth - distFromRight * (lineWidth / layoutWidth)).coerceIn(0f, layoutWidth)
+    } else {
+        localX
+    }
+
+    // Check Android Layout's native character offset first when within line bounds
+    val nativeCharOffset = runCatching { layout.getOffsetForHorizontal(line, lookupX) }.getOrNull()
+    if (nativeCharOffset != null) {
+        val directHit = lineTokens.firstOrNull { nativeCharOffset in it.startOffset..it.endOffset }
+        if (directHit != null) return directHit.index
+    }
+
+    var bestTokenIdx: Int? = null
+    var bestDist = Float.MAX_VALUE
+    for (token in lineTokens) {
+        val s = token.startOffset.coerceIn(lineStart, lineEnd)
+        val e = token.endOffset.coerceIn(lineStart, lineEnd)
+        val h1 = layout.getPrimaryHorizontal(s)
+        val h2 = layout.getPrimaryHorizontal(e)
+        val minH = minOf(h1, h2)
+        val maxH = maxOf(h1, h2)
+        val dist = when {
+            lookupX < minH -> minH - lookupX
+            lookupX > maxH -> lookupX - maxH
+            else -> 0f
+        }
+        if (dist < bestDist) {
+            bestDist = dist
+            bestTokenIdx = token.index
+        }
+    }
+
+    return if (bestDist <= 28f * textView.resources.displayMetrics.density) {
+        bestTokenIdx
+    } else {
+        null
+    }
+}
+
+/**
+ * High-precision native Android Mushaf Arabic Text renderer with:
+ * - Zero-overlap horizontally stretched oval Ayah/Dua badges rendered inside `TextLine.draw()`
+ * - True edge-to-edge inter-word justification (`JUSTIFICATION_MODE_INTER_WORD`) + Knuth-Plass line breaking
+ * - Exact Scheherazade New calligraphic shaping (`textScaleX = 1.035f`) and generous vertical line height
+ * - Live 5-word golden highlight (`2 right -> selected -> 2 left`) + exact RTL word tap detection
+ */
+@Composable
+fun MushafJustifiedArabicText(
+    model: MushafTextModel,
+    sourceKey: String = "",
+    recitationState: RecitationWindowState = RecitationWindowState(),
+    arabicFontSizeSp: Float,
+    lineSpacingMultiplier: Float,
+    textColor: Color,
+    ringColor: Color,
+    badgeTextColor: Color,
+    isCentered: Boolean,
+    isDark: Boolean = false,
+    onTapToken: ((Int) -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current.density
+    val scaledDensity = LocalDensity.current.fontScale * density
+    val textColorArgb = textColor.toArgb()
+    val ringColorArgb = ringColor.toArgb()
+    val badgeTextColorArgb = badgeTextColor.toArgb()
+    val safeLineMult = maxOf(lineSpacingMultiplier, 2.36f).coerceAtMost(2.8f)
+
+    val activeHighlightKey = if (sourceKey.isNotEmpty() &&
+        recitationState.sourceKey == sourceKey &&
+        recitationState.words.isNotEmpty()
+    ) {
+        "${recitationState.activePosInWindow}_${recitationState.selectedPosInWindow}_${recitationState.words.first().startOffset}_${recitationState.words.size}"
+    } else {
+        ""
+    }
+
+    val spannable = remember(
+        model,
+        arabicFontSizeSp,
+        ringColorArgb,
+        badgeTextColorArgb,
+        activeHighlightKey,
+        isDark
+    ) {
+        val textSizePx = arabicFontSizeSp * scaledDensity
+        SpannableStringBuilder(model.plainText).apply {
+            model.markers.forEach { marker ->
+                if (marker.offset in 0 until length) {
+                    setSpan(
+                        AyahOvalReplacementSpan(
+                            label = marker.label,
+                            arabicTextSizePx = textSizePx,
+                            density = density,
+                            ringColorArgb = ringColorArgb,
+                            textColorArgb = badgeTextColorArgb,
+                            isCompactOrb = marker.isCompactOrb
+                        ),
+                        marker.offset,
+                        marker.offset + 1,
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                }
+            }
+            if (activeHighlightKey.isNotEmpty()) {
+                val activeBgArgb = Color(0x6BD4AF37).toArgb()
+                val selectedBgArgb = Color(0x3CD4AF37).toArgb()
+                val neighborBgArgb = Color(0x22D4AF37).toArgb()
+                val activeFgArgb = (if (isDark) Color(0xFFFFF4CC) else Color(0xFF5A3900)).toArgb()
+
+                recitationState.words.forEachIndexed { idx, token ->
+                    val s = token.startOffset.coerceIn(0, length)
+                    val e = token.endOffset.coerceIn(s, length)
+                    if (e > s) {
+                        val isActive = idx == recitationState.activePosInWindow
+                        val isSelected = idx == recitationState.selectedPosInWindow
+                        val bgColor = when {
+                            isActive -> activeBgArgb
+                            isSelected -> selectedBgArgb
+                            else -> neighborBgArgb
+                        }
+                        setSpan(
+                            BackgroundColorSpan(bgColor),
+                            s,
+                            e,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                        if (isActive) {
+                            setSpan(
+                                ForegroundColorSpan(activeFgArgb),
+                                s,
+                                e,
+                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            )
+                        }
+                        if (isSelected) {
+                            setSpan(
+                                UnderlineSpan(),
+                                s,
+                                e,
+                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    var textViewRef by remember { mutableStateOf<TextView?>(null) }
+
+    AndroidView(
+        factory = { ctx ->
+            TextView(ctx).apply {
+                typeface = MushafTypefaceCache.getScheherazade(ctx)
+                textScaleX = 1.035f
+                includeFontPadding = true
+                textDirection = View.TEXT_DIRECTION_RTL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                isClickable = false
+                isFocusable = false
+                isLongClickable = false
+                setTextIsSelectable(false)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    breakStrategy = Layout.BREAK_STRATEGY_HIGH_QUALITY
+                    hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
+                }
+                textViewRef = this
+            }
+        },
+        update = { tv ->
+            textViewRef = tv
+            tv.setTextColor(textColorArgb)
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, arabicFontSizeSp)
+            val targetLineHeightPx = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP,
+                arabicFontSizeSp * safeLineMult,
+                tv.resources.displayMetrics
+            ).roundToInt().coerceAtLeast(1)
+            TextViewCompat.setLineHeight(tv, targetLineHeightPx)
+
+            tv.gravity = if (isCentered) Gravity.CENTER_HORIZONTAL else Gravity.START
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                tv.justificationMode = if (isCentered) {
+                    LineBreaker.JUSTIFICATION_MODE_NONE
+                } else {
+                    LineBreaker.JUSTIFICATION_MODE_INTER_WORD
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                @Suppress("DEPRECATION")
+                tv.justificationMode = if (isCentered) {
+                    Layout.JUSTIFICATION_MODE_NONE
+                } else {
+                    Layout.JUSTIFICATION_MODE_INTER_WORD
+                }
+            }
+            tv.setText(spannable, TextView.BufferType.SPANNABLE)
+        },
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (onTapToken != null) {
+                    Modifier.pointerInput(model, sourceKey, isCentered) {
+                        detectTapGestures { tapOffset ->
+                            val tv = textViewRef ?: return@detectTapGestures
+                            val hitIdx = findExactTappedTokenIndex(
+                                textView = tv,
+                                tokens = model.tokens,
+                                tapX = tapOffset.x,
+                                tapY = tapOffset.y,
+                                isJustified = !isCentered
+                            )
+                            if (hitIdx != null) {
+                                onTapToken(hitIdx)
+                            }
+                        }
+                    }
+                } else {
+                    Modifier
+                }
+            )
+    )
+}
+
+/**
+ * Legacy helper retained for compatibility where Compose InlineTextContent is used outside Mushaf.
+ */
+fun createAyahCircleInlineContent(
+    surahNumber: Int,
+    ayahNumber: Int,
+    arabicFontSizeSp: Float,
+    ringColor: Color,
+    textColor: Color
+): InlineTextContent {
+    val label = "$surahNumber:$ayahNumber"
+    val heightSp = (arabicFontSizeSp * 1.15f).coerceIn(24f, 44f)
+    val widthSp = heightSp * if (label.length <= 3) 1.54f else 1.78f
+
+    return InlineTextContent(
+        placeholder = Placeholder(
+            width = (widthSp + 6f).sp,
+            height = heightSp.sp,
+            placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter
+        )
+    ) {
+        AyahCircleBadge(
+            label = label,
+            diameterSp = heightSp,
+            ringColor = ringColor,
+            textColor = textColor
+        )
+    }
+}
+
+@Composable
+fun AyahCircleBadge(
+    label: String,
+    diameterSp: Float,
+    ringColor: Color,
+    textColor: Color
+) {
+    val fontSizeSp = when {
+        label.length <= 3 -> diameterSp * 0.44f
+        label.length == 4 -> diameterSp * 0.39f
+        label.length == 5 -> diameterSp * 0.34f
+        else -> diameterSp * 0.30f
+    }.coerceIn(8f, 17f)
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val insetX = 2.dp.toPx()
+                val insetY = 1.5.dp.toPx()
+                val w = (size.width - insetX * 2f).coerceAtLeast(4f)
+                val h = (size.height - insetY * 2f).coerceAtLeast(4f)
+                val outerRadius = CornerRadius(h / 2f, h / 2f)
+                drawRoundRect(
+                    color = ringColor.copy(alpha = 0.12f),
+                    topLeft = Offset(insetX, insetY),
+                    size = androidx.compose.ui.geometry.Size(w, h),
+                    cornerRadius = outerRadius
+                )
+                drawRoundRect(
+                    color = ringColor.copy(alpha = 0.92f),
+                    topLeft = Offset(insetX, insetY),
+                    size = androidx.compose.ui.geometry.Size(w, h),
+                    cornerRadius = outerRadius,
+                    style = Stroke(width = 1.3.dp.toPx())
+                )
+                val innerInset = 2.1.dp.toPx()
+                val innerW = w - innerInset * 2f
+                val innerH = h - innerInset * 2f
+                if (innerW > 2f && innerH > 2f) {
+                    val innerRadius = CornerRadius(innerH / 2f, innerH / 2f)
+                    drawRoundRect(
+                        color = ringColor.copy(alpha = 0.38f),
+                        topLeft = Offset(insetX + innerInset, insetY + innerInset),
+                        size = androidx.compose.ui.geometry.Size(innerW, innerH),
+                        cornerRadius = innerRadius,
+                        style = Stroke(width = 0.65.dp.toPx())
+                    )
+                }
+            }
+            Text(
+                text = label,
+                style = TextStyle(
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = fontSizeSp.sp,
+                    lineHeight = fontSizeSp.sp,
+                    letterSpacing = (-0.2).sp,
+                    color = textColor,
+                    textAlign = TextAlign.Center,
+                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                ),
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    }
+}
+
+fun createNumberOrbInlineContent(
+    number: Int,
+    fontSizeSp: Float,
+    ringColor: Color,
+    textColor: Color
+): InlineTextContent {
+    val label = number.toString()
+    val heightSp = (fontSizeSp * 1.05f).coerceIn(22f, 40f)
+    val widthSp = heightSp * 1.46f
+
+    return InlineTextContent(
+        placeholder = Placeholder(
+            width = (widthSp + 5f).sp,
+            height = heightSp.sp,
+            placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter
+        )
+    ) {
+        AyahCircleBadge(
+            label = label,
+            diameterSp = heightSp,
+            ringColor = ringColor,
+            textColor = textColor
+        )
+    }
+}
+
+/**
+ * Golden Mushaf calligraphic banner flourish translated directly from `.mushaf-flourish`
+ * SVG geometry (`viewBox="0 0 92 26"`).
+ */
+@Composable
+fun MushafFlourish(
+    color: Color = Color(0xFFC4A35A),
+    modifier: Modifier = Modifier
+        .width(140.dp)
+        .height(18.dp)
+) {
+    Canvas(modifier = modifier) {
+        val sx = size.width / 92f
+        val sy = size.height / 26f
+        val stroke1 = (1.1f * sx).coerceAtLeast(1.dp.toPx())
+        val stroke2 = (1.2f * sx).coerceAtLeast(1.1.dp.toPx())
+
+        drawLine(
+            color = color,
+            start = Offset(2f * sx, 13f * sy),
+            end = Offset(24f * sx, 13f * sy),
+            strokeWidth = stroke1,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = color,
+            start = Offset(68f * sx, 13f * sy),
+            end = Offset(90f * sx, 13f * sy),
+            strokeWidth = stroke1,
+            cap = StrokeCap.Round
+        )
+
+        val wavePath = Path().apply {
+            moveTo(26f * sx, 13f * sy)
+            cubicTo(
+                34f * sx, 4f * sy,
+                42f * sx, 4f * sy,
+                46f * sx, 13f * sy
+            )
+            cubicTo(
+                50f * sx, 22f * sy,
+                58f * sx, 22f * sy,
+                66f * sx, 13f * sy
+            )
+        }
+        drawPath(
+            path = wavePath,
+            color = color,
+            style = Stroke(width = stroke2, cap = StrokeCap.Round)
+        )
+
+        drawCircle(color = color, radius = 2.3f * sx, center = Offset(46f * sx, 13f * sy))
+        drawCircle(color = color, radius = 1.35f * sx, center = Offset(32f * sx, 13f * sy))
+        drawCircle(color = color, radius = 1.35f * sx, center = Offset(60f * sx, 13f * sy))
+    }
+}

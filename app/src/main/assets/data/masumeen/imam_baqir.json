@@ -1,0 +1,165 @@
+{
+  "id": "imam_baqir",
+  "order": 7,
+  "fileName": "imam_baqir.json",
+  "name_ar": "الْإِمَامُ مُحَمَّدُ بْنُ عَلِيٍّ الْبَاقِرُ (ع)",
+  "name_ur": "حضرت امام محمد باقر علیہ السلام",
+  "name_en": "Imam Muhammad al-Baqir (AS)",
+  "respectful_title": "باقر علوم الانبیاء و المرسلین (ع)",
+  "father": {
+    "name_ar": "الْإِمَامُ عَلِيُّ بْنُ الْحُسَيْنِ زَيْنُ الْعَابِدِينَ (ع)",
+    "name_ur": "امام علی زین العابدین علیہ السلام",
+    "name_en": "Imam Ali Zain ul Abideen (AS)",
+    "note": "Fourth Imam."
+  },
+  "mother": {
+    "name_ar": "فَاطِمَةُ بِنْتُ الْحَسَنِ الْمُجْتَبَى (ع)",
+    "name_ur": "حضرت فاطمہ بنتِ امام حسن مجتبیٰؑ (ام عبد اللہ)",
+    "name_en": "Lady Fatima bint al-Hasan al-Mujtaba (SA)",
+    "note": "Making Imam al-Baqir (AS) the first Imam born of both Hasani and Hussaini parentage."
+  },
+  "birth": {
+    "date_hijri": "1 Rajab 57 AH (or 3 Safar 57 AH)",
+    "date_hijri_ur": "یکم رجب المرجب 57 ہجری (ایک روایت میں 3 صفر 57 ہجری)",
+    "date_gregorian": "May 677 CE",
+    "place_en": "Al-Madinah al-Munawwarah",
+    "place_ur": "مدینہ منورہ",
+    "date_status": "disputed",
+    "alternative_reports": "1 Rajab 57 AH (Misbah al-Mutahajjid) and 3 Safar 57 AH (Ibn Khallikan / Majlisi) are both recorded."
+  },
+  "death": {
+    "date_hijri": "7 Dhu al-Hijjah 114 AH",
+    "date_hijri_ur": "7 ذی الحجہ 114 ہجری",
+    "date_gregorian": "January 733 CE",
+    "place_en": "Al-Madinah al-Munawwarah",
+    "place_ur": "مدینہ منورہ",
+    "cause_en": "Martyred by poison on the orders of the Umayyad caliph Hisham ibn Abd al-Malik",
+    "cause_ur": "ہشام بن عبد الملک کے حکم پر زہر سے شہادت",
+    "age": "57 lunar years",
+    "date_status": "consensus",
+    "alternative_reports": "Consensus on 7 Dhu al-Hijjah 114 AH."
+  },
+  "burial_shrine": {
+    "urdu": "جنت البقیع، مدینہ منورہ (اپنے والد امام زین العابدینؑ اور نانا امام حسنؑ کے پہلو میں)",
+    "english": "Jannat al-Baqi Cemetery, Madinah"
+  },
+  "titles": [
+    "Al-Baqir (الباقر — The Splitter/Revealer of Knowledge)",
+    "Al-Shakir (الشاكر)",
+    "Al-Hadi (الهادي)"
+  ],
+  "kunyat": [
+    "Abu Ja'far (أبو جعفر)"
+  ],
+  "famous_names": [
+    "Muhammad (محمد)",
+    "Al-Baqir (الباقر)"
+  ],
+  "ancestry": {
+    "urdu": "محمد بن علی بن الحسین بن علی بن ابی طالبؑ (علوی و فاطمی از طرفین)۔",
+    "english": "Muhammad ibn Ali ibn al-Hussain (AS), descending from both Imam Hasan (AS) and Imam Hussain (AS)."
+  },
+  "spouses": [
+    "Umm Farwah bint al-Qasim ibn Muhammad ibn Abi Bakr (mother of Imam Ja'far al-Sadiq AS)"
+  ],
+  "children": [
+    "Imam Ja'far al-Sadiq (AS)",
+    "Abdullah",
+    "Ibrahim",
+    "Ubaydullah",
+    "Ali (buried in Mashhad Ardahal)",
+    "Zaynab",
+    "Umm Salamah"
+  ],
+  "siblings": [
+    "Zayd ibn Ali al-Shahid",
+    "Abdullah",
+    "Umar al-Ashraf",
+    "Al-Husayn al-Asghar"
+  ],
+  "family_relationships": {
+    "urdu": "امام سجادؑ کے فرزند، امام حسن مجتبیٰؑ کے نواسے اور امام جعفر صادقؑ کے والدِ گرامی۔",
+    "english": "Son of Imam Sajjad (AS), maternal grandson of Imam Hasan (AS), and father of Imam Ja'far al-Sadiq (AS)."
+  },
+  "biography": {
+    "arabic": "خَامِسُ الْأَئِمَّةِ الْمَعْصُومِينَ وَبَاقِرُ عُلُومِ الْأَوَّلِينَ وَالْآخِرِينَ، بَلَّغَهُ جَابِرُ بْنُ عَبْدِ اللَّهِ الْأَنْصَارِيُّ سَلَامَ رَسُولِ اللَّهِ ﷺ.",
+    "urdu": "امام محمد باقر علیہ السلام پانچویں امامِ معصوم ہیں جنہیں رسولِ خدا ﷺ نے ولادت سے دہائیوں قبل ’’باقر العلم‘‘ (علم کا سینہ شگافتہ کرنے والا) کا لقب عطا فرمایا اور صحابیِ رسول جابر بن عبد اللہ انصاریؓ کے ذریعے آپؑ کو اپنا سلام پہنچایا۔ آپؑ کمسنی میں کربلا میں موجود تھے۔ اپنے انیس سالہ دورِ امامت (95–114 ہجری) میں آپؑ نے مدینہ منورہ میں اسلامی علوم، فقہ، تفسیر، حدیث اور کلام کی عظیم علمی تحریک کی بنیاد رکھی اور زرارہ، محمد بن مسلم اور جابر بن یزید جعفی جیسے جلیل القدر فقہاء و محدثین تیار کیے۔",
+    "english": "Imam Muhammad al-Baqir (AS) is the fifth infallible Imam, foretold by Prophet Muhammad (SAW) to the companion Jabir ibn Abdullah al-Ansari, who lived long enough to convey the Prophet's greeting to young Muhammad al-Baqir in Madinah. Present at Karbala at age four, he assumed the Imamate in 95 AH and inaugurated the great scientific and jurisprudential academy of Ahlul Bayt (AS), training luminaries such as Zurarah ibn A'yan, Muhammad ibn Muslim, and Jabir ibn Yazid al-Ju'fi, and advising the minting of independent Islamic Arabic coinage."
+  },
+  "childhood": {
+    "urdu": "چارسال کی عمر میں واقعہ کربلا کے چشم دید گواہ رہے اور بعد ازاں مدینہ میں صحابیِ رسول جابر بن عبد اللہ انصاریؓ نے آپؑ کی خدمت میں حاضر ہو کر سلامِ رسولؐ پہنچایا۔",
+    "english": "He witnessed the tragedy of Karbala at age four and grew up in Madinah, where the aged companion Jabir ibn Abdullah al-Ansari delivered the greeting of Prophet Muhammad (SAW) to him."
+  },
+  "education": {
+    "urdu": "آپؑ نے علومِ آلِ محمدؐ کے دروازے کھولے اور ہزاروں احادیث و فقہی مسائل بیان فرمائے جو الکافی اور کتبِ اربعہ کی اساس ہیں۔",
+    "english": "He laid the systematic foundations of Ja'fari Usul al-Fiqh, Tafsir, and Hadith that his son Imam Ja'far al-Sadiq (AS) expanded into a vast university."
+  },
+  "character": {
+    "urdu": "آپؑ سخت گرمی میں خود اپنے کھیتوں میں محنت فرماتے اور فرماتے کہ اپنے اہل و عیال کو دوسروں سے بے نیاز کرنے کے لیے محنت کرنا بہترین عبادت ہے۔",
+    "english": "He worked with his own hands in the fields of Madinah under the scorching sun, teaching that earning a lawful livelihood to remain independent of people is an act of worship."
+  },
+  "historical_events": [
+    {
+      "title_en": "Conveyance of the Prophet's Greeting by Jabir ibn Abdullah al-Ansari",
+      "title_ur": "جابر بن عبد اللہ انصاریؓ کے ذریعے رسول اللہ ﷺ کا سلام پہنچنا",
+      "description_en": "Fulfillment of the famous prophetic prediction recorded in Al-Irshad and Bihar al-Anwar.",
+      "description_ur": "رسولِ اکرم ﷺ کی پیشگوئی کا ظہور اور لقبِ باقر العلم۔"
+    },
+    {
+      "title_en": "Advising Independent Islamic Currency & Debates in Damascus",
+      "title_ur": "اسلامی سکے کا مشورہ اور دمشق کا علمی مناظرہ",
+      "description_en": "Guided the minting of Arabic dinars/dirhams with Tawhid and triumphed in theological debates in Hisham's court.",
+      "description_ur": "توحید کے نقش والے اسلامی سکے کی رہنمائی اور شام میں علمی فتح۔"
+    }
+  ],
+  "family_life": {
+    "urdu": "آپؑ اپنے فرزند امام جعفر صادقؑ کو دیکھ کر فرماتے: یہ، خدا کی قسم، وہی صادق ہیں جن کا رسول اللہ ﷺ نے ذکر فرمایا ہے۔",
+    "english": "He nurtured his son Imam Ja'far al-Sadiq (AS) as his successor and custodian of the books and relics of the Prophets."
+  },
+  "martyrdom": {
+    "urdu": "7 ذی الحجہ 114 ہجری کو ہشام بن عبد الملک کے زہر سے شہید ہوئے۔ آپؑ نے وصیت فرمائی کہ دس سال تک منیٰ میں ایامِ حج کے دوران آپؑ کی طرف سے ندبہ و عزا برپا کی جائے۔",
+    "english": "Martyred by poison on 7 Dhu al-Hijjah 114 AH, he bequeathed funds in his will so that mourners would lament for him at Mina during the Hajj season for ten years, awakening pilgrims to the oppression against Ahlul Bayt (AS)."
+  },
+  "legacy": {
+    "urdu": "باقر العلومؑ کا مکتبِ حدیث و فقہ، دعائے باقرؑ اور منیٰ میں سنتِ عزاداری۔",
+    "english": "The foundational corpus of Shia Hadith in the Four Books (Al-Kutub al-Arba'ah) and the institutionalization of commemorative mourning at Mina."
+  },
+  "teachings": [
+    {
+      "urdu": "ہمارا شیعہ وہ ہے جو اللہ کی اطاعت کرے؛ ہماری ولایت عمل اور تقویٰ کے بغیر حاصل نہیں ہوتی۔",
+      "english": "Our Wilayah cannot be attained except through piety and righteous action (Al-Kafi, Vol. 2)."
+    }
+  ],
+  "famous_hadith": [
+    {
+      "arabic": "بُنِيَ الْإِسْلَامُ عَلَى خَمْسٍ: عَلَى الصَّلَاةِ وَالزَّكَاةِ وَالصَّوْمِ وَالْحَجِّ وَالْوَلَايَةِ وَلَمْ يُنَادَ بِشَيْءٍ كَمَا نُودِيَ بِالْوَلَايَةِ",
+      "urdu": "اسلام کی بنیاد پانچ چیزوں پر ہے: نماز، زکوٰۃ، روزہ، حج اور ولایت، اور کسی چیز کی ایسی تاکید نہیں کی گئی جیسی ولایت کی۔",
+      "english": "Islam is built upon five pillars: Prayer, Zakat, Fasting, Hajj, and Wilayah; and nothing was emphasized as strongly as Wilayah.",
+      "reference": "Al-Kafi, Vol. 2, p. 18"
+    }
+  ],
+  "sermons_duas_verses": [
+    {
+      "title_en": "Dua al-Baha (Sahar of Ramadan)",
+      "title_ur": "دعائے بہاء (سحرِ ماہِ رمضان)",
+      "description_en": "Sublime dawn supplication on the Divine Names taught by Imam al-Baqir (AS).",
+      "description_ur": "اسمائے حسنیٰ پر مشتمل ماہِ رمضان کی مشہور دعائے سحر۔"
+    }
+  ],
+  "miracles_karamaat": [
+    {
+      "title_en": "Prophetic Naming Before Birth",
+      "title_ur": "ولادت سے دہائیوں قبل رسولِ خدا ﷺ کی بشارت",
+      "description_en": "Verified through Jabir ibn Abdullah al-Ansari.",
+      "description_ur": "صحابیِ رسول جابر بن عبد اللہ انصاریؓ کی گواہی۔"
+    }
+  ],
+  "disputed_dates_note": "Birth date: 1 Rajab 57 AH vs 3 Safar 57 AH. Martyrdom date is unanimously 7 Dhu al-Hijjah 114 AH.",
+  "sources": [
+    "Al-Irshad by Sheikh al-Mufid",
+    "Al-Kafi by Sheikh al-Kulayni",
+    "Bihar al-Anwar (Vol. 46)",
+    "Rijal al-Kashshi"
+  ],
+  "verification_status": "verified"
+}

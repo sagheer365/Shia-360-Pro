@@ -1,0 +1,168 @@
+{
+  "id": "imam_musa_kazim",
+  "order": 9,
+  "fileName": "imam_musa_kazim.json",
+  "name_ar": "الْإِمَامُ مُوسَى بْنُ جَعْفَرٍ الْكَاظِمُ (ع)",
+  "name_ur": "حضرت امام موسیٰ کاظم علیہ السلام",
+  "name_en": "Imam Musa al-Kazim (AS)",
+  "respectful_title": "باب الحوائج و عبد صالح (ع)",
+  "father": {
+    "name_ar": "الْإِمَامُ جَعْفَرُ بْنُ مُحَمَّدٍ الصَّادِقُ (ع)",
+    "name_ur": "امام جعفر صادق علیہ السلام",
+    "name_en": "Imam Ja'far al-Sadiq (AS)",
+    "note": "Sixth Imam."
+  },
+  "mother": {
+    "name_ar": "السَّيِّدَةُ حَمِيدَةُ الْمُصَفَّاةُ (س)",
+    "name_ur": "حضرت حمیدہ مصفاۃ بنتِ صاعدؑ",
+    "name_en": "Lady Hamidah al-Musaffat (SA)",
+    "note": "Learned lady to whom Imam al-Sadiq (AS) referred women for religious rulings."
+  },
+  "birth": {
+    "date_hijri": "7 Safar 128 AH",
+    "date_hijri_ur": "7 صفر المظفر 128 ہجری",
+    "date_gregorian": "November 745 CE",
+    "place_en": "Al-Abwa (between Makkah and Madinah)",
+    "place_ur": "مقامِ ابواء (مکہ اور مدینہ کے درمیان)",
+    "date_status": "consensus",
+    "alternative_reports": "7 Safar 128 AH at al-Abwa is recorded in Al-Kafi and Al-Irshad (some calendars also celebrate 20 Dhu al-Hijjah)."
+  },
+  "death": {
+    "date_hijri": "25 Rajab 183 AH",
+    "date_hijri_ur": "25 رجب المرجب 183 ہجری",
+    "date_gregorian": "September 799 CE",
+    "place_en": "Prison of Sindi ibn Shahak, Baghdad, Iraq",
+    "place_ur": "بغداد، عراق (سندی بن شاہک کا قید خانہ)",
+    "cause_en": "Martyred by poisoned dates in prison on the orders of the Abbasid caliph Harun al-Rashid",
+    "cause_ur": "ہارون الرشید کے حکم سے قید خانے میں زہر آلود کھجوروں کے ذریعے شہادت",
+    "age": "55 lunar years",
+    "date_status": "consensus",
+    "alternative_reports": "Unanimous consensus on 25 Rajab 183 AH."
+  },
+  "burial_shrine": {
+    "urdu": "کاظمین، بغداد، عراق (حرمِ مطہر کاظمین شریفین)",
+    "english": "Al-Kadhimiya Holy Shrine, Baghdad, Iraq"
+  },
+  "titles": [
+    "Al-Kazim (الكاظم — Restrainer of Anger)",
+    "Bab al-Hawa'ij (باب الحوائج — Gate of Needs)",
+    "Al-Abd al-Salih (العبد الصالح)",
+    "Zayn al-Mujtahidin (زين المجتهدين)"
+  ],
+  "kunyat": [
+    "Abu al-Hasan al-Awwal (أبو الحسن الأول)",
+    "Abu Ibrahim (أبو إبراهيم)"
+  ],
+  "famous_names": [
+    "Musa (موسى)",
+    "Al-Kazim (الكاظم)"
+  ],
+  "ancestry": {
+    "urdu": "موسیٰ بن جعفر بن محمد بن علی بن الحسین بن علی بن ابی طالبؑ۔",
+    "english": "Musa ibn Ja'far ibn Muhammad ibn Ali ibn al-Hussain ibn Ali ibn Abi Talib (AS)."
+  },
+  "spouses": [
+    "Lady Najmah / Tuktam (mother of Imam Ali al-Reza AS and Sayyida Fatima Masuma SA)"
+  ],
+  "children": [
+    "Imam Ali al-Reza (AS)",
+    "Sayyida Fatima al-Masuma of Qom (SA)",
+    "Ahmad ibn Musa (Shah Cheragh of Shiraz)",
+    "Muhammad ibn Musa",
+    "Ibrahim",
+    "Al-Qasim",
+    "Hakimah Khatun"
+  ],
+  "siblings": [
+    "Isma'il",
+    "Abdullah",
+    "Ishaq al-Mu'tamin",
+    "Ali al-Uraydi",
+    "Muhammad al-Dibaj"
+  ],
+  "family_relationships": {
+    "urdu": "امام جعفر صادقؑ کے فرزند، امام علی رضاؑ اور حضرت فاطمہ معصومہ قمؑ کے والدِ گرامی۔",
+    "english": "Son of Imam Ja'far al-Sadiq (AS) and father of Imam Ali al-Reza (AS) and Sayyida Fatima al-Masuma (SA)."
+  },
+  "biography": {
+    "arabic": "سَابِعُ الْأَئِمَّةِ الْمَعْصُومِينَ وَبَابُ الْحَوَائِجِ إِلَى اللَّهِ، قَضَى سَنَوَاتٍ طَوِيلَةً فِي سُجُونِ بَنِي الْعَبَّاسِ شَاكِراً لِرَبِّهِ مُتَفَرِّغاً لِعِبَادَتِهِ.",
+    "urdu": "امام موسیٰ کاظم علیہ السلام ساتویں امامِ معصوم ہیں جو ’’باب الحوائج‘‘ اور ’’عبدِ صالح‘‘ کے القاب سے مشہور ہیں۔ آپؑ کا پینتیس سالہ دورِ امامت عباسی خلفاء (منصور، مہدی، ہادی اور ہارون الرشید) کے شدید جبر و استبداد کے سائے میں گزرا۔ ہارون الرشید نے آپؑ کو بصرہ اور بغداد کے قید خانوں میں برسوں پابندِ سلاسل رکھا، مگر آپؑ نے قید خانے کو عبادت گاہ بنا لیا اور خدا کا شکر ادا کیا کہ آپؑ کو عبادت کے لیے فراغت نصیب ہوئی۔ 25 رجب 183 ہجری کو سندی بن شاہک کے زندان میں زہر دے کر آپؑ کو شہید کیا گیا۔",
+    "english": "Imam Musa al-Kazim (AS) is the seventh infallible Imam, revered throughout the Islamic world as Bab al-Hawa'ij (The Gate of Needs) and Al-Abd al-Salih (The Righteous Servant). Serving as Imam for 35 years under four Abbasid rulers (al-Mansur, al-Mahdi, al-Hadi, and Harun al-Rashid), he organized the Wikalat (representative network) to guide believers across distant lands. Imprisoned for years in Basra and Baghdad by Harun al-Rashid, he transformed his dark dungeon into a sanctuary of prostration, thanking Allah for granting him uninterrupted solitude for worship until his martyrdom by poison on 25 Rajab 183 AH."
+  },
+  "childhood": {
+    "urdu": "ابواء کے مقام پر پیدا ہوئے اور بیس برس تک اپنے والد امام جعفر صادقؑ کے زیرِ سایہ تربیت پائی۔",
+    "english": "Born at al-Abwa while his parents were returning from Hajj, he spent twenty years under the direct tutelage of his father Imam Ja'far al-Sadiq (AS)."
+  },
+  "education": {
+    "urdu": "ہشام بن حکم کے نام آپؑ کی طویل حدیثِ عقل (اصولِ کافی کی پہلی مفصل حدیث) اسلامی فلسفہ و اخلاق کا شہکار ہے۔",
+    "english": "His comprehensive treatise on the Intellect (Al-Aql wa al-Jahl) addressed to Hisham ibn al-Hakam stands at the very opening of Sheikh Kulayni's Al-Kafi."
+  },
+  "character": {
+    "urdu": "آپؑ غصہ پینے اور بدسلوکی کرنے والے کے ساتھ احسان کرنے کی وجہ سے ’’کاظم‘‘ کہلائے۔ آپؑ کے صلوۃ کے تھیلے (صرارِ موسیٰ) مدینہ کے غریبوں میں ضرب المثل تھے۔",
+    "english": "Known as Al-Kazim for overcoming hostility with kindness, his bags of gold and silver dinars ('Surar Musa') were proverbial among the poor of Madinah."
+  },
+  "historical_events": [
+    {
+      "title_en": "Debate with Harun al-Rashid on Descendants of the Prophet (Quran 6:84)",
+      "title_ur": "ہارون الرشید سے ’’ذریتِ رسولؐ‘‘ پر تاریخی استدلال",
+      "description_en": "Proving from Surah Al-An'am (6:84–85) that just as Prophet Isa (AS) is counted among Ibrahim's progeny through his mother Maryam (SA), the Imams are the true progeny of the Prophet (SAW) through Lady Fatima (SA).",
+      "description_ur": "حضرت عیسیٰؑ کے حوالے سے سورہ انعام کی آیت سے ثابت کرنا کہ اولادِ فاطمہؑ ہی ذریتِ رسولؐ ہیں۔"
+    },
+    {
+      "title_en": "Guidance of Bishr al-Hafi & Years of Imprisonment in Basra and Baghdad",
+      "title_ur": "بشر حافی کی توبہ اور بصرہ و بغداد کی طویل اسیری",
+      "description_en": "Transforming hearts through moral majesty and enduring dungeon chains in prostration.",
+      "description_ur": "ایک جملے سے بشر حافی کی زندگی بدل دینا اور زندان میں طویل سجدے۔"
+    }
+  ],
+  "family_life": {
+    "urdu": "آپؑ کے فرزند امام علی رضاؑ اور صاحبزادی حضرت فاطمہ معصومہ قمؑ عالمِ تشیع کی دو عظیم مشعلِ ہدایت ہیں۔",
+    "english": "Father of Imam Ali al-Reza (AS) in Mashhad and Sayyida Fatima al-Masuma (SA) in Qom."
+  },
+  "martyrdom": {
+    "urdu": "25 رجب 183 ہجری کو سندی بن شاہک کے زندان میں زہر آلود کھجوروں سے شہید کیے گئے اور آپؑ کا تابوتِ مطہر بغداد کے پل (جسرِ بغداد) پر رکھا گیا جہاں سے ہزاروں عقیدت مندوں نے شان و شوکت سے تشییع جنازہ کر کے کاظمین میں سپردِ خاک کیا۔",
+    "english": "Martyred on 25 Rajab 183 AH by poisoned dates in the prison of Sindi ibn Shahak, his sacred coffin was placed on the Bridge of Baghdad before being carried in a massive procession to the Quraysh Cemetery (now Al-Kadhimiya)."
+  },
+  "legacy": {
+    "urdu": "باب الحوائجؑ کا آستانہ، دعائے جوشنِ صغیر، دعائے سریع الاجابہ اور حدیثِ عقل۔",
+    "english": "Hadith al-Aql in Al-Kafi, Dua Jawshan Sagheer, Dua Mafza'i, and the enduring institution of Wikalat."
+  },
+  "teachings": [
+    {
+      "urdu": "اللہ کی بندوں پر دو حجتیں ہیں: ایک ظاہری حجت (انبیاء و ائمہؑ) اور ایک باطنی حجت یعنی عقل۔",
+      "english": "Allah has two proofs over mankind: an outward proof (the Prophets and Imams) and an inward proof (the Intellect — Al-Aql)."
+    }
+  ],
+  "famous_hadith": [
+    {
+      "arabic": "إِنَّ لِلَّهِ عَلَى النَّاسِ حُجَّتَيْنِ: حُجَّةً ظَاهِرَةً وَحُجَّةً بَاطِنَةً، فَأَمَّا الظَّاهِرَةُ فَالرُّسُلُ وَالْأَنْبِيَاءُ وَالْأَئِمَّةُ (ع) وَأَمَّا الْبَاطِنَةُ فَالْعُقُولُ",
+      "urdu": "بے شک اللہ کی لوگوں پر دو حجتیں ہیں: ظاہری حجت رسول، انبیاء اور ائمہؑ ہیں، اور باطنی حجت عقل ہے۔",
+      "english": "Verily, Allah has two proofs over people: an outward proof — the Messengers, Prophets, and Imams (AS) — and an inward proof — the intellects.",
+      "reference": "Al-Kafi, Vol. 1, Book of Intellect and Ignorance, Hadith 12"
+    }
+  ],
+  "sermons_duas_verses": [
+    {
+      "title_en": "Dua Jawshan Sagheer & Dua Mafza'i (Ya Uddati fi Kurbati)",
+      "title_ur": "دعائے جوشنِ صغیر اور دعائے مفزعی (یا عدتی فی کربتی)",
+      "description_en": "Renowned supplications for protection and relief from distress.",
+      "description_ur": "مصائب اور قید و سختی سے نجات کی مستند دعائیں۔"
+    }
+  ],
+  "miracles_karamaat": [
+    {
+      "title_en": "Bab al-Hawa'ij (The Gate of Needs)",
+      "title_ur": "باب الحوائج الی اللہ",
+      "description_en": "Scholars across centuries (including Shaykh al-Mufid and al-Shafi'i reports) have attested to the acceptance of prayers at his shrine in Kadhimiya.",
+      "description_ur": "صدیوں سے علما و مومنین کا تجربہ کہ آپؑ کے توسل سے حاجات پوری ہوتی ہیں۔"
+    }
+  ],
+  "disputed_dates_note": "Consensus on 7 Safar 128 AH (birth at al-Abwa) and 25 Rajab 183 AH (martyrdom in Baghdad).",
+  "sources": [
+    "Al-Irshad by Sheikh al-Mufid",
+    "Al-Kafi by Sheikh al-Kulayni (Vol. 1)",
+    "Uyun Akhbar al-Rida by Sheikh al-Saduq",
+    "Bihar al-Anwar (Vol. 48)"
+  ],
+  "verification_status": "verified"
+}

@@ -1,0 +1,161 @@
+{
+  "id": "imam_hasan_askari",
+  "order": 13,
+  "fileName": "imam_hasan_askari.json",
+  "name_ar": "الْإِمَامُ الْحَسَنُ بْنُ عَلِيٍّ الْعَسْكَرِيُّ (ع)",
+  "name_ur": "حضرت امام حسن عسکری علیہ السلام",
+  "name_en": "Imam Hasan al-Askari (AS)",
+  "respectful_title": "الزکی العسکری و والد القائم المنتظر (ع)",
+  "father": {
+    "name_ar": "الْإِمَامُ عَلِيُّ بْنُ مُحَمَّدٍ الْهَادِي (ع)",
+    "name_ur": "امام علی نقی الہادی علیہ السلام",
+    "name_en": "Imam Ali al-Naqi al-Hadi (AS)",
+    "note": "Tenth Imam."
+  },
+  "mother": {
+    "name_ar": "السَّيِّدَةُ حَدِيثَةُ (سُوسَنُ / حُدَيْثُ) (س)",
+    "name_ur": "حضرت حدیثہ (سوسن) خاتونؑ",
+    "name_en": "Lady Hadithah / Susan (SA)",
+    "note": "Refuge and point of reference for the Shia in Samarra after the martyrdom of Imam al-Askari (AS)."
+  },
+  "birth": {
+    "date_hijri": "8 Rabi al-Thani 232 AH (or 10 Rabi al-Thani 232 AH)",
+    "date_hijri_ur": "8 ربیع الثانی 232 ہجری (ایک روایت میں 10 ربیع الثانی 232 ہجری)",
+    "date_gregorian": "December 846 CE",
+    "place_en": "Al-Madinah al-Munawwarah",
+    "place_ur": "مدینہ منورہ",
+    "date_status": "disputed",
+    "alternative_reports": "8 Rabi al-Thani 232 AH is the widely celebrated date; 10 Rabi al-Thani is also reported in some early calendars."
+  },
+  "death": {
+    "date_hijri": "8 Rabi al-Awwal 260 AH",
+    "date_hijri_ur": "8 ربیع الاول 260 ہجری",
+    "date_gregorian": "January 874 CE",
+    "place_en": "Samarra, Iraq",
+    "place_ur": "سامراء، عراق",
+    "cause_en": "Martyred by poison administered on the orders of the Abbasid caliph al-Mu'tamid",
+    "cause_ur": "عباسی خلیفہ معتمد کے حکم پر زہر سے شہادت",
+    "age": "28 lunar years",
+    "date_status": "consensus",
+    "alternative_reports": "Unanimous consensus on Friday 8 Rabi al-Awwal 260 AH."
+  },
+  "burial_shrine": {
+    "urdu": "سامراء، عراق (اپنے والد امام علی نقی الہادیؑ کے پہلو میں — حرمِ عسکریین)",
+    "english": "Al-Askariyayn Holy Shrine, Samarra, Iraq (beside his father Imam Ali al-Hadi AS)"
+  },
+  "titles": [
+    "Al-Askari (العسكري)",
+    "Al-Zaki (الزكي)",
+    "Al-Khalis (الخالص)",
+    "Al-Siraj (السراج)",
+    "Al-Rafiq (الرفيق)"
+  ],
+  "kunyat": [
+    "Abu Muhammad (أبو محمد)"
+  ],
+  "famous_names": [
+    "Al-Hasan (الحسن)",
+    "Al-Askari (العسكري)"
+  ],
+  "ancestry": {
+    "urdu": "الحسن بن علی الہادی بن محمد الجواد بن علی الرضاؑ۔",
+    "english": "Al-Hasan ibn Ali al-Hadi ibn Muhammad al-Jawad (AS)."
+  },
+  "spouses": [
+    "Lady Narjis / Malika Khatun (SA — mother of Imam Muhammad al-Mahdi AJTF)"
+  ],
+  "children": [
+    "Imam Muhammad al-Mahdi Sahib al-Zaman (AJTF — sole child and successor)"
+  ],
+  "siblings": [
+    "Sayyid Muhammad (Balad)",
+    "Al-Husayn",
+    "Ja'far",
+    "Aliyyah"
+  ],
+  "family_relationships": {
+    "urdu": "امام علی نقیؑ کے فرزند اور بارہویں امام حضرت مہدی صاحب الزمان (عج) کے والدِ گرامی۔",
+    "english": "Son of Imam Ali al-Naqi (AS) and father of the Twelfth Imam, Muhammad al-Mahdi (AJTF)."
+  },
+  "biography": {
+    "arabic": "الْحَادِي عَشَرَ مِنَ الْأَئِمَّةِ الْمَعْصُومِينَ وَوَالِدُ الْحُجَّةِ الْقَائِمِ الْمُنْتَظَرِ (عج)، هَيَّأَ الشِّيعَةَ لِعَصْرِ الْغَيْبَةِ وَأَظْهَرَ لِخَوَاصِّ أَصْحَابِهِ وَلَدَهُ الْمَهْدِيَّ (عج).",
+    "urdu": "امام حسن عسکری علیہ السلام گیارہویں امامِ معصوم اور حضرت امام مہدی صاحب الزمان (عج) کے والدِ ماجد ہیں۔ آپؑ تقریباً دو سال کی عمر میں اپنے والد امام الہادیؑ کے ہمراہ مدینہ سے سامراء لائے گئے اور تمام عمر سامراء کی فوجی چھاؤنی اور عباسی خلفاء (معتز، مہتدی اور معتمد) کی کڑی نگرانی و قید میں گزار دی۔ اپنے چھ سالہ دورِ امامت (254–260 ہجری) میں آپؑ نے سب سے اہم فریضہ یہ انجام دیا کہ اپنے فرزند امام مہدی (عج) کی ولادت کو حکومتی جاسوسوں سے محفوظ رکھا، چالیس منتخب اصحاب اور عثمان بن سعید عمری جیسے وکلاء کو اپنے فرزند کا دیدار کرایا اور شیعیانِ اہلِ بیتؑ کو عصرِ غیبت اور فقہاء کی مراجعت کے لیے ذہنی و تنظیمی طور پر تیار فرمایا۔",
+    "english": "Imam Hasan al-Askari (AS) is the eleventh infallible Imam and father of Imam al-Mahdi (AJTF). Brought to Samarra as a toddler with his father Imam al-Hadi (AS), he spent nearly his entire life under military surveillance and repeated imprisonment under the Abbasid rulers al-Mu'tazz, al-Muhtadi, and al-Mu'tamid. During his six-year Imamate (254–260 AH), he accomplished the critical mission of safeguarding the birth of his son Imam al-Mahdi (AJTF) on 15 Sha'ban 255 AH, privately introducing the child to forty trusted companions and deputies (headed by Uthman ibn Sa'id al-Amri), refuting philosophical skepticism against the Quran (stopping al-Kindi's polemic), and establishing the criteria for following qualified jurists (Fuqaha) during the Occultation."
+  },
+  "childhood": {
+    "urdu": "232 ہجری میں مدینہ منورہ میں پیدا ہوئے اور کمسنی ہی میں اپنے والد کے ساتھ سامراء منتقل ہوئے۔",
+    "english": "Born in Madinah in 232 AH and relocated with his father to Samarra in 233/234 AH."
+  },
+  "education": {
+    "urdu": "تفسیرِ منسوب بہ امام حسن عسکریؑ، مکاتیب و توقیعات اور الکندی کے شبہات کا علمی رد آپؑ کے آثار میں شامل ہیں۔",
+    "english": "His scholarly letters (Makatib) to communities in Qom, Rayy, and Nishapur, his refutation of al-Kindi's 'Contradictions in the Quran,' and his famous hadith defining the Five Signs of a Believer remain cornerstones of Shia jurisprudence."
+  },
+  "character": {
+    "urdu": "عباسی وزیر عبید اللہ بن یحییٰ بن خاقان اور جیل کے سخت ترین داروغے صالح بن وصیف نے بھی گواہی دی کہ انہوں نے عبادت، عفت اور ہیبت میں حسن بن علیؑ جیسا کوئی انسان نہیں دیکھا۔",
+    "english": "Even his Abbasid jailers appointed by Saleh ibn Wasif became transformed by his constant fasting, night prayers, and radiant dignity, while the Abbasid vizier Ubaydullah ibn Yahya ibn Khaqan openly testified that none among Banu Hashim equaled Hasan ibn Ali (AS) in virtue and knowledge."
+  },
+  "historical_events": [
+    {
+      "title_en": "Protected Birth of Imam al-Mahdi (AJTF) on 15 Sha'ban 255 AH",
+      "title_ur": "15 شعبان 255 ہجری کو فرزند امام مہدی (عج) کی محفوظ ولادت",
+      "description_en": "Introducing the Twelfth Imam to Uthman ibn Sa'id al-Amri, Ahmad ibn Ishaq al-Qummi, and forty select deputies.",
+      "description_ur": "حکومتی جاسوسوں سے مخفی رکھتے ہوئے چالیس خاص اصحاب کو حجتِ خدا کا دیدار کرانا۔"
+    },
+    {
+      "title_en": "Resolving the Drought Crisis in Samarra & Stopping al-Kindi's Polemic",
+      "title_ur": "سامراء کے قحط و بارش کا واقعہ اور فلسفی الکندی کی اصلاح",
+      "description_en": "Exposing the trick of the monk holding a bone of a Prophet and guiding al-Kindi through his own student.",
+      "description_ur": "راہب کے ہاتھ میں نبی کی ہڈی کا راز فاش کرنا اور الکندی کو دلیل سے قائل کرنا۔"
+    }
+  ],
+  "family_life": {
+    "urdu": "آپؑ کا نکاح حضرت نرجس خاتونؑ سے ہوا جن کے بطن سے 15 شعبان 255 ہجری کو منجیِ عالمِ بشریت حضرت امام مہدی (عج) متولد ہوئے۔",
+    "english": "His blessed union with Lady Narjis (SA), overseen by his aunt Lady Hakimah Khatun (SA), brought forth the awaited Twelfth Imam on 15 Sha'ban 255 AH."
+  },
+  "martyrdom": {
+    "urdu": "8 ربیع الاول 260 ہجری کو معتمد عباسی کے زہر سے اٹھائیس سال کی عمر میں سامراء میں شہید ہوئے۔ آپؑ کے پانچ سالہ فرزند امام مہدی (عج) نے چچا جعفر کو ہٹا کر خود اپنے والدِ ماجد کی نمازِ جنازہ پڑھائی۔",
+    "english": "Martyred by poison on 8 Rabi al-Awwal 260 AH at age 28 in Samarra, his five-year-old son Imam Muhammad al-Mahdi (AJTF) stepped forward to lead the funeral prayer over his father's body, confirming his Imamate before being concealed by divine wisdom."
+  },
+  "legacy": {
+    "urdu": "علاماتِ مومن کی حدیث (پانچ علامتیں)، تقلید و مرجعیت کی بنیادی حدیث اور عصرِ غیبت کی تمہید۔",
+    "english": "The Hadith of the Five Signs of a Believer (51 Rakats, Ziyarat Arbaeen, ring on the right hand, Sajdah on earth, audible Bismillah) and the foundational Hadith on consulting righteous Fuqaha."
+  },
+  "teachings": [
+    {
+      "urdu": "مومن کی پانچ علامتیں ہیں: 51 رکعت نماز (واجب و نافلہ)، زیارتِ اربعین، دائیں ہاتھ میں انگوٹھی، خاک پر پیشانی رکھنا اور بسم اللہ الرحمٰن الرحیم بلند آواز سے پڑھنا۔",
+      "english": "The signs of a believer are five: praying 51 Rakats daily, reciting Ziyarat Arbaeen, wearing a ring on the right hand, placing the forehead on earth in prostration, and reciting Bismillah aloud (Tahdhib al-Ahkam, Vol. 6)."
+    }
+  ],
+  "famous_hadith": [
+    {
+      "arabic": "عَلَامَاتُ الْمُؤْمِنِ خَمْسٌ: صَلَاةُ الْإِحْدَى وَالْخَمْسِينَ، وَزِيَارَةُ الْأَرْبَعِينَ، وَالتَّخَتُّمُ فِي الْيَمِينِ، وَتَعْفِيرُ الْجَبِينِ، وَالْجَهْرُ بِبِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ",
+      "urdu": "مومن کی پانچ علامتیں ہیں: اکیاون رکعت نماز پڑھنا، زیارتِ اربعین پڑھنا، دائیں ہاتھ میں انگوٹھی پہننا، سجدے میں پیشانی خاک پر رکھنا اور بسم اللہ الرحمٰن الرحیم بلند آواز سے پڑھنا۔",
+      "english": "The signs of the believer are five: praying fifty-one Rakats, reciting Ziyarat al-Arbaeen, wearing a ring on the right hand, placing the forehead on the earth, and pronouncing Bismillah al-Rahman al-Rahim aloud.",
+      "reference": "Tahdhib al-Ahkam by Sheikh al-Tusi, Vol. 6, p. 52; Misbah al-Mutahajjid"
+    }
+  ],
+  "sermons_duas_verses": [
+    {
+      "title_en": "Hadith of Taqlid ('Fa-amma man kana min al-fuqaha sa'inan li-nafsih...')",
+      "title_ur": "فقہاء کی پیروی کی حدیث (فأما من كان من الفقهاء صائنا لنفسه)",
+      "description_en": "Defining the qualities of a righteous scholar whom the public should follow.",
+      "description_ur": "خود نگہدار، دین کے محافظ اور خواہشِ نفس کے مخالف فقیہ کی پیروی کا حکم۔"
+    }
+  ],
+  "miracles_karamaat": [
+    {
+      "title_en": "Foreknowledge of Letters & Needs of Shi'a Visitors in Samarra",
+      "title_ur": "شیعیانِ قم و نیشاپور کے خطوط کے جواب قبل از سوال",
+      "description_en": "Recorded in Al-Kafi Vol. 1 and Kamal al-Din of Sheikh Saduq.",
+      "description_ur": "اصولِ کافی اور کمال الدین میں منقول۔"
+    }
+  ],
+  "disputed_dates_note": "Birth: 8 Rabi al-Thani 232 AH vs 10 Rabi al-Thani 232 AH. Martyrdom: 8 Rabi al-Awwal 260 AH (consensus).",
+  "sources": [
+    "Al-Irshad by Sheikh al-Mufid",
+    "Kamal al-Din by Sheikh al-Saduq",
+    "Tahdhib al-Ahkam by Sheikh al-Tusi",
+    "Bihar al-Anwar (Vol. 50)"
+  ],
+  "verification_status": "verified"
+}

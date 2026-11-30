@@ -1,0 +1,161 @@
+{
+  "id": "imam_ali_reza",
+  "order": 10,
+  "fileName": "imam_ali_reza.json",
+  "name_ar": "الْإِمَامُ عَلِيُّ بْنُ مُوسَى الرِّضَا (ع)",
+  "name_ur": "حضرت امام علی رضا ضامنِ آہو علیہ السلام",
+  "name_en": "Imam Ali ibn Musa al-Reza (AS)",
+  "respectful_title": "ثامن الحجج و عالم آل محمد و غریب الغرباء (ع)",
+  "father": {
+    "name_ar": "الْإِمَامُ مُوسَى بْنُ جَعْفَرٍ الْكَاظِمُ (ع)",
+    "name_ur": "امام موسیٰ کاظم علیہ السلام",
+    "name_en": "Imam Musa al-Kazim (AS)",
+    "note": "Seventh Imam."
+  },
+  "mother": {
+    "name_ar": "السَّيِّدَةُ نَجْمَةُ (تُكْتَمُ) خَاتُونُ (س)",
+    "name_ur": "حضرت نجمہ (تکتم) خاتونؑ",
+    "name_en": "Lady Najmah / Tuktam Khatun (SA)",
+    "note": "Also mother of Sayyida Fatima al-Masuma of Qom (SA)."
+  },
+  "birth": {
+    "date_hijri": "11 Dhu al-Qa'dah 148 AH",
+    "date_hijri_ur": "11 ذی القعدہ 148 ہجری",
+    "date_gregorian": "December 765 CE",
+    "place_en": "Al-Madinah al-Munawwarah",
+    "place_ur": "مدینہ منورہ",
+    "date_status": "consensus",
+    "alternative_reports": "11 Dhu al-Qa'dah 148 AH is widely celebrated across the Shia world (Uyun Akhbar al-Rida, Al-Irshad)."
+  },
+  "death": {
+    "date_hijri": "Last day (29/30) of Safar 203 AH (or 17 Safar 203 AH)",
+    "date_hijri_ur": "آخرِ صفر المظفر 203 ہجری (ایک روایت میں 17 صفر 203 ہجری)",
+    "date_gregorian": "September 818 CE",
+    "place_en": "Sanabad, Tus (Mashhad al-Muqaddas, Khorasan)",
+    "place_ur": "سناباد، طوس (مشہد مقدس، خراسان)",
+    "cause_en": "Martyred by poisoned grapes/pomegranate administered by the Abbasid caliph al-Ma'mun",
+    "cause_ur": "مامون الرشید عباسی کے دیے گئے زہر سے شہادت",
+    "age": "55 lunar years",
+    "date_status": "disputed",
+    "alternative_reports": "Last day of Safar (29/30 Safar 203 AH) is reported by Sheikh Saduq and Sheikh Mufid; 17 Safar 203 AH is reported by al-Tabari and al-Kaf'ami."
+  },
+  "burial_shrine": {
+    "urdu": "مشہد مقدس، خراسان، ایران (حرمِ مطہر امام رضاؑ)",
+    "english": "Imam Reza Holy Shrine, Mashhad, Iran"
+  },
+  "titles": [
+    "Al-Reza (الرضا)",
+    "Alim Aal Muhammad (عالم آل محمد)",
+    "Thamin al-Hujaj (ثامن الحجج)",
+    "Gharib al-Ghuraba (غريب الغرباء)",
+    "Zamin-e-Aahu (ضامن آهو)"
+  ],
+  "kunyat": [
+    "Abu al-Hasan al-Thani (أبو الحسن الثاني)"
+  ],
+  "famous_names": [
+    "Ali (علي)",
+    "Al-Reza (الرضا)"
+  ],
+  "ancestry": {
+    "urdu": "علی بن موسیٰ بن جعفر بن محمد بن علی بن الحسین بن علی بن ابی طالبؑ۔",
+    "english": "Ali ibn Musa ibn Ja'far ibn Muhammad ibn Ali ibn al-Hussain ibn Ali ibn Abi Talib (AS)."
+  },
+  "spouses": [
+    "Lady Sabikah / Khayzuran (mother of Imam Muhammad al-Taqi AS)"
+  ],
+  "children": [
+    "Imam Muhammad al-Taqi al-Jawad (AS)"
+  ],
+  "siblings": [
+    "Sayyida Fatima al-Masuma of Qom (SA)",
+    "Ahmad ibn Musa (Shah Cheragh)",
+    "Ibrahim",
+    "Al-Qasim"
+  ],
+  "family_relationships": {
+    "urdu": "امام موسیٰ کاظمؑ کے فرزند، حضرت معصومہ قمؑ کے حقیقی بھائی اور امام محمد تقی الجوادؑ کے والدِ گرامی۔",
+    "english": "Son of Imam Musa al-Kazim (AS), full brother of Sayyida Fatima al-Masuma (SA), and father of Imam Muhammad al-Taqi (AS)."
+  },
+  "biography": {
+    "arabic": "ثَامِنُ الْأَئِمَّةِ الْمَعْصُومِينَ وَعَالِمُ آلِ مُحَمَّدٍ (ع)، نَزِيلُ طُوسَ وَضَامِنُ الْجَنَّةِ لِزُوَّارِهِ الْعَارِفِينَ بِحَقِّهِ.",
+    "urdu": "امام علی رضا علیہ السلام آٹھویں امامِ معصوم اور ’’عالمِ آلِ محمدؐ‘‘ ہیں۔ آپؑ نے مدینہ منورہ میں بیس سال تک علومِ اہلِ بیتؑ کی نشر و اشاعت فرمائی۔ 200 ہجری میں عباسی خلیفہ مامون الرشید نے آپؑ کو جبراً مدینہ سے مرو (خراسان) بلایا اور ولی عہدی قبول کرنے پر مجبور کیا۔ امامؑ نے اس شرط پر قبول فرمایا کہ آپؑ حکومت کے کسی امر و نہی میں دخل نہیں دیں گے۔ نیشاپور پہنچنے پر آپؑ نے مشہور ’’حدیثِ سلسلۃ الذہب‘‘ بیان فرمائی جسے چوبیس ہزار محدثین نے قلم بند کیا۔ مرو میں عیسائی، یہودی، صابئین اور متکلمین کے ساتھ آپؑ کے علمی مناظرات ’’عیون اخبار الرضا‘‘ میں محفوظ ہیں۔",
+    "english": "Imam Ali ibn Musa al-Reza (AS) is the eighth infallible Imam, known as Alim Aal Muhammad (The Scholar of the Household of Muhammad). After guiding the community from Madinah for twenty years, he was summoned under compulsion to Merv (Khorasan) in 200 AH by the Abbasid caliph al-Ma'mun, who sought to co-opt him through forced designation as heir apparent (Wilayat al-Ahd). Passing through Nishapur, Imam al-Reza (AS) narrated the famous Hadith of the Golden Chain (Silsilat al-Dhahab) before thousands of scribes. In Merv, he engaged in interfaith dialogues with the Catholicos, the Exilarch, Sabians, and theologians from diverse traditions, using each faith's own scriptures to demonstrate Tawhid."
+  },
+  "childhood": {
+    "urdu": "اپنے دادا امام جعفر صادقؑ کی شہادت کے چند ماہ بعد 148 ہجری میں پیدا ہوئے اور اپنے والد امام موسیٰ کاظمؑ کی آغوشِ علم میں پروان چڑھے۔",
+    "english": "Born in 148 AH shortly after the martyrdom of his grandfather Imam Ja'far al-Sadiq (AS), he was raised by his father Imam Musa al-Kazim (AS), who repeatedly designated him to seventeen senior companions as his successor."
+  },
+  "education": {
+    "urdu": "عیون اخبار الرضا (شیخ صدوق)، فقہ الرضا اور طبِ الرضا (الرسالۃ الذہبیہ) آپؑ کے بے کران علم کی گواہی ہیں۔",
+    "english": "His discourses on theology, interfaith debate, jurisprudence, and preventive medicine (Al-Risalah al-Dhahabiyyah) are preserved in Sheikh Saduq's two-volume Uyun Akhbar al-Rida."
+  },
+  "character": {
+    "urdu": "آپؑ اپنے غلاموں اور خادموں کے ساتھ ایک ہی دسترخوان پر بیٹھ کر کھانا تناول فرماتے اور فرماتے کہ ہمارا سب کا رب ایک ہے۔",
+    "english": "Even when forced to reside in the royal capital of Merv, he insisted on sitting at the same dining cloth with his grooms and servants, declaring: 'Our Lord is One, our father is one, and reward is by deeds alone.'"
+  },
+  "historical_events": [
+    {
+      "title_en": "Journey from Madinah to Khorasan & Hadith Silsilat al-Dhahab at Nishapur (200 AH)",
+      "title_ur": "سفرِ خراسان اور نیشاپور میں حدیثِ سلسلۃ الذہب کا بیان (200 ہجری)",
+      "description_en": "'The word La ilaha illallah is My fortress, and I am among its conditions (Imamate).'",
+      "description_ur": "کلمہ توحید کو قلعہ الٰہی اور امامت کو اس کی شرط قرار دینا۔"
+    },
+    {
+      "title_en": "Interfaith Debates in Merv & Eid Prayer Procession",
+      "title_ur": "مرو کے بین المذاہب مناظرات اور نمازِ عید کا جلوس",
+      "description_en": "Walking barefoot in prophetic style for Eid prayer until al-Ma'mun panicked and asked him to return.",
+      "description_ur": "سنتِ نبویؐ کے مطابق نمازِ عید کے لیے روانگی جس سے مامون کا تخت لرز اٹھا۔"
+    }
+  ],
+  "family_life": {
+    "urdu": "آپؑ کی ہمشیرہ حضرت فاطمہ معصومہؑ اپنے بھائی کے شوقِ دیدار میں مدینہ سے خراسان کی طرف روانہ ہوئیں اور قم میں وفات پائیں۔",
+    "english": "His sister Sayyida Fatima al-Masuma (SA) traveled from Madinah toward Khorasan out of devotion to her brother and passed away in Qom, where her shrine became a global center of Shia scholarship."
+  },
+  "martyrdom": {
+    "urdu": "صفر 203 ہجری میں طوس (مشہد) کے مقام پر مامون کے زہر سے شہید ہوئے اور آپؑ کے کمسن فرزند امام محمد تقی الجوادؑ نے مدینہ سے اعجازی طور پر تشریف لا کر آپؑ کی نمازِ جنازہ اور تدفین انجام دی۔",
+    "english": "Martyred by poison in Tus in Safar 203 AH, he was washed and prayed over by his young son Imam Muhammad al-Taqi (AS) and buried in Sanabad (Mashhad al-Muqaddas)."
+  },
+  "legacy": {
+    "urdu": "حدیثِ سلسلۃ الذہب، عیون اخبار الرضا اور مشہد مقدس کا روحانی مرکز۔",
+    "english": "Hadith Silsilat al-Dhahab, Uyun Akhbar al-Rida, and the sacred sanctuary of Mashhad."
+  },
+  "teachings": [
+    {
+      "urdu": "لوگوں کے ساتھ دوستی اور محبت کرنا آدھی عقل ہے (تحف العقول)۔",
+      "english": "Befriending people with kindness is half of wisdom (Tuhaf al-Uqul)."
+    }
+  ],
+  "famous_hadith": [
+    {
+      "arabic": "كَلِمَةُ لَا إِلَهَ إِلَّا اللَّهُ حِصْنِي فَمَنْ دَخَلَ حِصْنِي أَمِنَ مِنْ عَذَابِي — بِشُرُوطِهَا وَأَنَا مِنْ شُرُوطِهَا",
+      "urdu": "کلمہ لا الہ الا اللہ میرا قلعہ ہے، جو میرے قلعے میں داخل ہوا وہ میرے عذاب سے محفوظ ہو گیا — اس کی شرائط کے ساتھ، اور میں (امام رضاؑ) اس کی شرائط میں سے ہوں۔",
+      "english": "'The word La ilaha illallah is My fortress; whoever enters My fortress is safe from My punishment' — with its conditions, and I am among its conditions.",
+      "reference": "Uyun Akhbar al-Rida by Sheikh al-Saduq, Vol. 2, p. 135"
+    }
+  ],
+  "sermons_duas_verses": [
+    {
+      "title_en": "Discourse of Marw on the Philosophy of Imamate",
+      "title_ur": "مرو میں فلسفہ امامت پر جامع خطبہ",
+      "description_en": "Recorded in Al-Kafi Vol. 1 and Uyun Akhbar al-Rida.",
+      "description_ur": "اصولِ کافی اور عیون اخبار الرضا میں منقول امامت کا جامع منشور۔"
+    }
+  ],
+  "miracles_karamaat": [
+    {
+      "title_en": "Zamin-e-Aahu & Prediction of the Painted Lions",
+      "title_ur": "ضامنِ آہو اور حمید بن مہران کے سامنے شیر کی کرامت",
+      "description_en": "Famous karamaat recorded in Shia historical works.",
+      "description_ur": "مشہور تاریخی و روحانی کرامات۔"
+    }
+  ],
+  "disputed_dates_note": "Martyrdom date: Last day (29/30) of Safar 203 AH (Sheikh Saduq, Sheikh Mufid) vs 17 Safar 203 AH (al-Tabari, al-Kaf'ami).",
+  "sources": [
+    "Uyun Akhbar al-Rida by Sheikh al-Saduq",
+    "Al-Irshad by Sheikh al-Mufid",
+    "Al-Kafi by Sheikh al-Kulayni",
+    "Bihar al-Anwar (Vol. 49)"
+  ],
+  "verification_status": "verified"
+}

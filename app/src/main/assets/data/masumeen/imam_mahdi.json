@@ -1,0 +1,172 @@
+{
+  "id": "imam_mahdi",
+  "order": 14,
+  "fileName": "imam_mahdi.json",
+  "name_ar": "الْإِمَامُ مُحَمَّدُ بْنُ الْحَسَنِ الْمَهْدِيُّ الْمُنْتَظَرُ (عج)",
+  "name_ur": "حضرت امام محمد مہدی صاحب الزمان عجل اللہ تعالیٰ فرجہ الشریف",
+  "name_en": "Imam Muhammad al-Mahdi Sahib al-Zaman (AJTF)",
+  "respectful_title": "بقیۃ اللہ فی ارضہ و الحجۃ بن الحسن المہدی المنتظر (عج)",
+  "father": {
+    "name_ar": "الْإِمَامُ الْحَسَنُ بْنُ عَلِيٍّ الْعَسْكَرِيُّ (ع)",
+    "name_ur": "امام حسن عسکری علیہ السلام",
+    "name_en": "Imam Hasan al-Askari (AS)",
+    "note": "Eleventh Imam."
+  },
+  "mother": {
+    "name_ar": "السَّيِّدَةُ نَرْجِسُ (مَلِيكَةُ / صَقِيلُ / سَوْسَنُ) خَاتُونُ (س)",
+    "name_ur": "حضرت نرجس (ملیکہ) خاتون سلام اللہ علیہا",
+    "name_en": "Lady Narjis / Malika Khatun (SA)",
+    "note": "Noble mother buried beside Imam al-Hadi (AS) and Imam al-Askari (AS) in Samarra."
+  },
+  "birth": {
+    "date_hijri": "15 Sha'ban 255 AH",
+    "date_hijri_ur": "15 شعبان المعظم 255 ہجری (نیمہ شعبان)",
+    "date_gregorian": "July 869 CE",
+    "place_en": "Samarra, Iraq",
+    "place_ur": "سامراء، عراق (سردابِ مقدس)",
+    "date_status": "consensus",
+    "alternative_reports": "Unanimous Shia consensus on the dawn of Friday 15 Sha'ban 255 AH in Samarra, narrated by Lady Hakimah Khatun (SA) in Kamal al-Din and Kitab al-Ghaybah."
+  },
+  "death": {
+    "date_hijri": "Alive in Divine Occultation (Ghaybat al-Kubra since 329 AH)",
+    "date_hijri_ur": "بحکمِ الٰہی زندہ و حاضر ہیں (329 ہجری سے غیبتِ کبریٰ میں ہیں)",
+    "date_gregorian": "Living Proof of Allah (Hujjatullah) upon the Earth",
+    "place_en": "Will reappear from the Holy Ka'bah in Makkah by Allah's command",
+    "place_ur": "حکمِ الٰہی سے خانہ کعبہ، مکہ مکرمہ سے ظہور فرمائیں گے",
+    "cause_en": "Living Imam; will fill the earth with equity and justice as it was filled with oppression and tyranny",
+    "cause_ur": "حی و قائم امام ہیں جو زمین کو عدل و انصاف سے بھر دیں گے",
+    "age": "Born 255 AH — Living Hujjah of Allah",
+    "date_status": "consensus",
+    "alternative_reports": "Unanimous doctrine of Imamiyyah Ithna Ashariyyah."
+  },
+  "burial_shrine": {
+    "urdu": "مقامِ ولادت و غیبت: سردابِ مقدس، سامراء، عراق؛ مقامِ توسل: مسجدِ سہلہ (کوفہ) و مسجدِ جمکران (قم)",
+    "english": "Birthplace & Sanctuary: Sardab al-Muqaddas in Samarra, Iraq; sanctuaries of supplication include Masjid al-Sahlah (Kufa) and Masjid Jamkaran (Qom)"
+  },
+  "titles": [
+    "Al-Mahdi (المهدي)",
+    "Al-Qa'im (القائم)",
+    "Al-Muntazar (المنتظر)",
+    "Sahib al-Zaman (صاحب الزمان)",
+    "Baqiyyatullah (بقية الله)",
+    "Al-Hujjah (الحجة)",
+    "Sahib al-Amr (صاحب الأمر)"
+  ],
+  "kunyat": [
+    "Abu al-Qasim (أبو القاسم — sharing the exact name and kunyah of Prophet Muhammad SAW)"
+  ],
+  "famous_names": [
+    "Muhammad (محمد)",
+    "Al-Mahdi (المهدي)",
+    "Al-Hujjah (الحجة)"
+  ],
+  "ancestry": {
+    "urdu": "محمد بن الحسن العسکری بن علی الہادی بن محمد الجواد بن علی الرضا بن موسیٰ الکاظم بن جعفر الصادق بن محمد الباقر بن علی زین العابدین بن الحسین بن علی بن ابی طالبؑ۔",
+    "english": "Twelfth direct descendant in the line of Imamate from Imam Ali (AS) and Sayyida Fatima al-Zahra (SA), daughter of Prophet Muhammad (SAW)."
+  },
+  "spouses": [
+    "Historical sources do not record verified marital details during the Occultation."
+  ],
+  "children": [
+    "Historical sources do not record verified details during the Occultation."
+  ],
+  "siblings": [
+    "Sole child of Imam Hasan al-Askari (AS)"
+  ],
+  "family_relationships": {
+    "urdu": "امام حسن عسکریؑ کے اکلوتے فرزند، رسولِ خدا ﷺ کے ہم نام و ہم کنیت اور خاتم الاوصیاء۔",
+    "english": "Only son of Imam Hasan al-Askari (AS) and the twelfth and final successor (Khatam al-Awsiya) of Prophet Muhammad (SAW)."
+  },
+  "biography": {
+    "arabic": "خَاتَمُ الْأَئِمَّةِ الْمَعْصُومِينَ وَبَقِيَّةُ اللَّهِ فِي أَرْضِهِ، يَمْلَأُ اللَّهُ بِهِ الْأَرْضَ قِسْطاً وَعَدْلاً كَمَا مُلِئَتْ ظُلْماً وَجَوْراً.",
+    "urdu": "حضرت امام محمد مہدی صاحب الزمان عجل اللہ تعالیٰ فرجہ الشریف بارہویں اور آخری امامِ معصوم ہیں۔ آپؑ کی ولادت 15 شعبان 255 ہجری کی سحر کو سامراء میں ہوئی جس کی گواہی آپؑ کی پھوپھی حضرت حکیمہ خاتونؑ نے دی۔ پانچ سال تک اپنے والد امام حسن عسکریؑ کے زیرِ سایہ رہے اور 8 ربیع الاول 260 ہجری کو اپنے والد کی نمازِ جنازہ پڑھانے کے بعد آپؑ کی غیبتِ صغریٰ کا آغاز ہوا جو 260 ہجری سے 329 ہجری (69 سال) تک جاری رہی۔ اس دوران آپؑ نے چار نوابِ اربعہ (عثمان بن سعید عمری، محمد بن عثمان عمری، حسین بن روح نوبختی اور علی بن محمد سمری رضوان اللہ علیہم) کے ذریعے مومنین کی رہنمائی فرمائی۔ 329 ہجری سے غیبتِ کبریٰ کا آغاز ہوا اور آپؑ نے اپنی آخری توقیع میں عام نیابت (فقہائے جامع الشرائط کی طرف رجوع) اور انتظارِ فرج کی ہدایت فرمائی۔",
+    "english": "Imam Muhammad al-Mahdi Sahib al-Zaman (AJTF) is the twelfth and final infallible Imam of the Ahlul Bayt (AS), foretold in mutawatir traditions of Prophet Muhammad (SAW) across both Shia and Sunni collections as the promised Mahdi who will fill the earth with equity and justice after it has been filled with tyranny and oppression. Born in Samarra at dawn on 15 Sha'ban 255 AH, he lived for five years under the protection of his father Imam Hasan al-Askari (AS). Upon his father's martyrdom on 8 Rabi al-Awwal 260 AH, he led the funeral prayer and entered the Minor Occultation (Ghaybat al-Sughra, 260–329 AH), communicating with the community through the Four Special Deputies (Al-Nuwwab al-Arba'ah): Uthman ibn Sa'id al-Amri, Muhammad ibn Uthman al-Amri, al-Husayn ibn Ruh al-Nawbakhti, and Ali ibn Muhammad al-Samarri. Since 329 AH, he has been in the Major Occultation (Ghaybat al-Kubra), likened by him to the sun behind the clouds whose light and warmth sustain creation."
+  },
+  "childhood": {
+    "urdu": "ولادت کے وقت سجدہ شکر بجا لائے اور سورہ قصص کی آیت 5 (وَنُرِيدُ أَنْ نَمُنَّ عَلَى الَّذِينَ اسْتُضْعِفُوا فِي الْأَرْضِ...) تلاوت فرمائی۔ پانچ برس تک سامراء میں خاص اصحاب نے آپؑ کی زیارت کی۔",
+    "english": "At birth he fell into prostration reciting Quran 28:5 ('And We desired to bestow favor upon those who were oppressed in the land, and to make them Imams and make them the inheritors'). During his first five years in Samarra, select deputies such as Ahmad ibn Ishaq al-Qummi and Uthman ibn Sa'id witnessed him."
+  },
+  "education": {
+    "urdu": "توقیعاتِ ناحیہ مقدسہ، دعائے افتتاح، دعائے فرج، دعائے عہد، دعائے ندبہ اور زیارتِ آلِ یاسین آپؑ کی روحانی و علمی ہدایات کا خزانہ ہیں۔",
+    "english": "His preserved Tawqi'at (signed epistles recorded in Kamal al-Din, Kitab al-Ghaybah of al-Tusi, and Al-Ihtijaj), along with Ziyarat Ale Yasin, Dua Iftitah, and Dua Faraj, guide the community throughout the Occultation."
+  },
+  "character": {
+    "urdu": "شیخ مفیدؒ کے نام اپنے مکتوب میں فرماتے ہیں: ’’ہم تمہاری خبروں اور حالات سے ہرگز غافل نہیں اور نہ تمہارے ذکر کو بھولنے والے ہیں؛ اگر ایسا ہوتا تو مصائب تم پر ٹوٹ پڑتے اور دشمن تمہیں کچل دیتے‘‘۔",
+    "english": "In his famous epistle to Sheikh al-Mufid, he affirmed his paternal compassion for the believers: 'We are never neglectful of caring for you nor forgetful of your remembrance; were it not for that, calamities would have descended upon you and enemies would have uprooted you.'"
+  },
+  "historical_events": [
+    {
+      "title_en": "Birth in Samarra (15 Sha'ban 255 AH) & Funeral Prayer of Imam al-Askari (260 AH)",
+      "title_ur": "سامراء میں ولادت (255 ہجری) اور والد کی نمازِ جنازہ (260 ہجری)",
+      "description_en": "Establishing the proof of his existence and Imamate.",
+      "description_ur": "حجتِ الٰہی کا اثبات اور امامت کا آغاز۔"
+    },
+    {
+      "title_en": "Minor Occultation (260–329 AH) & The Four Special Deputies (Nuwwab Arba'ah)",
+      "title_ur": "غیبتِ صغریٰ (260–329 ہجری) اور نوابِ اربعہ کی نیابت",
+      "description_en": "Sixty-nine years of direct guidance through four appointed representatives in Baghdad.",
+      "description_ur": "انہتر سال تک چار خاص نائبین کے ذریعے شیعیانِ عالم کی رہنمائی۔"
+    },
+    {
+      "title_en": "Major Occultation (329 AH – Present) & Awaited Reappearance (Zuhur)",
+      "title_ur": "غیبتِ کبریٰ (329 ہجری تا حال) اور انتظارِ فرج",
+      "description_en": "Commanding believers to refer to pious jurists in newly occurring events and await relief (Intizar al-Faraj).",
+      "description_ur": "حوادثِ واقعہ میں راویانِ حدیث و فقہاء کی طرف رجوع کا حکم اور عالمگیر عدل کے ظہور کا انتظار۔"
+    }
+  ],
+  "family_life": {
+    "urdu": "پھوپھی حضرت حکیمہ خاتونؑ اور دادی حضرت حدیثہؑ نے سامراء میں آپؑ کی ولادت اور ابتدائی ایام کی حفاظت میں کلیدی کردار ادا کیا۔",
+    "english": "His grand-aunt Lady Hakimah Khatun (SA) and grandmother Lady Hadithah (SA) played pivotal roles in safeguarding his infancy in Samarra."
+  },
+  "martyrdom": {
+    "urdu": "آپؑ بحکمِ الٰہی زندہ ہیں (جیسا کہ حضرت خضرؑ اور حضرت عیسیٰؑ طویل عمر کے ساتھ زندہ ہیں) اور اذنِ الٰہی سے مکہ مکرمہ میں خانہ کعبہ سے ظہور فرما کر پوری زمین کو عدل و قسط سے منور فرمائیں گے۔",
+    "english": "Alive by Allah's decree (with the longevity granted to Prophets such as Nuh, Khidr, and Isa AS), he will reappear at the Holy Ka'bah in Makkah and establish global divine justice."
+  },
+  "legacy": {
+    "urdu": "توقیعاتِ مبارکہ، دعائے ندبہ، دعائے عہد، دعائے فرج، زیارتِ آلِ یاسین اور انتظارِ فرج کا زندہ فلسفہ۔",
+    "english": "The Sacred Tawqi'at, Ziyarat Ale Yasin, Dua Iftitah, Dua Faraj, Dua Nudba, Dua Ahad, and the active philosophy of Intizar al-Faraj (constructive awaiting of global justice)."
+  },
+  "teachings": [
+    {
+      "urdu": "پیش آنے والے نئے مسائل (حوادثِ واقعہ) میں ہماری احادیث کے راویوں (فقہاء) کی طرف رجوع کرو کیونکہ وہ تم پر میری حجت ہیں اور میں ان پر اللہ کی حجت ہوں۔",
+      "english": "As for newly occurring events, refer concerning them to the narrators of our Hadith, for they are my proof over you and I am the Proof of Allah over them (Kamal al-Din)."
+    },
+    {
+      "urdu": "کشادگی (فرج) کے لیے کثرت سے دعا مانگو کیونکہ اسی میں تمہاری کشادگی ہے۔",
+      "english": "Pray abundantly for the hastening of the Relief (Al-Faraj), for verily therein lies your own relief."
+    }
+  ],
+  "famous_hadith": [
+    {
+      "arabic": "وَأَمَّا الْحَوَادِثُ الْوَاقِعَةُ فَارْجِعُوا فِيهَا إِلَى رُوَاةِ حَدِيثِنَا فَإِنَّهُمْ حُجَّتِي عَلَيْكُمْ وَأَنَا حُجَّةُ اللَّهِ عَلَيْهِمْ — وَأَمَّا وَجْهُ الِانْتِفَاعِ بِي فِي غَيْبَتِي فَكَالانْتِفَاعِ بِالشَّمْسِ إِذَا غَيَّبَهَا عَنِ الْأَبْصَارِ السَّحَابُ",
+      "urdu": "پیش آنے والے حوادث میں ہماری احادیث کے راویوں کی طرف رجوع کرو کہ وہ تم پر میری حجت ہیں اور میں ان پر اللہ کی حجت ہوں — اور میری غیبت میں مجھ سے فائدہ اٹھانے کی مثال بادلوں کے پیچھے چھپے ہوئے سورج جیسی ہے۔",
+      "english": "As for newly occurring events, refer concerning them to the narrators of our Hadith, for they are my proof over you and I am Allah's proof over them — and the manner of benefiting from me during my occultation is like benefiting from the sun when clouds conceal it from sight.",
+      "reference": "Kamal al-Din by Sheikh al-Saduq, Vol. 2, p. 484; Kitab al-Ghaybah by Sheikh al-Tusi"
+    }
+  ],
+  "sermons_duas_verses": [
+    {
+      "title_en": "Ziyarat Ale Yasin, Dua Faraj ('Ilahi Azumal Bala') & Dua Iftitah",
+      "title_ur": "زیارتِ آلِ یاسین، دعائے فرج (الٰہی عظم البلاء) اور دعائے افتتاح",
+      "description_en": "Authentic supplications and salutations transmitted through his deputies.",
+      "description_ur": "نوابِ اربعہ کے ذریعے منقول مستند زیارات و ادعیہ۔"
+    }
+  ],
+  "miracles_karamaat": [
+    {
+      "title_en": "Leading the Funeral Prayer of his Father & Sacred Tawqi'at",
+      "title_ur": "والد کی نمازِ جنازہ کی امامت اور توقیعاتِ مبارکہ",
+      "description_en": "Documented in Kamal al-Din of Sheikh Saduq and Kitab al-Ghaybah of Sheikh Tusi.",
+      "description_ur": "کمال الدین (شیخ صدوق) اور کتاب الغیبہ (شیخ طوسی) میں متواتر اسناد کے ساتھ ثبت۔"
+    }
+  ],
+  "disputed_dates_note": "Consensus on 15 Sha'ban 255 AH (birth in Samarra), 260–329 AH (Minor Occultation), and 329 AH onwards (Major Occultation).",
+  "sources": [
+    "Kamal al-Din wa Tamam al-Ni'mah by Sheikh al-Saduq",
+    "Kitab al-Ghaybah by Sheikh al-Tusi",
+    "Kitab al-Ghaybah by al-Nu'mani",
+    "Al-Irshad by Sheikh al-Mufid",
+    "Bihar al-Anwar (Vols. 51–53)"
+  ],
+  "verification_status": "verified"
+}

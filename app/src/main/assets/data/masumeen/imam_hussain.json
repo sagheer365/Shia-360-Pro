@@ -1,0 +1,180 @@
+{
+  "id": "imam_hussain",
+  "order": 5,
+  "fileName": "imam_hussain.json",
+  "name_ar": "الْإِمَامُ الْحُسَيْنُ بْنُ عَلِيٍّ سَيِّدُ الشُّهَدَاءِ (ع)",
+  "name_ur": "سید الشہداء حضرت امام حسین علیہ السلام",
+  "name_en": "Imam Hussain Sayyid al-Shuhada (AS)",
+  "respectful_title": "سید الشہداء و مصباح الہدیٰ و سفینۃ النجاۃ (ع)",
+  "father": {
+    "name_ar": "الْإِمَامُ عَلِيُّ بْنُ أَبِي طَالِبٍ (ع)",
+    "name_ur": "امیر المومنین امام علی بن ابی طالبؑ",
+    "name_en": "Imam Ali ibn Abi Talib (AS)",
+    "note": "First Imam and Commander of the Faithful."
+  },
+  "mother": {
+    "name_ar": "السَّيِّدَةُ فَاطِمَةُ الزَّهْرَاءُ (س)",
+    "name_ur": "سیدہ فاطمہ زہرا سلام اللہ علیہا",
+    "name_en": "Sayyida Fatima al-Zahra (SA)",
+    "note": "Leader of the Women of the Worlds."
+  },
+  "birth": {
+    "date_hijri": "3 Sha'ban 4 AH",
+    "date_hijri_ur": "3 شعبان المعظم 4 ہجری",
+    "date_gregorian": "January 626 CE",
+    "place_en": "Al-Madinah al-Munawwarah",
+    "place_ur": "مدینہ منورہ",
+    "date_status": "consensus",
+    "alternative_reports": "Popular consensus across the Shia world is 3 Sha'ban 4 AH (Misbah al-Mutahajjid, Iqbal al-A'mal)."
+  },
+  "death": {
+    "date_hijri": "10 Muharram 61 AH (Day of Ashura)",
+    "date_hijri_ur": "10 محرم الحرام 61 ہجری (یومِ عاشورا)",
+    "date_gregorian": "October 10, 680 CE",
+    "place_en": "Karbala al-Mu'alla, Iraq",
+    "place_ur": "کربلائے معلیٰ، عراق",
+    "cause_en": "Martyred with his family and companions on the plains of Karbala defending Islam against the tyranny of Yazid ibn Mu'awiyah",
+    "cause_ur": "میدانِ کربلا میں تین دن کی پیاس اور عظیم قربانی کے بعد دینِ اسلام کی بقا کے لیے شہادت",
+    "age": "57 lunar years",
+    "date_status": "consensus",
+    "alternative_reports": "Unanimous historical consensus across all Islamic schools on 10 Muharram 61 AH."
+  },
+  "burial_shrine": {
+    "urdu": "کربلائے معلیٰ، عراق (روضہ مطہر سید الشہداءؑ)",
+    "english": "Holy Shrine of Imam Hussain (AS), Karbala, Iraq"
+  },
+  "titles": [
+    "Sayyid al-Shuhada (سيد الشهداء)",
+    "Al-Sibt al-Thani (السبط الثاني)",
+    "Tharallah (ثار الله)",
+    "Qatil al-Abarat (قتيل العبرات)",
+    "Misbah al-Huda (مصباح الهدى)",
+    "Safinat al-Najah (سفينة النجاة)"
+  ],
+  "kunyat": [
+    "Abu Abdillah (أبو عبد الله)"
+  ],
+  "famous_names": [
+    "Al-Hussain (الحسين)",
+    "Shabbir (شَبِّير)"
+  ],
+  "ancestry": {
+    "urdu": "الحسین بن علی بن ابی طالبؑ و فاطمہ زہراؑ بنتِ رسول اللہ ﷺ۔",
+    "english": "Grandson of Prophet Muhammad (SAW) and son of Imam Ali (AS) and Lady Fatima (SA)."
+  },
+  "spouses": [
+    "Shahrbanu (mother of Imam Ali Zain ul Abideen AS)",
+    "Umm Layla bint Abi Murrah al-Thaqafiyyah (mother of Hazrat Ali Akbar AS)",
+    "Al-Rabab bint Imra' al-Qays (mother of Sayyida Sakina SA and Hazrat Ali Asghar AS)",
+    "Umm Ishaq bint Talhah"
+  ],
+  "children": [
+    "Imam Ali Zain ul Abideen al-Sajjad (AS)",
+    "Hazrat Ali al-Akbar (AS — martyred at Karbala)",
+    "Hazrat Ali al-Asghar / Abdullah al-Radi' (AS — martyred at Karbala)",
+    "Sayyida Fatima al-Sughra (SA)",
+    "Sayyida Sakina / Ruqayyah (SA)"
+  ],
+  "siblings": [
+    "Imam Hasan al-Mujtaba (AS)",
+    "Sayyida Zainab al-Kubra (SA)",
+    "Sayyida Umm Kulthum (SA)",
+    "Hazrat Abbas ibn Ali (AS)"
+  ],
+  "family_relationships": {
+    "urdu": "نو ائمہ معصومینؑ (امام زین العابدینؑ تا امام مہدی عج) آپؑ ہی کی نسلِ اطہر سے ہیں۔",
+    "english": "All nine subsequent Imams (from Imam Zain ul Abideen AS to Imam al-Mahdi AJTF) descend from Imam Hussain (AS)."
+  },
+  "biography": {
+    "arabic": "ثَالِثُ الْأَئِمَّةِ الْمَعْصُومِينَ وَسَيِّدُ شَبَابِ أَهْلِ الْجَنَّةِ، قَالَ رَسُولُ اللَّهِ ﷺ: حُسَيْنٌ مِنِّي وَأَنَا مِنْ حُسَيْنٍ، أَحَبَّ اللَّهُ مَنْ أَحَبَّ حُسَيْناً.",
+    "urdu": "سید الشہداء امام حسین علیہ السلام تیسرے امامِ معصوم ہیں جن کے بارے میں رسولِ خدا ﷺ نے فرمایا: ’’حسین مجھ سے ہیں اور میں حسین سے ہوں‘‘۔ 50 ہجری میں امام حسنؑ کی شہادت کے بعد آپؑ منصبِ امامت پر فائز ہوئے۔ 60 ہجری میں جب یزید بن معاویہ نے آپؑ سے بیعت طلب کی تو آپؑ نے فرمایا: ’’مِثْلِي لَا يُبَايِعُ مِثْلَهُ‘‘ (مجھ جیسا اس جیسے کی بیعت ہرگز نہیں کر سکتا) اور اپنے نانا کی امت کی اصلاح اور امر بالمعروف و نہی عن المنکر کے لیے مدینہ سے مکہ اور مکہ سے کربلا کا سفر اختیار فرمایا۔ 10 محرم 61 ہجری کو اپنے اصحاب، بھائیوں اور کمسن علی اصغرؑ کی قربانی دے کر دینِ اسلام کو ہمیشہ کے لیے زندہ کر دیا۔",
+    "english": "Imam Hussain Sayyid al-Shuhada (AS) is the third infallible Imam, concerning whom the Prophet (SAW) declared: 'Hussain is from me and I am from Hussain.' Assuming the Imamate in 50 AH, he refused to pledge allegiance to the corrupt rule of Yazid in 60 AH, declaring that 'someone like me never pledges allegiance to someone like him.' Leaving Madinah to seek reform (Islah) in the Ummah of his grandfather, he reached Karbala on 2 Muharram 61 AH and on the Day of Ashura (10 Muharram 61 AH) offered the ultimate sacrifice alongside his loyal companions and Hashimite youth, reviving the spirit of Islam forever."
+  },
+  "childhood": {
+    "urdu": "آپؑ کی ولادت پر جبرائیلؑ نے رسولِ خدا ﷺ کو تہنیت کے ساتھ کربلا کی شہادت کی خبر بھی دی۔ رسول اللہ ﷺ آپؑ کے گلے کو چومتے اور فرماتے کہ جو حسینؑ سے محبت کرے اللہ اس سے محبت فرماتا ہے۔",
+    "english": "At his birth, Angel Jibra'il congratulated the Prophet (SAW) while also foretelling his future martyrdom at Karbala, moving the Prophet to tears."
+  },
+  "education": {
+    "urdu": "آپؑ کا علمی و عرفانی مقام دعائے عرفہ اور منیٰ کے تاریخی خطبے سے عیاں ہے جس میں آپؑ نے صحابہ و تابعین کو غدیر اور فضائلِ اہلِ بیتؑ یاد دلائے۔",
+    "english": "His sublime gnostic and jurisprudential depth shines forth in Dua Arafah and his famous Sermon at Mina addressed to the companions and scholars of the Ummah."
+  },
+  "character": {
+    "urdu": "روزِ عاشورا بھی جب حر بن یزید ریاحی کا لشکر پیاسا پہنچا تو آپؑ نے اپنے ہاتھوں سے انہیں اور ان کے گھوڑوں کو پانی پلایا۔",
+    "english": "Even when intercepted by al-Hurr's detachment of 1,000 horsemen in the desert heat before Ashura, Imam Hussain (AS) ordered his companions to quench the thirst of the soldiers and their horses."
+  },
+  "historical_events": [
+    {
+      "title_en": "Sermon of Mina (58 AH)",
+      "title_ur": "مقامِ منیٰ کا تاریخی خطبہ (58 ہجری)",
+      "description_en": "Awakening the scholars of the Islamic world to their duty against oppression.",
+      "description_ur": "علمائے امت کو امر بالمعروف اور ظلم کے خلاف ذمہ داری کی یاد دہانی۔"
+    },
+    {
+      "title_en": "Refusal of Allegiance to Yazid & Departure from Madinah (28 Rajab 60 AH)",
+      "title_ur": "بیعتِ یزید سے انکار اور مدینہ سے روانگی (28 رجب 60 ہجری)",
+      "description_en": "Issuing his famous testament to Muhammad ibn al-Hanafiyyah.",
+      "description_ur": "محمد بن حنفیہ کے نام وصیت نامہ اور اصلاحِ امت کا اعلان۔"
+    },
+    {
+      "title_en": "Arrival in Karbala (2 Muharram) & Epic of Ashura (10 Muharram 61 AH)",
+      "title_ur": "ورودِ کربلا (2 محرم) اور معرکہ عاشورا (10 محرم 61 ہجری)",
+      "description_en": "Immortal stand for truth, justice, and human dignity.",
+      "description_ur": "حق و باطل کا ابدی معرکہ اور شہادتِ عظمیٰ۔"
+    }
+  ],
+  "family_life": {
+    "urdu": "کربلا کے میدان میں آپؑ کا اپنے بیٹے علی اکبرؑ، بھائی عباسِ علمدارؑ، بہن زینبِ کبریٰؑ اور بیٹی سکینہؑ کے ساتھ محبت و ایثار کا رشتہ رہتی دنیا تک مشعلِ راہ ہے۔",
+    "english": "His deep love and tenderness toward his sister Sayyida Zainab (SA), brother Hazrat Abbas (AS), sons Ali Akbar and Ali Asghar, and daughter Sakina (SA) amidst the siege of Karbala remain immortal."
+  },
+  "martyrdom": {
+    "urdu": "10 محرم 61 ہجری کو عصرِ عاشورا تمام اصحاب اور بنی ہاشم کی شہادت کے بعد آپؑ نے تنہا جہاد کیا اور سجدہ گاہِ عشق میں تین دن کی پیاس کے عالم میں شہید ہوئے۔",
+    "english": "On the afternoon of 10 Muharram 61 AH, after all his companions and Hashimite kinsmen had fallen, Imam Hussain (AS) fought valiantly despite severe thirst and dozens of wounds, attaining martyrdom in prostration on the sands of Karbala."
+  },
+  "legacy": {
+    "urdu": "زیارتِ عاشورا، زیارتِ اربعین، دعائے عرفہ اور ’’ہیہات منا الذلۃ‘‘ کا ابدی نعرہ۔",
+    "english": "Dua Arafah, Ziyarat Ashura, Ziyarat Arbaeen, and the eternal cry of freedom: 'Hayhat Minna al-Dhillah' (Far from us is humiliation!)."
+  },
+  "teachings": [
+    {
+      "urdu": "اگر تمہارا کوئی دین نہیں اور قیامت سے نہیں ڈرتے تو کم از کم دنیا میں آزاد انسان بن کر رہو۔",
+      "english": "If you have no religion and do not fear the Day of Resurrection, then at least be free and noble in your worldly life."
+    },
+    {
+      "urdu": "ذلت ہم سے کوسوں دور ہے (هَيْهَاتَ مِنَّا الذِّلَّةُ)۔",
+      "english": "Far from us is humiliation! (Hayhat Minna al-Dhillah)."
+    }
+  ],
+  "famous_hadith": [
+    {
+      "arabic": "إِنِّي لَمْ أَخْرُجْ أَشِراً وَلَا بَطِراً وَلَا مُفْسِداً وَلَا ظَالِماً وَإِنَّمَا خَرَجْتُ لِطَلَبِ الْإِصْلَاحِ فِي أُمَّةِ جَدِّي ﷺ",
+      "urdu": "میں خود نمائی، سرکشی، فساد یا ظلم کے لیے نہیں نکلا بلکہ اپنے نانا رسولِ خدا ﷺ کی امت کی اصلاح کے لیے نکلا ہوں۔",
+      "english": "I did not set out in insolence, arrogance, corruption, or oppression; rather, I set out solely to seek reform in the Ummah of my grandfather (SAW).",
+      "reference": "Bihar al-Anwar, Vol. 44; Maqtal al-Husayn by al-Khwarizmi"
+    }
+  ],
+  "sermons_duas_verses": [
+    {
+      "title_en": "Dua Arafah & Sermons of Mina and Ashura",
+      "title_ur": "دعائے عرفہ اور خطباتِ منیٰ و عاشورا",
+      "description_en": "Pinnacle of monotheistic supplication and righteous defiance.",
+      "description_ur": "توحید، معرفت اور حریت کے عظیم خطبات و مناجات۔"
+    }
+  ],
+  "miracles_karamaat": [
+    {
+      "title_en": "Healing Soil of Karbala (Turbah) & ContinuingProgeny of Nine Imams",
+      "title_ur": "خاکِ شفا (تربتِ کربلا) اور نسل سے نو ائمہ معصومینؑ",
+      "description_en": "Hadith affirms that Allah placed healing in his Turbah and the Imamate in his progeny.",
+      "description_ur": "تربت میں شفا، قبر کے نیچے دعا کی قبولیت اور نسل میں امامت۔"
+    }
+  ],
+  "disputed_dates_note": "Both 3 Sha'ban 4 AH (birth) and 10 Muharram 61 AH (Ashura martyrdom) are matters of universal Shia consensus.",
+  "sources": [
+    "Al-Irshad by Sheikh al-Mufid",
+    "Al-Luhuf by Sayyid Ibn Tawus",
+    "Maqtal al-Husayn by Abu Mikhnaf",
+    "Bihar al-Anwar (Vols. 44–45)",
+    "Kamil al-Ziyarat by Ibn Qulawayh"
+  ],
+  "verification_status": "verified"
+}

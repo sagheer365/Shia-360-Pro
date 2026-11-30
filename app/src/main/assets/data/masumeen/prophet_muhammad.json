@@ -1,0 +1,185 @@
+{
+  "id": "prophet_muhammad",
+  "order": 1,
+  "fileName": "prophet_muhammad.json",
+  "name_ar": "النَّبِيُّ مُحَمَّدٌ الْمُصْطَفَى ﷺ",
+  "name_ur": "حضرت محمد مصطفیٰ ﷺ",
+  "name_en": "Prophet Muhammad al-Mustafa (SAW)",
+  "respectful_title": "خاتم النبیین و سید المرسلین ﷺ",
+  "father": {
+    "name_ar": "عَبْدُ اللَّهِ بْنُ عَبْدِ الْمُطَّلِبِ",
+    "name_ur": "حضرت عبد اللہ بن عبد المطلبؑ",
+    "name_en": "Abdullah ibn Abd al-Muttalib (AS)",
+    "note": "Noble Hashimite chief of Quraysh, renowned for pure monotheism (Hanifiyyah)."
+  },
+  "mother": {
+    "name_ar": "آمِنَةُ بِنْتُ وَهْبٍ",
+    "name_ur": "حضرت آمنہ بنتِ وہبؑ",
+    "name_en": "Lady Aminah bint Wahb (SA)",
+    "note": "Pure and noble lady of Banu Zuhrah."
+  },
+  "birth": {
+    "date_hijri": "17 Rabi al-Awwal, Year of the Elephant (53 BH)",
+    "date_hijri_ur": "17 ربیع الاول عام الفیل (ہجرت سے 53 سال قبل)",
+    "date_gregorian": "c. 570 CE",
+    "place_en": "Holy Makkah (Shi'b Abi Talib)",
+    "place_ur": "مکہ مکرمہ (شعب ابی طالب)",
+    "date_status": "disputed",
+    "alternative_reports": "Shia consensus (Al-Kafi, Al-Irshad, Misbah al-Mutahajjid) is Friday 17 Rabi al-Awwal; Sunni historians commonly report 12 Rabi al-Awwal."
+  },
+  "death": {
+    "date_hijri": "28 Safar 11 AH",
+    "date_hijri_ur": "28 صفر المظفر 11 ہجری",
+    "date_gregorian": "May 632 CE",
+    "place_en": "Al-Madinah al-Munawwarah",
+    "place_ur": "مدینہ منورہ",
+    "cause_en": "Wafat / Martyrdom (lingering effects of poison from Khaybar according to Shia narrations in Bihar al-Anwar)",
+    "cause_ur": "وفات و شہادت (شیعہ روایات کے مطابق خیبر کے زہر کے اثرات سے)",
+    "age": "63 lunar years",
+    "date_status": "consensus",
+    "alternative_reports": "Unanimously commemorated across the Ja'fari world on 28 Safar 11 AH."
+  },
+  "burial_shrine": {
+    "urdu": "مسجدِ نبویؐ، گنبدِ خضراء، مدینہ منورہ",
+    "english": "Al-Masjid al-Nabawi (under the Green Dome), Madinah"
+  },
+  "titles": [
+    "Al-Mustafa (المصطفى)",
+    "Khatam al-Nabiyyin (خاتم النبيين)",
+    "Al-Sadiq al-Amin (الصادق الأمين)",
+    "Rahmatun lil-Alamin (رحمة للعالمين)",
+    "Habibullah (حبيب الله)"
+  ],
+  "kunyat": [
+    "Abu al-Qasim (أبو القاسم)",
+    "Abu Ibrahim (أبو إبراهيم)"
+  ],
+  "famous_names": [
+    "Muhammad (محمد)",
+    "Ahmad (أحمد)",
+    "Mahmud (محمود)",
+    "Taha (طه)",
+    "Yasin (يس)"
+  ],
+  "ancestry": {
+    "urdu": "محمد بن عبد اللہ بن عبد المطلب بن ہاشم بن عبد مناف قریشی ہاشمی، جن کا سلسلہ نسب حضرت اسماعیل ذبیح اللہؑ اور حضرت ابراہیم خلیل اللہؑ تک پہنچتا ہے۔",
+    "english": "Muhammad ibn Abdullah ibn Abd al-Muttalib ibn Hashim ibn Abd Manaf of Quraysh, descending from Prophet Isma'il (AS) and Prophet Ibrahim (AS)."
+  },
+  "spouses": [
+    "Lady Khadija al-Kubra bint Khuwaylid (SA) — first and most beloved wife, mother of Sayyida Fatima (SA)",
+    "Sawdah bint Zam'ah",
+    "Umm Salamah Hind bint Abi Umayyah",
+    "Zaynab bint Jahsh",
+    "Maria al-Qibtiyya"
+  ],
+  "children": [
+    "Al-Qasim",
+    "Abdullah (al-Tahir / al-Tayyib)",
+    "Sayyida Fatima al-Zahra (SA) — sole surviving progeny through whom the Ahlul Bayt (AS) continued",
+    "Ibrahim"
+  ],
+  "siblings": [
+    "No biological siblings (only child of Abdullah and Aminah)"
+  ],
+  "family_relationships": {
+    "urdu": "چچا اور سرپرست: حضرت ابو طالبؑ۔ داماد، وصی اور بھائی: امیر المومنین امام علی بن ابی طالبؑ۔ نواسے: امام حسنؑ و امام حسینؑ۔",
+    "english": "Guardian and Uncle: Abu Talib (AS). Cousin, Son-in-Law, Brother in Madinah & Successor: Imam Ali ibn Abi Talib (AS). Grandsons: Imam Hasan (AS) and Imam Hussain (AS)."
+  },
+  "biography": {
+    "arabic": "خَاتَمُ الْأَنْبِيَاءِ وَالْمُرْسَلِينَ، بَعَثَهُ اللَّهُ بِالْهُدَى وَدِينِ الْحَقِّ وَأَنْزَلَ عَلَيْهِ الْقُرْآنَ الْكَرِيمَ، وَآخَى بَيْنَهُ وَبَيْنَ عَلِيِّ بْنِ أَبِي طَالِبٍ (ع) وَنَصَّ عَلَيْهِ يَوْمَ الْغَدِيرِ.",
+    "urdu": "حضرت محمد مصطفیٰ ﷺ اللہ تعالیٰ کے آخری نبی اور رسول ہیں جن پر قرآنِ مجید نازل ہوا۔ آپؐ عام الفیل میں مکہ مکرمہ میں پیدا ہوئے۔ آپؐ کی پرورش آپؐ کے دادا حضرت عبد المطلبؑ اور پھر آپؐ کے چچا حضرت ابو طالبؑ نے کمالِ محبت سے کی۔ چالیس برس کی عمر میں غارِ حرا میں بعثت کا باقاعدہ اعلان ہوا۔ مکہ میں تیرہ سالہ تبلیغ اور شعبِ ابی طالب کے محاصرے کے بعد آپؐ نے مدینہ ہجرت فرمائی، جہاں اسلامی ریاست کی بنیاد رکھی، مواخات قائم کی اور حجۃ الوداع سے واپسی پر غدیرِ خم میں حضرت علیؑ کی ولایت کا اعلان فرمایا۔",
+    "english": "Prophet Muhammad al-Mustafa (SAW) is the Seal of the Prophets and Messengers upon whom the Holy Quran was revealed. Born in Makkah in the Year of the Elephant, he was raised under the care of his grandfather Abd al-Muttalib and subsequently his uncle Abu Talib (AS). Renowned across Arabia as Al-Sadiq Al-Amin (The Truthful and Trustworthy), he proclaimed his prophetic mission at age forty, endured the three-year boycott in Shi'b Abi Talib, migrated to Madinah after Imam Ali (AS) slept on his bed (Laylat al-Mabit), established the Islamic commonwealth, and on 18 Dhu al-Hijjah 10 AH at Ghadir Khumm proclaimed Imam Ali (AS) as the Mawla of all believers."
+  },
+  "childhood": {
+    "urdu": "آپؐ کا بچپن مکہ مکرمہ اور بنو سعد کی پاکیزہ فضا میں گزرا۔ چھ سال کی عمر میں والدہ ماجدہ حضرت آمنہؑ اور آٹھ سال کی عمر میں دادا حضرت عبد المطلبؑ کے انتقال کے بعد حضرت ابو طالبؑ اور فاطمہ بنتِ اسدؑ نے آپؐ کی کفالت فرمائی۔",
+    "english": "After the passing of his mother Aminah (SA) at Abwa when he was six and his grandfather Abd al-Muttalib at age eight, his uncle Abu Talib (AS) and Lady Fatima bint Asad (SA) raised him with extraordinary devotion."
+  },
+  "education": {
+    "urdu": "آپؐ کے معلم خود ربّ العالمین تھے۔ آپؐ نے کسی دنیاوی مکتب سے تعلیم حاصل نہیں کی بلکہ وحیِ الٰہی کے ذریعے انسانیت کو کتاب و حکمت کی تعلیم دی۔",
+    "english": "Educated directly by Allah Almighty without any mortal teacher, he taught humanity the Book and Wisdom (Al-Kitab wa al-Hikmah) and trained Imam Ali (AS) from infancy."
+  },
+  "character": {
+    "urdu": "قرآنِ کریم نے آپؐ کے اخلاق کو ’’خُلُقٍ عَظِيم‘‘ قرار دیا۔ آپؐ غریبوں، یتیموں اور کمزوروں کے ملجا تھے اور فتحِ مکہ کے دن اپنے بدترین دشمنوں کو بھی معاف فرمایا۔",
+    "english": "Praised in Surah Al-Qalam (68:4) as possessing a sublime moral character (Khuluqin Azim). He was gentle, forgiving even to his fiercest persecutors at the Conquest of Makkah, and lived in utter humility."
+  },
+  "historical_events": [
+    {
+      "title_en": "Bi'that (Proclamation of Prophethood) — 27 Rajab",
+      "title_ur": "بعثتِ نبویؐ — 27 رجب",
+      "description_en": "Formal commencement of the prophetic mission at age 40 in Makkah and the Feast of Dhul-Ashirah (Yawm al-Dar).",
+      "description_ur": "چالیس برس کی عمر میں اعلانِ نبوت اور دعوتِ ذوالعشیرہ۔"
+    },
+    {
+      "title_en": "Hijrah to Madinah & Laylat al-Mabit",
+      "title_ur": "ہجرتِ مدینہ اور شبِ ہجرت (لیلۃ المبیت)",
+      "description_en": "Migration to Madinah while Imam Ali (AS) risked his life on the Prophet's bed to return the trusts.",
+      "description_ur": "امام علیؑ کا بسترِ رسولؐ پر سونا اور آپؐ کی مدینہ منورہ ہجرت۔"
+    },
+    {
+      "title_en": "Event of Mubahila (24 Dhu al-Hijjah 9 AH)",
+      "title_ur": "واقعہ مباہلہ (24 ذی الحجہ 9 ہجری)",
+      "description_en": "Bringing Ali (AS), Fatima (SA), Hasan (AS), and Hussain (AS) as proof of truthfulness (Quran 3:61).",
+      "description_ur": "نصاریٰ نجران کے مقابلے میں پنجتن پاکؑ کی حقانیت کا قرآنی اعلان۔"
+    },
+    {
+      "title_en": "Ghadir Khumm (18 Dhu al-Hijjah 10 AH)",
+      "title_ur": "اعلانِ غدیرِ خم (18 ذی الحجہ 10 ہجری)",
+      "description_en": "Declaration of Hadith al-Thaqalayn and the appointment of Imam Ali (AS) as Mawla after Quran 5:67.",
+      "description_ur": "حدیثِ ثقلین اور ’’من کنت مولاہ فہذا علی مولاہ‘‘ کا تاریخی اعلان۔"
+    }
+  ],
+  "family_life": {
+    "urdu": "حضرت خدیجہ الکبریٰؑ کے ساتھ آپؐ کی ازدواجی زندگی وفا، ایثار اور محبت کی اعلیٰ ترین مثال تھی۔ آپؐ اپنی بیٹی حضرت فاطمہ زہراؑ کے احترام میں کھڑے ہو جاتے اور فرماتے: فاطمہ میرے جگر کا ٹکڑا ہے۔",
+    "english": "His 25-year marriage to Lady Khadija al-Kubra (SA) was a paragon of devotion. He showed unmatched reverence for his daughter Lady Fatima al-Zahra (SA), calling her Ummi Abiha (Mother of her Father)."
+  },
+  "martyrdom": {
+    "urdu": "28 صفر 11 ہجری کو مدینہ منورہ میں امام علیؑ کی آغوش میں آپؐ کی روحِ اقدس پرواز کر گئی۔ امام علیؑ ہی نے آپؐ کو غسل و کفن دیا اور آپؐ کے حجرہ مبارکہ میں تدفین فرمائی۔",
+    "english": "On 28 Safar 11 AH, he passed away with his head resting on the chest of Imam Ali (AS), who performed his ghusl, shrouding, funeral prayer, and burial in his sacred chamber in Madinah."
+  },
+  "legacy": {
+    "urdu": "آپؐ نے انسانیت کو دو گراں قدر امانتیں (ثقلین) عطا فرمائیں: کتابِ خدا (قرآن مجید) اور آپؐ کی عترت یعنی اہلِ بیتِ اطہارؑ۔",
+    "english": "He bequeathed the Two Weighty Things (Al-Thaqalayn) — the Book of Allah (Quran) and his Progeny (Ahlul Bayt AS)."
+  },
+  "teachings": [
+    {
+      "urdu": "علم حاصل کرنا ہر مسلمان پر فرض ہے۔",
+      "english": "Seeking knowledge is an obligation upon every Muslim."
+    },
+    {
+      "urdu": "میں مکارمِ اخلاق کی تکمیل کے لیے مبعوث کیا گیا ہوں۔",
+      "english": "I was sent to perfect noble moral traits."
+    }
+  ],
+  "famous_hadith": [
+    {
+      "arabic": "إِنِّي تَارِكٌ فِيكُمُ الثَّقَلَيْنِ كِتَابَ اللَّهِ وَعِتْرَتِي أَهْلَ بَيْتِي مَا إِنْ تَمَسَّكْتُمْ بِهِمَا لَنْ تَضِلُّوا بَعْدِي أَبَداً",
+      "urdu": "میں تم میں دو گراں قدر چیزیں چھوڑے جا رہا ہوں: اللہ کی کتاب اور میری عترت یعنی میرے اہلِ بیتؑ؛ جب تک تم ان دونوں سے متمسک رہو گے میرے بعد ہرگز گمراہ نہ ہو گے۔",
+      "english": "I am leaving among you the Two Weighty Things: the Book of Allah and my progeny, my Ahlul Bayt. As long as you hold fast to them both, you will never go astray after me.",
+      "reference": "Al-Kafi, Vol. 1; Bihar al-Anwar, Vol. 23"
+    }
+  ],
+  "sermons_duas_verses": [
+    {
+      "title_en": "Sermon of Ghadir Khumm & Verse of Tatheer (33:33)",
+      "title_ur": "خطبہ غدیرِ خم اور آیتِ تطہیر (33:33)",
+      "description_en": "Affirming Tawhid, Prophethood, and the Wilayah and infallibility of Ahlul Bayt (AS).",
+      "description_ur": "ولایتِ امیرالمومنینؑ اور عصمتِ اہلِ بیتؑ کا اعلان۔"
+    }
+  ],
+  "miracles_karamaat": [
+    {
+      "title_en": "The Holy Quran & Mi'raj",
+      "title_ur": "قرآنِ کریم اور معراجِ نبویؐ",
+      "description_en": "The eternal miracle of the Quran and the Night Ascension.",
+      "description_ur": "قرآنِ مجید کا ابدی معجزہ اور سفرِ معراج۔"
+    }
+  ],
+  "disputed_dates_note": "Birth date: 17 Rabi al-Awwal is the Shia consensus (Al-Kafi, Al-Irshad); 12 Rabi al-Awwal is reported in several Sunni chronicles.",
+  "sources": [
+    "Al-Irshad by Sheikh al-Mufid",
+    "Al-Kafi by Sheikh al-Kulayni",
+    "Bihar al-Anwar by Allama al-Majlisi (Vols. 15–22)",
+    "I'lam al-Wara by Sheikh al-Tabarsi"
+  ],
+  "verification_status": "verified"
+}

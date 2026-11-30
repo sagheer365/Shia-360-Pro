@@ -1,0 +1,1018 @@
+package com.example
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Mosque
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Mosque
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
+import com.example.data.repository.ShiaIslamicEventsRepository
+import com.example.notifications.DailyWisdomRepository
+import com.example.notifications.DeviceLocationHelper
+import com.example.notifications.NotificationDeliveryGate
+import com.example.notifications.PrayerNotificationHelper
+import com.example.search.SearchNavigationTarget
+import com.example.ui.theme.JameelNooriNastaliqFontFamily
+import com.example.ui.components.buildNavEnterTransition
+import com.example.ui.components.buildNavExitTransition
+import com.example.ui.screens.AmalDetailScreen
+import com.example.ui.screens.AmalHubTab
+import com.example.ui.screens.AmalNamazHubScreen
+import com.example.ui.screens.DuaZiaratDetailScreen
+import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.IslamicCalendarScreen
+import com.example.ui.screens.IslamicEventDetailScreen
+import com.example.ui.screens.MasumBiographyDetailScreen
+import com.example.ui.screens.NamazDetailScreen
+import com.example.ui.screens.SacredLibraryPagerScreen
+import com.example.ai.configureAppCheck
+import com.example.ui.screens.AiContentDashboardScreen
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SurahDetailScreen
+import com.example.ui.screens.UniversalSearchScreen
+import com.example.ui.theme.NoorAlHudaTheme
+import com.example.ui.viewmodel.ContentState
+import com.example.ui.viewmodel.MainViewModel
+
+sealed class TopNavDestination(
+    val route: String,
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+) {
+    data object Home : TopNavDestination("home", "Home", Icons.Filled.Home, Icons.Outlined.Home)
+    data object Quran : TopNavDestination("quran", "Quran", Icons.Filled.Book, Icons.Outlined.Book)
+    data object DuaZiarat : TopNavDestination("dua_ziarat", "Duas", Icons.Filled.Mosque, Icons.Outlined.Mosque)
+    data object AmalNamaz : TopNavDestination("amal_namaz", "Amal", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)
+    data object IslamicCalendar : TopNavDestination("islamic_calendar", "Islamic Calendar", Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth)
+    data object Settings : TopNavDestination("settings", "Settings", Icons.Filled.Settings, Icons.Outlined.Settings)
+}
+
+class MainActivity : ComponentActivity() {
+    private var pendingEventId by mutableStateOf<String?>(null)
+    private var pendingOpenDest by mutableStateOf<String?>(null)
+    private var pendingWisdomNumber by mutableStateOf<Int?>(null)
+    private var pendingSearchQuery by mutableStateOf<String?>(null)
+    private var pendingSearchRefineMode by mutableStateOf(false)
+
+    private fun handleIncomingNotificationIntent(incoming: Intent?) {
+        if (incoming == null) return
+        val readNotifId = incoming.getIntExtra(PrayerNotificationHelper.EXTRA_READ_NOTIFICATION_ID, -1)
+        if (readNotifId > 0) {
+            NotificationDeliveryGate.onNotificationReadOrDismissed(applicationContext, readNotifId)
+        }
+        incoming.getStringExtra(PrayerNotificationHelper.EXTRA_OPEN_EVENT_ID)?.let {
+            if (it.isNotBlank()) pendingEventId = it
+        }
+        incoming.getStringExtra(PrayerNotificationHelper.EXTRA_OPEN_DEST)?.let {
+            if (it.isNotBlank()) pendingOpenDest = it
+        }
+        val wisdomNum = incoming.getIntExtra(PrayerNotificationHelper.EXTRA_OPEN_WISDOM_NUMBER, -1)
+        if (wisdomNum > 0) {
+            pendingWisdomNumber = wisdomNum
+        }
+        incoming.getStringExtra(PrayerNotificationHelper.EXTRA_OPEN_SEARCH_QUERY)?.let { q ->
+            if (q.isNotBlank()) {
+                pendingSearchQuery = q
+                pendingSearchRefineMode = incoming.getBooleanExtra(
+                    PrayerNotificationHelper.EXTRA_SEARCH_REFINE_MODE,
+                    false
+                )
+                pendingOpenDest = "universal_search"
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // CRITICAL: Configure Firebase App Check BEFORE setContent, ViewModels, or any Firebase call
+        configureAppCheck(this, intent)
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE))
+        PrayerNotificationHelper.createNotificationChannel(this)
+        handleIncomingNotificationIntent(intent)
+        enableEdgeToEdge()
+        setContent {
+
+            val viewModel: MainViewModel = viewModel()
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            NoorAlHudaTheme(
+                themeMode = uiState.preferences.themeMode,
+                accentColorKey = uiState.preferences.accentColorKey,
+                interfaceFontScale = uiState.preferences.interfaceFontScale
+            ) {
+                NoorAlHudaApp(
+                    viewModel = viewModel,
+                    uiState = uiState,
+                    initialEventId = pendingEventId,
+                    initialOpenDest = pendingOpenDest,
+                    initialSearchQuery = pendingSearchQuery,
+                    initialSearchRefineMode = pendingSearchRefineMode,
+                    onConsumeInitialNavigation = {
+                        pendingEventId = null
+                        pendingOpenDest = null
+                        pendingSearchQuery = null
+                        pendingSearchRefineMode = false
+                    }
+                )
+
+                val activeWisdom = pendingWisdomNumber?.let { DailyWisdomRepository.getWisdomByNumber(it) }
+                if (activeWisdom != null) {
+                    AlertDialog(
+                        onDismissRequest = { pendingWisdomNumber = null },
+                        title = {
+                            Text(
+                                text = "Shia 360 Pro",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        },
+                        text = {
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                Text(
+                                    text = activeWisdom.text,
+                                    fontFamily = JameelNooriNastaliqFontFamily,
+                                    fontSize = 22.sp,
+                                    lineHeight = 40.sp,
+                                    textAlign = TextAlign.Right,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { pendingWisdomNumber = null }) {
+                                Text(
+                                    text = "بند کریں",
+                                    fontFamily = JameelNooriNastaliqFontFamily,
+                                    fontSize = 18.sp
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.hasExtra("FIREBASE_APPCHECK_DEBUG_TOKEN")) {
+            configureAppCheck(this, intent)
+        }
+        handleIncomingNotificationIntent(intent)
+    }
+}
+
+@Composable
+fun NoorAlHudaApp(
+    viewModel: MainViewModel,
+    uiState: com.example.ui.viewmodel.AppUiState,
+    initialEventId: String? = null,
+    initialOpenDest: String? = null,
+    initialSearchQuery: String? = null,
+    initialSearchRefineMode: Boolean = false,
+    onConsumeInitialNavigation: () -> Unit = {}
+) {
+    val context = LocalContext.current
+    val appScope = rememberCoroutineScope()
+    var askedStartupPermissions by remember { mutableStateOf(false) }
+    val startupPermissionsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val locationGranted = results[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            results[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (locationGranted) {
+            DeviceLocationHelper.fetchAndResolveLocation(
+                context = context,
+                scope = appScope,
+                onLocationResolved = { loc ->
+                    viewModel.setGpsLocation(
+                        latitude = loc.latitude,
+                        longitude = loc.longitude,
+                        cityName = loc.cityName,
+                        countryName = loc.countryName,
+                        timeZoneId = loc.timeZoneId,
+                        elevationMeters = loc.elevationMeters
+                    )
+                }
+            )
+        }
+        val notifGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            results[Manifest.permission.POST_NOTIFICATIONS] == true
+        if (notifGranted) {
+            viewModel.onNotificationPermissionGranted()
+        }
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshLiveClockNow()
+                NotificationDeliveryGate.deliverNextIfTrayClear(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
+
+    var duaInitialTab by remember { mutableStateOf("DUA") }
+    var amalInitialTab by remember { mutableStateOf(AmalHubTab.NAMAZ) }
+
+    val topDestinations = listOf(
+        TopNavDestination.Home,
+        TopNavDestination.Quran,
+        TopNavDestination.DuaZiarat,
+        TopNavDestination.AmalNamaz,
+        TopNavDestination.IslamicCalendar,
+        TopNavDestination.Settings
+    )
+
+    val showChrome = false
+
+    fun navigateTop(route: String) {
+        navController.navigate(route) {
+            launchSingleTop = true
+        }
+    }
+
+    val isNotOnHome = currentDestination?.route != null &&
+        currentDestination.route != TopNavDestination.Home.route
+
+    BackHandler(enabled = isNotOnHome) {
+        navController.popBackStack()
+    }
+
+    val transitionStyle = uiState.preferences.pageTransitionStyle
+    val transitionDurationMs = uiState.preferences.pageTransitionDurationMs
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val useRail = maxWidth >= 600.dp
+
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            bottomBar = {
+                if (showChrome && !useRail) {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ) {
+                        topDestinations.forEach { dest ->
+                            val selected = currentDestination?.hierarchy?.any { it.route == dest.route } == true
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { navigateTop(dest.route) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                        contentDescription = dest.label
+                                    )
+                                },
+                                label = { Text(dest.label, maxLines = 1) },
+                                modifier = Modifier.testTag("nav_${dest.route}")
+                            )
+                        }
+                    }
+                }
+            }
+        ) { innerPadding ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                if (showChrome && useRail) {
+                    NavigationRail(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.fillMaxHeight()
+                    ) {
+                        topDestinations.forEach { dest ->
+                            val selected = currentDestination?.hierarchy?.any { it.route == dest.route } == true
+                            NavigationRailItem(
+                                selected = selected,
+                                onClick = { navigateTop(dest.route) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                        contentDescription = dest.label
+                                    )
+                                },
+                                label = { Text(dest.label) }
+                            )
+                        }
+                    }
+                }
+
+                when (val content = uiState.contentState) {
+                    ContentState.Loading -> {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    }
+
+                    is ContentState.Error -> {
+                        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = content.message,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+
+                    is ContentState.Ready -> {
+                        LaunchedEffect(Unit) {
+                            if (askedStartupPermissions) return@LaunchedEffect
+                            askedStartupPermissions = true
+                            kotlinx.coroutines.delay(650L)
+
+                            val ps = uiState.preferences.prayerSettings
+                            val hasLocPerm = DeviceLocationHelper.hasLocationPermission(context)
+                            if (hasLocPerm && (ps.useGpsLocation || ps.gpsLatitude == null)) {
+                                DeviceLocationHelper.fetchAndResolveLocation(
+                                    context = context,
+                                    scope = appScope,
+                                    onLocationResolved = { loc ->
+                                        viewModel.setGpsLocation(
+                                            latitude = loc.latitude,
+                                            longitude = loc.longitude,
+                                            cityName = loc.cityName,
+                                            countryName = loc.countryName,
+                                            timeZoneId = loc.timeZoneId,
+                                            elevationMeters = loc.elevationMeters
+                                        )
+                                    }
+                                )
+                            }
+
+                            val permsToRequest = mutableListOf<String>()
+                            if (!hasLocPerm) {
+                                permsToRequest.add(Manifest.permission.ACCESS_FINE_LOCATION)
+                                permsToRequest.add(Manifest.permission.ACCESS_COARSE_LOCATION)
+                            }
+                            val anyNotificationFeatureEnabled =
+                                ps.masterEnabled ||
+                                    ps.islamicEventsNotificationEnabled ||
+                                    ps.dailyQuranReminderEnabled ||
+                                    ps.dailyDuaReminderEnabled
+                            if (anyNotificationFeatureEnabled &&
+                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                !PrayerNotificationHelper.hasNotificationPermission(context)
+                            ) {
+                                permsToRequest.add(Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                            if (permsToRequest.isNotEmpty()) {
+                                runCatching {
+                                    startupPermissionsLauncher.launch(permsToRequest.toTypedArray())
+                                }
+                            }
+                        }
+
+                        LaunchedEffect(initialEventId, initialOpenDest, initialSearchQuery) {
+                            if (!initialSearchQuery.isNullOrBlank()) {
+                                viewModel.openSearchFromNotification(initialSearchQuery, initialSearchRefineMode)
+                                navController.navigate("universal_search") {
+                                    launchSingleTop = true
+                                }
+                                onConsumeInitialNavigation()
+                            } else if (!initialEventId.isNullOrBlank()) {
+                                navController.navigate("islamic_event/$initialEventId") {
+                                    launchSingleTop = true
+                                }
+                                onConsumeInitialNavigation()
+                            } else if (!initialOpenDest.isNullOrBlank()) {
+                                navController.navigate(initialOpenDest) {
+                                    launchSingleTop = true
+                                }
+                                onConsumeInitialNavigation()
+                            }
+                        }
+
+                        NavHost(
+                            navController = navController,
+                            startDestination = TopNavDestination.Home.route,
+                            enterTransition = {
+                                buildNavEnterTransition(
+                                    style = transitionStyle,
+                                    durationMs = transitionDurationMs,
+                                    forward = true
+                                )
+                            },
+                            exitTransition = {
+                                buildNavExitTransition(
+                                    style = transitionStyle,
+                                    durationMs = transitionDurationMs,
+                                    forward = true
+                                )
+                            },
+                            popEnterTransition = {
+                                buildNavEnterTransition(
+                                    style = transitionStyle,
+                                    durationMs = transitionDurationMs,
+                                    forward = false
+                                )
+                            },
+                            popExitTransition = {
+                                buildNavExitTransition(
+                                    style = transitionStyle,
+                                    durationMs = transitionDurationMs,
+                                    forward = false
+                                )
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            composable(TopNavDestination.Home.route) {
+                                HomeScreen(
+                                    uiState = uiState,
+                                    onOpenQuran = { navigateTop(TopNavDestination.Quran.route) },
+                                    onOpenDuas = {
+                                        duaInitialTab = "DUA"
+                                        navigateTop(TopNavDestination.DuaZiarat.route)
+                                    },
+                                    onOpenZiarat = {
+                                        duaInitialTab = "ZIARAT"
+                                        navigateTop(TopNavDestination.DuaZiarat.route)
+                                    },
+                                    onOpenNamaz = {
+                                        amalInitialTab = AmalHubTab.NAMAZ
+                                        navigateTop(TopNavDestination.AmalNamaz.route)
+                                    },
+                                    onOpenAmal = {
+                                        amalInitialTab = AmalHubTab.AMAL
+                                        navigateTop(TopNavDestination.AmalNamaz.route)
+                                    },
+                                    onOpenTasbih = {
+                                        amalInitialTab = AmalHubTab.TASBIH
+                                        navigateTop(TopNavDestination.AmalNamaz.route)
+                                    },
+                                    onOpenMasumeen = {
+                                        amalInitialTab = AmalHubTab.MASUMEEN
+                                        navigateTop(TopNavDestination.AmalNamaz.route)
+                                    },
+                                    onOpenIslamicCalendar = {
+                                        navigateTop(TopNavDestination.IslamicCalendar.route)
+                                    },
+                                    onOpenPrayerSettings = { navigateTop(TopNavDestination.Settings.route) },
+                                    onOpenSearch = { navigateTop("universal_search") },
+                                    onSyncAstronomyNow = { viewModel.syncAstronomyNow() },
+                                    onSelectCity = { viewModel.setSelectedCity(it) },
+                                    onUpdateGpsLocation = { loc ->
+                                        viewModel.setGpsLocation(
+                                            latitude = loc.latitude,
+                                            longitude = loc.longitude,
+                                            cityName = loc.cityName,
+                                            countryName = loc.countryName,
+                                            timeZoneId = loc.timeZoneId,
+                                            elevationMeters = loc.elevationMeters
+                                        )
+                                    },
+                                    onShouldCheckInitialLocation = { viewModel.markInitialHomeLocationChecked() },
+                                    onToggleDarkMode = { viewModel.toggleDarkLightQuick() }
+                                )
+                            }
+
+                            composable("universal_search") {
+                                val searchUiState by viewModel.searchUiState.collectAsStateWithLifecycle()
+                                UniversalSearchScreen(
+                                    uiState = searchUiState,
+                                    onBack = { navController.popBackStack() },
+                                    onQueryChange = { viewModel.updateSearchQuery(it) },
+                                    onSubmitQuery = { viewModel.submitSearchQuery(it) },
+                                    onSelectFilter = { viewModel.selectSearchFilter(it) },
+                                    onToggleFavorite = { viewModel.toggleFavoriteSearch(it) },
+                                    onDeleteHistoryItem = { viewModel.deleteSearchHistoryItem(it) },
+                                    onClearHistory = { viewModel.clearSearchHistory() },
+                                    onTriggerOnlineSearch = { viewModel.triggerOnlineSearchForCurrentQuery() },
+                                    onSyncPendingNow = { viewModel.syncPendingSearchesNow() },
+                                    onDismissPendingSearch = { viewModel.dismissPendingSearch(it) },
+                                    onConfirmTopicReview = { viewModel.confirmUnreviewedTopic(it) },
+                                    onRejectTopicReview = { norm, orig ->
+                                        viewModel.rejectUnreviewedTopicForRefinement(norm, orig)
+                                    },
+                                    onConsumeRefineRequest = { viewModel.clearRefineRequest() },
+                                    onPrewarmSearch = { viewModel.prewarmSearchEngine() },
+                                    onRecordHistory = { viewModel.recordSearchQueryOnly(it) },
+                                    onOpenDirectQuranTarget = { surahNum, ayahNum ->
+                                        navController.navigate("surah/$surahNum?ayah=$ayahNum")
+                                    },
+                                    onSelectResult = { result ->
+                                        when (val target = result.target) {
+                                            is SearchNavigationTarget.QuranAyat -> {
+                                                navController.navigate("surah/${target.surahNumber}?ayah=${target.ayahNumber}")
+                                            }
+                                            is SearchNavigationTarget.DuaZiarat -> {
+                                                navController.navigate(
+                                                    "dua_ziarat/${Uri.encode(target.entryId)}?verseIndex=${target.verseIndex}&tab=${Uri.encode(target.preferredTab)}"
+                                                )
+                                            }
+                                            is SearchNavigationTarget.Namaz -> {
+                                                navController.navigate(
+                                                    "namaz/${Uri.encode(target.namazId)}?stepIndex=${target.stepIndex}"
+                                                )
+                                            }
+                                            is SearchNavigationTarget.Amal -> {
+                                                navController.navigate(
+                                                    "amal/${Uri.encode(target.amalId)}?itemIndex=${target.itemIndex}"
+                                                )
+                                            }
+                                            is SearchNavigationTarget.MasumBiography -> {
+                                                navController.navigate(
+                                                    "masum_bio/${target.masumOrder}?section=${Uri.encode(target.sectionKey)}"
+                                                )
+                                            }
+                                            is SearchNavigationTarget.IslamicEvent -> {
+                                                navController.navigate("islamic_event/${Uri.encode(target.eventId)}")
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+
+                            composable(TopNavDestination.Quran.route) {
+                                if (content.surahs.isEmpty()) {
+                                    LaunchedEffect(Unit) { viewModel.ensureQuranLoaded() }
+                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator()
+                                    }
+                                } else {
+                                    LaunchedEffect(Unit) { viewModel.ensureDuaZiaratLoaded() }
+                                    SacredLibraryPagerScreen(
+                                        surahs = content.surahs,
+                                        duas = content.duas,
+                                        ziarat = content.ziarat,
+                                        initialPage = 0,
+                                        transitionStyle = transitionStyle,
+                                        onBack = { navController.popBackStack() },
+                                        onSelectSurah = { surahNum ->
+                                            navController.navigate("surah/$surahNum")
+                                        },
+                                        onSelectDuaZiarat = { id ->
+                                            navController.navigate("dua_ziarat/$id")
+                                        },
+                                        onOpenSearch = { navigateTop("universal_search") }
+                                    )
+                                }
+                            }
+
+                            composable(
+                                route = "surah/{surahNumber}?ayah={ayah}",
+                                arguments = listOf(
+                                    navArgument("surahNumber") { type = NavType.IntType },
+                                    navArgument("ayah") {
+                                        type = NavType.IntType
+                                        defaultValue = -1
+                                    }
+                                )
+                            ) { backStackEntry ->
+                                val num = backStackEntry.arguments?.getInt("surahNumber") ?: 1
+                                val initialAyah = backStackEntry.arguments?.getInt("ayah") ?: -1
+                                val surah = content.surahs.firstOrNull { it.number == num }
+                                if (surah != null) {
+                                    SurahDetailScreen(
+                                        surah = surah,
+                                        preferences = uiState.preferences,
+                                        initialAyahNumber = initialAyah,
+                                        onBack = { navController.popBackStack() },
+                                        onAdjustFont = { viewModel.adjustArabicFontSize(it) },
+                                        onSetArabicFontSize = { viewModel.setArabicFontSize(it) },
+                                        onSetUrduFontSize = { viewModel.setUrduFontSize(it) },
+                                        onSetThemeMode = { viewModel.setThemeMode(it) },
+                                        onToggleUrdu = { viewModel.setShowUrdu(it) },
+                                        onToggleTransliteration = { viewModel.setShowTransliteration(it) },
+                                        onToggleTranslation = { viewModel.setShowTranslation(it) },
+                                        onSelectQuranTafsir = { viewModel.setSelectedQuranTafsir(it) },
+                                        onToggleBookmark = { sNum, aNum -> viewModel.toggleQuranBookmark(sNum, aNum) },
+                                        onSaveLastRead = { sNum, aNum -> viewModel.saveLastReadQuran(sNum, aNum) }
+                                    )
+                                } else if (content.surahs.isEmpty()) {
+                                    LaunchedEffect(Unit) { viewModel.ensureQuranLoaded() }
+                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator()
+                                    }
+                                }
+                            }
+
+                            composable(TopNavDestination.DuaZiarat.route) {
+                                if (content.duas.isEmpty() && content.ziarat.isEmpty()) {
+                                    LaunchedEffect(Unit) { viewModel.ensureDuaZiaratLoaded() }
+                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator()
+                                    }
+                                } else {
+                                    LaunchedEffect(Unit) { viewModel.ensureQuranLoaded() }
+                                    SacredLibraryPagerScreen(
+                                        surahs = content.surahs,
+                                        duas = content.duas,
+                                        ziarat = content.ziarat,
+                                        initialPage = if (duaInitialTab == "ZIARAT") 2 else 1,
+                                        transitionStyle = transitionStyle,
+                                        onBack = { navController.popBackStack() },
+                                        onSelectSurah = { surahNum ->
+                                            navController.navigate("surah/$surahNum")
+                                        },
+                                        onSelectDuaZiarat = { id ->
+                                            navController.navigate("dua_ziarat/$id")
+                                        },
+                                        onOpenSearch = { navigateTop("universal_search") }
+                                    )
+                                }
+                            }
+
+                            composable(
+                                route = "dua_ziarat/{entryId}?verseIndex={verseIndex}&tab={tab}",
+                                arguments = listOf(
+                                    navArgument("entryId") { type = NavType.StringType },
+                                    navArgument("verseIndex") {
+                                        type = NavType.IntType
+                                        defaultValue = -1
+                                    },
+                                    navArgument("tab") {
+                                        type = NavType.StringType
+                                        defaultValue = ""
+                                    }
+                                )
+                            ) { backStackEntry ->
+                                val id = backStackEntry.arguments?.getString("entryId").orEmpty()
+                                val verseIndex = backStackEntry.arguments?.getInt("verseIndex") ?: -1
+                                val tab = backStackEntry.arguments?.getString("tab").orEmpty()
+                                val entry = content.duas.firstOrNull { it.id == id }
+                                    ?: content.ziarat.firstOrNull { it.id == id }
+                                if (entry != null) {
+                                    DuaZiaratDetailScreen(
+                                        entry = entry,
+                                        preferences = uiState.preferences,
+                                        initialVerseIndex = verseIndex,
+                                        initialLanguageTab = tab,
+                                        onBack = { navController.popBackStack() },
+                                        onAdjustFont = { viewModel.adjustArabicFontSize(it) },
+                                        onSetArabicFontSize = { viewModel.setArabicFontSize(it) },
+                                        onSetUrduFontSize = { viewModel.setUrduFontSize(it) },
+                                        onSetThemeMode = { viewModel.setThemeMode(it) },
+                                        onToggleUrdu = { viewModel.setShowUrdu(it) },
+                                        onToggleTransliteration = { viewModel.setShowTransliteration(it) },
+                                        onToggleTranslation = { viewModel.setShowTranslation(it) },
+                                        onSaveLastReadDua = { eId, eTitle -> viewModel.saveLastReadDua(eId, eTitle) }
+                                    )
+                                } else if (content.duas.isEmpty() && content.ziarat.isEmpty()) {
+                                    LaunchedEffect(Unit) { viewModel.ensureDuaZiaratLoaded() }
+                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator()
+                                    }
+                                }
+                            }
+
+                            composable(TopNavDestination.AmalNamaz.route) {
+                                if (content.namazGuides.isEmpty() && content.amalList.isEmpty()) {
+                                    LaunchedEffect(Unit) { viewModel.ensureAmalNamazLoaded() }
+                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator()
+                                    }
+                                } else {
+                                    AmalNamazHubScreen(
+                                        namazGuides = content.namazGuides,
+                                        amalList = content.amalList,
+                                        masumeen = content.masumeen,
+                                        occasions = content.occasions,
+                                        preferences = uiState.preferences,
+                                        initialTab = amalInitialTab,
+                                        onBack = { navController.popBackStack() },
+                                        onSelectNamaz = { id -> navController.navigate("namaz/$id") },
+                                        onSelectAmal = { id -> navController.navigate("amal/$id") },
+                                        onSelectMasum = { order -> navController.navigate("masum_bio/$order") },
+                                        onIncrementTasbih = { viewModel.incrementTasbih() },
+                                        onResetTasbih = { viewModel.resetTasbih() },
+                                        onSelectTasbihPhase = { viewModel.selectTasbihPhase(it) },
+                                        onOpenSearch = { navigateTop("universal_search") }
+                                    )
+                                }
+                            }
+
+                            composable(
+                                route = "masum_bio/{masumOrder}?section={section}",
+                                arguments = listOf(
+                                    navArgument("masumOrder") { type = NavType.IntType },
+                                    navArgument("section") {
+                                        type = NavType.StringType
+                                        defaultValue = ""
+                                    }
+                                )
+                            ) { backStackEntry ->
+                                val order = backStackEntry.arguments?.getInt("masumOrder") ?: 1
+                                val section = backStackEntry.arguments?.getString("section").orEmpty()
+                                val bio = content.masumeenBiographies.firstOrNull { it.order == order }
+                                if (bio != null) {
+                                    MasumBiographyDetailScreen(
+                                        biography = bio,
+                                        preferences = uiState.preferences,
+                                        initialSectionKey = section,
+                                        onBack = { navController.popBackStack() },
+                                        onAdjustFont = { viewModel.adjustArabicFontSize(it) }
+                                    )
+                                } else if (content.masumeenBiographies.isEmpty()) {
+                                    LaunchedEffect(Unit) { viewModel.ensureAmalNamazLoaded() }
+                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator()
+                                    }
+                                }
+                            }
+
+                            composable(
+                                route = "namaz/{namazId}?stepIndex={stepIndex}",
+                                arguments = listOf(
+                                    navArgument("namazId") { type = NavType.StringType },
+                                    navArgument("stepIndex") {
+                                        type = NavType.IntType
+                                        defaultValue = -1
+                                    }
+                                )
+                            ) { backStackEntry ->
+                                val id = backStackEntry.arguments?.getString("namazId").orEmpty()
+                                val stepIndex = backStackEntry.arguments?.getInt("stepIndex") ?: -1
+                                val guide = content.namazGuides.firstOrNull { it.id == id }
+                                if (guide != null) {
+                                    NamazDetailScreen(
+                                        guide = guide,
+                                        preferences = uiState.preferences,
+                                        initialStepIndex = stepIndex,
+                                        onBack = { navController.popBackStack() },
+                                        onAdjustFont = { viewModel.adjustArabicFontSize(it) },
+                                        onToggleTransliteration = { viewModel.setShowTransliteration(it) },
+                                        onToggleTranslation = { viewModel.setShowTranslation(it) }
+                                    )
+                                } else if (content.namazGuides.isEmpty()) {
+                                    LaunchedEffect(Unit) { viewModel.ensureAmalNamazLoaded() }
+                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator()
+                                    }
+                                }
+                            }
+
+                            composable(
+                                route = "amal/{amalId}?itemIndex={itemIndex}",
+                                arguments = listOf(
+                                    navArgument("amalId") { type = NavType.StringType },
+                                    navArgument("itemIndex") {
+                                        type = NavType.IntType
+                                        defaultValue = -1
+                                    }
+                                )
+                            ) { backStackEntry ->
+                                val id = backStackEntry.arguments?.getString("amalId").orEmpty()
+                                val itemIndex = backStackEntry.arguments?.getInt("itemIndex") ?: -1
+                                val amal = content.amalList.firstOrNull { it.id == id }
+                                if (amal != null) {
+                                    AmalDetailScreen(
+                                        amal = amal,
+                                        preferences = uiState.preferences,
+                                        initialItemIndex = itemIndex,
+                                        onBack = { navController.popBackStack() },
+                                        onAdjustFont = { viewModel.adjustArabicFontSize(it) },
+                                        onToggleTransliteration = { viewModel.setShowTransliteration(it) },
+                                        onToggleTranslation = { viewModel.setShowTranslation(it) }
+                                    )
+                                } else if (content.amalList.isEmpty()) {
+                                    LaunchedEffect(Unit) { viewModel.ensureAmalNamazLoaded() }
+                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator()
+                                    }
+                                }
+                            }
+
+
+                            composable(TopNavDestination.IslamicCalendar.route) {
+                                IslamicCalendarScreen(
+                                    uiState = uiState,
+                                    onBack = { navController.popBackStack() },
+                                    onSelectEvent = { eventId ->
+                                        navController.navigate("islamic_event/$eventId")
+                                    },
+                                    onOpenDuaZiarat = { duaId ->
+                                        navController.navigate("dua_ziarat/$duaId")
+                                    },
+                                    onAdjustHijriDays = { viewModel.setHijriDateAdjustmentDays(it) },
+                                    onSetIslamicEventsEnabled = { viewModel.setIslamicEventsNotificationEnabled(it) },
+                                    onSetWiladatEnabled = { viewModel.setWiladatNotificationsEnabled(it) },
+                                    onSetShahadatEnabled = { viewModel.setShahadatNotificationsEnabled(it) },
+                                    onSetShuhadaKarbalaEnabled = { viewModel.setShuhadaKarbalaNotificationsEnabled(it) },
+                                    onSetEventNotifyOnDay = { viewModel.setEventNotifyOnDay(it) },
+                                    onSetEventNotify1Day = { viewModel.setEventNotify1DayBefore(it) },
+                                    onSetEventNotify3Days = { viewModel.setEventNotify3DaysBefore(it) },
+                                    onSetEventNotify7Days = { viewModel.setEventNotify7DaysBefore(it) },
+                                    onSetEventLanguage = { viewModel.setEventNotificationLanguage(it) }
+                                )
+                            }
+
+                            composable(
+                                route = "islamic_event/{eventId}",
+                                arguments = listOf(navArgument("eventId") { type = NavType.StringType })
+                            ) { backStackEntry ->
+                                val eventId = backStackEntry.arguments?.getString("eventId").orEmpty()
+                                val event = ShiaIslamicEventsRepository.getEventById(eventId)
+                                if (event != null) {
+                                    IslamicEventDetailScreen(
+                                        event = event,
+                                        uiState = uiState,
+                                        onBack = { navController.popBackStack() },
+                                        onOpenDuaZiarat = { duaId ->
+                                            navController.navigate("dua_ziarat/$duaId")
+                                        }
+                                    )
+                                }
+                            }
+
+                            composable(TopNavDestination.Settings.route) {
+                                val aiDash by viewModel.aiDashboardState.collectAsStateWithLifecycle()
+                                SettingsScreen(
+                                    uiState = uiState,
+                                    onBack = { navController.popBackStack() },
+                                    // A. Appearance, Homepage Layout & Page Transition Animation
+                                    onSetThemeMode = { viewModel.setThemeMode(it) },
+                                    onSetAccentColorKey = { viewModel.setAccentColorKey(it) },
+                                    onSetInterfaceFontScale = { viewModel.setInterfaceFontScale(it) },
+                                    onSetHomepageLayoutStyle = { viewModel.setHomepageLayoutStyle(it) },
+                                    onSetPageTransitionStyle = { viewModel.setPageTransitionStyle(it) },
+                                    onSetPageTransitionDurationMs = { viewModel.setPageTransitionDurationMs(it) },
+                                    // B. Language & Typography
+                                    onSetAppLanguage = { viewModel.setAppLanguage(it) },
+                                    onSetArabicFontSize = { viewModel.setArabicFontSize(it) },
+                                    onSetUrduFontSize = { viewModel.setUrduFontSize(it) },
+                                    onSetEnglishFontSize = { viewModel.setEnglishFontSize(it) },
+                                    // C. Quran Preferences
+                                    onSetShowUrdu = { viewModel.setShowUrdu(it) },
+                                    onSetShowTransliteration = { viewModel.setShowTransliteration(it) },
+                                    onSetShowTranslation = { viewModel.setShowTranslation(it) },
+                                    onSetShowQuranTranslation = { viewModel.setShowQuranTranslation(it) },
+                                    onSetDefaultTranslationLanguage = { viewModel.setDefaultTranslationLanguage(it) },
+                                    onSetSelectedQuranTafsir = { viewModel.setSelectedQuranTafsir(it) },
+                                    onSetRememberLastReadQuran = { viewModel.setRememberLastReadQuran(it) },
+                                    onRemoveQuranBookmark = { viewModel.removeQuranBookmark(it) },
+                                    onClearAllQuranBookmarks = { viewModel.clearAllQuranBookmarks() },
+                                    onOpenSurah = { surahNum -> navController.navigate("surah/$surahNum") },
+                                    // D. Dua & Ziyarat Preferences
+                                    onSetDefaultDuaLanguage = { viewModel.setDefaultDuaLanguage(it) },
+                                    onSetLineSpacingMultiplier = { viewModel.setLineSpacingMultiplier(it) },
+                                    onSetTextAlignmentPref = { viewModel.setTextAlignmentPref(it) },
+                                    onSetRememberLastReadDua = { viewModel.setRememberLastReadDua(it) },
+                                    onOpenDuaZiarat = { id -> navController.navigate("dua_ziarat/$id") },
+                                    // E. Location, Prayer Calculation, Solar Arc & Calendar
+                                    onSetUseGpsLocation = { viewModel.setUseGpsLocation(it) },
+                                    onUpdateGpsLocation = { loc ->
+                                        viewModel.setGpsLocation(
+                                            latitude = loc.latitude,
+                                            longitude = loc.longitude,
+                                            cityName = loc.cityName,
+                                            countryName = loc.countryName,
+                                            timeZoneId = loc.timeZoneId,
+                                            elevationMeters = loc.elevationMeters
+                                        )
+                                    },
+                                    onSelectCity = { viewModel.setSelectedCity(it) },
+                                    onSetJafariMethod = { viewModel.setJafariMethod(it) },
+                                    onSetSolarArcAnimationEnabled = { viewModel.setSolarArcAnimationEnabled(it) },
+                                    onSetShowSunriseSunset = { viewModel.setShowSunriseSunset(it) },
+                                    onSetShowLiveSunPosition = { viewModel.setShowLiveSunPosition(it) },
+                                    onSetShowMoonTracking = { viewModel.setShowMoonTracking(it) },
+                                    onSetShowMoonRiseSet = { viewModel.setShowMoonRiseSet(it) },
+                                    onSetShowMoonPhaseDetails = { viewModel.setShowMoonPhaseDetails(it) },
+                                    onSetAutoAstronomicalSyncEnabled = { viewModel.setAutoAstronomicalSyncEnabled(it) },
+                                    onSyncAstronomyNow = { viewModel.syncAstronomyNow() },
+                                    onSetHijriDateAdjustmentDays = { viewModel.setHijriDateAdjustmentDays(it) },
+                                    onSetUse24HourFormat = { viewModel.setUse24HourFormat(it) },
+                                    onOpenIslamicCalendar = { navigateTop(TopNavDestination.IslamicCalendar.route) },
+                                    // F. Notifications & Smart Alarms
+                                    onSetMasterAlerts = { viewModel.setMasterAlertsEnabled(it) },
+                                    onSetReminderMinutes = { viewModel.setReminderMinutesBefore(it) },
+                                    onSetAlarmMode = { viewModel.setAlarmMode(it) },
+                                    onSetCustomAdhanUri = { uri, title -> viewModel.setCustomAdhanUri(uri, title) },
+                                    onSetSoundEnabled = { viewModel.setSoundEnabled(it) },
+                                    onSetVibrateEnabled = { viewModel.setVibrateEnabled(it) },
+                                    onSetPrayerEnabled = { key, enabled -> viewModel.setPrayerEnabled(key, enabled) },
+                                    onAdjustPrayerOffset = { key, delta -> viewModel.adjustPrayerOffset(key, delta) },
+                                    onSetDailyQuranReminder = { viewModel.setDailyQuranReminderEnabled(it) },
+                                    onSetDailyDuaReminder = { viewModel.setDailyDuaReminderEnabled(it) },
+                                    onSetIslamicEventsNotification = { viewModel.setIslamicEventsNotificationEnabled(it) },
+                                    onSetWiladatNotifications = { viewModel.setWiladatNotificationsEnabled(it) },
+                                    onSetShahadatNotifications = { viewModel.setShahadatNotificationsEnabled(it) },
+                                    onSetShuhadaKarbalaNotifications = { viewModel.setShuhadaKarbalaNotificationsEnabled(it) },
+                                    onSetEventNotifyOnDay = { viewModel.setEventNotifyOnDay(it) },
+                                    onSetEventNotify1DayBefore = { viewModel.setEventNotify1DayBefore(it) },
+                                    onSetEventNotify3DaysBefore = { viewModel.setEventNotify3DaysBefore(it) },
+                                    onSetEventNotify7DaysBefore = { viewModel.setEventNotify7DaysBefore(it) },
+                                    onSetEventNotificationLanguage = { viewModel.setEventNotificationLanguage(it) },
+                                    onSetCustomNotificationTime = { h, m -> viewModel.setCustomNotificationTime(h, m) },
+                                    onResetNotificationSettings = { viewModel.resetNotificationSettings() },
+                                    onSendDemoTestAlert = { viewModel.sendDemoTestNotification() },
+                                    onSendTestAlert = { viewModel.sendTestPrayerNotification() },
+                                    onSendTestWiladatAlert = { viewModel.sendTestWiladatNotification() },
+                                    onSendTestShahadatAlert = { viewModel.sendTestShahadatNotification() },
+                                    // G. Backup Export & Import
+                                    onExportBackupJson = { viewModel.exportBackupJson() },
+                                    onImportBackupJson = { viewModel.importBackupJson(it) },
+                                    // H. AI Content Completion Manager
+                                    aiDashboardState = aiDash,
+                                    onOpenAiContentManager = { navigateTop("ai_content_manager") },
+                                    onUpdateAiSettings = { viewModel.updateAiSettings(it) },
+                                    onPauseAiProcessing = { viewModel.pauseAiProcessing() },
+                                    onResumeAiProcessing = { viewModel.resumeAiProcessing() },
+                                    onRetryFailedAiItems = { viewModel.retryFailedAiItems() }
+                                )
+                            }
+
+                            composable("ai_content_manager") {
+                                val aiDash by viewModel.aiDashboardState.collectAsStateWithLifecycle()
+                                val aiMeta by viewModel.aiManagerUiMeta.collectAsStateWithLifecycle()
+                                AiContentDashboardScreen(
+                                    dashboardState = aiDash,
+                                    isScanning = aiMeta.isScanning,
+                                    isRunningManualBatch = aiMeta.isRunningManualBatch,
+                                    statusBannerMessage = aiMeta.statusMessage,
+                                    onBack = { navController.popBackStack() },
+                                    onScanLibrary = { viewModel.scanLibraryForMissingAiContent() },
+                                    onProcessBatchNow = { viewModel.processAiBatchNow() },
+                                    onPauseProcessing = { viewModel.pauseAiProcessing() },
+                                    onResumeProcessing = { viewModel.resumeAiProcessing() },
+                                    onRetryFailed = { viewModel.retryFailedAiItems() },
+                                    onUpdateSettings = { viewModel.updateAiSettings(it) },
+                                    onMarkHumanReviewed = { contentId, notes ->
+                                        viewModel.markAiContentHumanReviewed(contentId, notes)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

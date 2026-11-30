@@ -1,0 +1,175 @@
+{
+  "id": "imam_jafar_sadiq",
+  "order": 8,
+  "fileName": "imam_jafar_sadiq.json",
+  "name_ar": "الْإِمَامُ جَعْفَرُ بْنُ مُحَمَّدٍ الصَّادِقُ (ع)",
+  "name_ur": "حضرت امام جعفر صادق علیہ السلام",
+  "name_en": "Imam Ja'far al-Sadiq (AS)",
+  "respectful_title": "رئیس المذہب الجعفری و صادق آل محمد (ع)",
+  "father": {
+    "name_ar": "الْإِمَامُ مُحَمَّدُ بْنُ عَلِيٍّ الْبَاقِرُ (ع)",
+    "name_ur": "امام محمد باقر علیہ السلام",
+    "name_en": "Imam Muhammad al-Baqir (AS)",
+    "note": "Fifth Imam and Splitter of Knowledge."
+  },
+  "mother": {
+    "name_ar": "أُمُّ فَرْوَةَ بِنْتُ الْقَاسِمِ بْنِ مُحَمَّدٍ",
+    "name_ur": "حضرت ام فروہ بنتِ قاسمؑ",
+    "name_en": "Lady Umm Farwah bint al-Qasim",
+    "note": "Praised by Imam al-Sadiq (AS) as one of the most pious and God-fearing women."
+  },
+  "birth": {
+    "date_hijri": "17 Rabi al-Awwal 83 AH",
+    "date_hijri_ur": "17 ربیع الاول 83 ہجری",
+    "date_gregorian": "April 702 CE",
+    "place_en": "Al-Madinah al-Munawwarah",
+    "place_ur": "مدینہ منورہ",
+    "date_status": "consensus",
+    "alternative_reports": "17 Rabi al-Awwal 83 AH is the established Shia consensus (coinciding with the birthday of Prophet Muhammad SAW)."
+  },
+  "death": {
+    "date_hijri": "25 Shawwal 148 AH",
+    "date_hijri_ur": "25 شوال المکرم 148 ہجری",
+    "date_gregorian": "December 765 CE",
+    "place_en": "Al-Madinah al-Munawwarah",
+    "place_ur": "مدینہ منورہ",
+    "cause_en": "Martyred by poisoned grapes on the orders of the Abbasid caliph al-Mansur al-Dawaniqi",
+    "cause_ur": "عباسی خلیفہ منصور دوانیقی کے حکم پر زہر آلود انگور سے شہادت",
+    "age": "65 lunar years",
+    "date_status": "consensus",
+    "alternative_reports": "Unanimous consensus on 25 Shawwal 148 AH."
+  },
+  "burial_shrine": {
+    "urdu": "جنت البقیع، مدینہ منورہ (والد امام باقرؑ، دادا امام سجادؑ اور امام حسنؑ کے پہلو میں)",
+    "english": "Jannat al-Baqi Cemetery, Madinah"
+  },
+  "titles": [
+    "Al-Sadiq (الصادق — The Truthful)",
+    "Al-Sabir (الصابر)",
+    "Al-Fadil (الفاضل)",
+    "Al-Tahir (الطاهر)",
+    "Ra'is al-Madhhab (رئيس المذهب)"
+  ],
+  "kunyat": [
+    "Abu Abdillah (أبو عبد الله)",
+    "Abu Isma'il (أبو إسماعيل)"
+  ],
+  "famous_names": [
+    "Ja'far (جعفر)",
+    "Al-Sadiq (الصادق)"
+  ],
+  "ancestry": {
+    "urdu": "جعفر بن محمد الباقر بن علی زین العابدین بن الحسین بن علی بن ابی طالبؑ۔",
+    "english": "Ja'far ibn Muhammad al-Baqir ibn Ali Zain ul Abideen ibn al-Hussain ibn Ali ibn Abi Talib (AS)."
+  },
+  "spouses": [
+    "Fatima bint al-Husayn al-Athram",
+    "Hamidah al-Musaffat (mother of Imam Musa al-Kazim AS)"
+  ],
+  "children": [
+    "Imam Musa al-Kazim (AS)",
+    "Isma'il",
+    "Abdullah al-Aftah",
+    "Ali al-Uraydi",
+    "Ishaq al-Mu'tamin",
+    "Muhammad al-Dibaj",
+    "Fatima"
+  ],
+  "siblings": [
+    "Abdullah",
+    "Ibrahim",
+    "Ubaydullah",
+    "Ali",
+    "Zaynab",
+    "Umm Salamah"
+  ],
+  "family_relationships": {
+    "urdu": "امام محمد باقرؑ کے فرزند اور امام موسیٰ کاظمؑ کے والدِ گرامی۔ فقہِ جعفری آپؑ ہی کے نام سے منسوب ہے۔",
+    "english": "Son of Imam Muhammad al-Baqir (AS), father of Imam Musa al-Kazim (AS), and the eponym of the Ja'fari School of Jurisprudence."
+  },
+  "biography": {
+    "arabic": "سَادِسُ الْأَئِمَّةِ الْمَعْصُومِينَ وَنَاشِرُ شَرِيعَةِ سَيِّدِ الْمُرْسَلِينَ، تَخَرَّجَ مِنْ مَدْرَسَتِهِ أَرْبَعَةُ آلَافِ عَالِمٍ وَمُحَدِّثٍ وَفَقِيهٍ.",
+    "urdu": "امام جعفر صادق علیہ السلام چھٹے امامِ معصوم ہیں جن کے نام سے مذہبِ حقہ جعفریہ منسوب ہے۔ آپؑ کا زمانہ بنو امیہ کے زوال اور بنو عباس کے آغاز کا دور تھا جس سے فائدہ اٹھاتے ہوئے آپؑ نے مسجدِ نبویؐ اور مدینہ منورہ کو عالمِ اسلام کی سب سے بڑی علمی یونیورسٹی بنا دیا۔ شیخ مفیدؒ اور ابنِ شہر آشوب کے مطابق آپؑ کے حلقہ درس سے چار ہزار محدثین، فقہاء، متکلمین اور سائنس دان فیضیاب ہوئے جن میں ہشام بن حکم، مفضل بن عمر، جابر بن حیان، زرارہ اور ابوبصیر شامل ہیں۔",
+    "english": "Imam Ja'far al-Sadiq (AS) is the sixth infallible Imam and head of the Ja'fari school of jurisprudence. Utilizing the transitional period between the fall of the Umayyads and the consolidation of the Abbasids, he established an unprecedented academy in Madinah that trained over 4,000 scholars of Hadith, Fiqh, Kalam, natural philosophy, and chemistry — including Hisham ibn al-Hakam, al-Mufaddal ibn Umar, Zurarah, Abu Basir, and Jabir ibn Hayyan — while also teaching Sunni jurists such as Abu Hanifa and Malik ibn Anas."
+  },
+  "childhood": {
+    "urdu": "اپنے دادا امام زین العابدینؑ کے زیرِ سایہ بارہ برس اور اپنے والد امام محمد باقرؑ کے ساتھ انیس برس گزارے۔",
+    "english": "He spent his first twelve years alongside his grandfather Imam Zain ul Abideen (AS) and the next nineteen years as the closest companion of his father Imam Muhammad al-Baqir (AS)."
+  },
+  "education": {
+    "urdu": "توحیدِ مفضل، مصباح الشریعہ اور کتبِ اربعہ کی ستر فیصد سے زائد احادیث آپؑ کے علمی فیض کا مظہر ہیں۔",
+    "english": "Over two-thirds of the narrations in the Four Canonical Books of Shia Hadith originate from Imam Ja'far al-Sadiq (AS), alongside works such as Tawhid al-Mufaddal."
+  },
+  "character": {
+    "urdu": "مالک بن انس کہتے ہیں: میری آنکھ نے علم، عبادت اور ورع میں جعفر بن محمدؑ سے افضل کوئی شخص نہیں دیکھا۔",
+    "english": "Malik ibn Anas testified: 'No eye has seen, no ear has heard, and no heart has conceived anyone superior to Ja'far ibn Muhammad in virtue, knowledge, worship, and piety.'"
+  },
+  "historical_events": [
+    {
+      "title_en": "Grand Academy of Madinah (4,000 Scholars)",
+      "title_ur": "مدینہ منورہ کی عظیم علمی درسگاہ (4000 شاگرد)",
+      "description_en": "Codification of Usul al-Arba'mi'ah (the 400 original notebooks of Hadith).",
+      "description_ur": "اصولِ اربعمائہ (400 کتبِ حدیث) کی تدوین اور چار ہزار راویوں کی تربیت۔"
+    },
+    {
+      "title_en": "Refusal of Worldly Power & Martyrdom under al-Mansur (148 AH)",
+      "title_ur": "ابومسلم خراسانی کے خط کا نذرِ آتش کرنا اور منصور کے دور میں شہادت",
+      "description_en": "Preserving pure spiritual leadership above political opportunism.",
+      "description_ur": "حقیقی امامت کا تحفظ اور 25 شوال 148 ہجری کو شہادت۔"
+    }
+  ],
+  "family_life": {
+    "urdu": "آپؑ نے اپنی زوجہ حمیدہ مصفاۃؑ کو ’’سونے کے ڈلے کی طرح خالص‘‘ قرار دیا جن سے امام موسیٰ کاظمؑ پیدا ہوئے۔",
+    "english": "He praised his wife Lady Hamidah al-Musaffat as 'purified of every blemish like an ingot of pure gold,' and entrusted his last will before his martyrdom to alert the community regarding prayer."
+  },
+  "martyrdom": {
+    "urdu": "25 شوال 148 ہجری کو منصور دوانیقی کے زہر سے شہید ہوتے وقت آپؑ نے تمام رشتہ داروں کو جمع کر کے تاریخی وصیت فرمائی: ’’ہماری شفاعت اس شخص کو ہرگز نصیب نہ ہو گی جو نماز کو ہلکا سمجھے‘‘۔",
+    "english": "Martyred by poison on 25 Shawwal 148 AH, his final words to his gathered relatives were: 'Verily, our intercession (Shafa'ah) will never reach one who takes the daily prayer (Salah) lightly.'"
+  },
+  "legacy": {
+    "urdu": "فقہِ جعفری، اصولِ اربعمائہ، توحیدِ مفضل اور نماز کی اہمیت پر ابدی وصیت۔",
+    "english": "The Ja'fari school of Fiqh, the 400 Usul collections, Tawhid al-Mufaddal, and his final testament on the sanctity of Salah."
+  },
+  "teachings": [
+    {
+      "urdu": "ہماری شفاعت اس شخص کو نہیں ملے گی جو نماز کو معمولی اور ہلکا سمجھے۔",
+      "english": "Our intercession shall never reach one who treats the prayer lightly (Al-Kafi, Vol. 3)."
+    },
+    {
+      "urdu": "لوگوں کو اپنی زبان کے بجائے اپنے کردار و عمل سے ہماری طرف بلاؤ۔",
+      "english": "Call people to the truth through your actions rather than merely your tongues."
+    }
+  ],
+  "famous_hadith": [
+    {
+      "arabic": "لَا يَنَالُ شَفَاعَتَنَا مَنِ اسْتَخَفَّ بِالصَّلَاةِ",
+      "urdu": "ہماری شفاعت اس شخص کو نصیب نہ ہو گی جو نماز کو ہلکا سمجھے۔",
+      "english": "Our intercession will not reach anyone who takes the prayer lightly.",
+      "reference": "Al-Kafi, Vol. 3, p. 270; Bihar al-Anwar, Vol. 47"
+    }
+  ],
+  "sermons_duas_verses": [
+    {
+      "title_en": "Tawhid al-Mufaddal & Dua Ahad / Ziyarat Arbaeen",
+      "title_ur": "توحیدِ مفضل، دعائے عہد اور زیارتِ اربعین کی تعلیم",
+      "description_en": "Dictated over four days to al-Mufaddal ibn Umar on the teleological design of the cosmos, and taught Ziyarat Arbaeen to Safwan al-Jammal.",
+      "description_ur": "نظامِ کائنات پر توحیدِ مفضل اور صفوان جمال کو زیارتِ اربعین کی تعلیم۔"
+    }
+  ],
+  "miracles_karamaat": [
+    {
+      "title_en": "Protection in the Court of al-Mansur in Hirah/Baghdad",
+      "title_ur": "منصور دوانیقی کے دربار میں معجزانہ حفاظت",
+      "description_en": "Recorded in Al-Irshad and Kashf al-Ghummah.",
+      "description_ur": "الارشاد اور کشف الغمہ میں منقول۔"
+    }
+  ],
+  "disputed_dates_note": "Consensus on 17 Rabi al-Awwal 83 AH (birth) and 25 Shawwal 148 AH (martyrdom).",
+  "sources": [
+    "Al-Irshad by Sheikh al-Mufid",
+    "Al-Kafi by Sheikh al-Kulayni",
+    "Bihar al-Anwar (Vol. 47)",
+    "Tawhid al-Mufaddal"
+  ],
+  "verification_status": "verified"
+}

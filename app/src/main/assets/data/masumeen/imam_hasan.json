@@ -1,0 +1,168 @@
+{
+  "id": "imam_hasan",
+  "order": 4,
+  "fileName": "imam_hasan.json",
+  "name_ar": "الْإِمَامُ الْحَسَنُ بْنُ عَلِيٍّ الْمُجْتَبَى (ع)",
+  "name_ur": "حضرت امام حسن مجتبیٰ علیہ السلام",
+  "name_en": "Imam Hasan al-Mujtaba (AS)",
+  "respectful_title": "کریمِ اہلِ بیت و سبطِ اکبر (ع)",
+  "father": {
+    "name_ar": "الْإِمَامُ عَلِيُّ بْنُ أَبِي طَالِبٍ (ع)",
+    "name_ur": "امیر المومنین امام علی بن ابی طالبؑ",
+    "name_en": "Imam Ali ibn Abi Talib (AS)",
+    "note": "First Imam and Commander of the Faithful."
+  },
+  "mother": {
+    "name_ar": "السَّيِّدَةُ فَاطِمَةُ الزَّهْرَاءُ (س)",
+    "name_ur": "سیدہ فاطمہ زہرا سلام اللہ علیہا",
+    "name_en": "Sayyida Fatima al-Zahra (SA)",
+    "note": "Beloved daughter of Prophet Muhammad (SAW)."
+  },
+  "birth": {
+    "date_hijri": "15 Ramadan 3 AH",
+    "date_hijri_ur": "15 رمضان المبارک 3 ہجری",
+    "date_gregorian": "March 625 CE",
+    "place_en": "Al-Madinah al-Munawwarah",
+    "place_ur": "مدینہ منورہ",
+    "date_status": "consensus",
+    "alternative_reports": "Consensus on mid-Ramadan (15 Ramadan) 3 AH."
+  },
+  "death": {
+    "date_hijri": "28 Safar 50 AH (or 7 Safar 50 AH)",
+    "date_hijri_ur": "28 صفر المظفر 50 ہجری (ایک روایت میں 7 صفر 50 ہجری)",
+    "date_gregorian": "March 670 CE",
+    "place_en": "Al-Madinah al-Munawwarah",
+    "place_ur": "مدینہ منورہ",
+    "cause_en": "Martyred by poison administered by Ju'dah bint al-Ash'ath at the instigation of Mu'awiyah",
+    "cause_ur": "جعدہ بنتِ اشعث کے ذریعے دیے گئے زہر سے شہادت",
+    "age": "47 lunar years",
+    "date_status": "disputed",
+    "alternative_reports": "28 Safar 50 AH is famous in Iraq/South Asia (Al-Irshad, Misbah al-Mutahajjid), while 7 Safar 50 AH is also commemorated based on Allama Majlisi and Shahid Awwal."
+  },
+  "burial_shrine": {
+    "urdu": "جنت البقیع، مدینہ منورہ",
+    "english": "Jannat al-Baqi Cemetery, Madinah"
+  },
+  "titles": [
+    "Al-Mujtaba (المجتبى)",
+    "Karim Ahl al-Bayt (كريم أهل البيت)",
+    "Al-Zaki (الزكي)",
+    "Al-Sibt al-Akbar (السبط الأكبر)",
+    "Sayyid Shabab Ahl al-Jannah (سيد شباب أهل الجنة)"
+  ],
+  "kunyat": [
+    "Abu Muhammad (أبو محمد)"
+  ],
+  "famous_names": [
+    "Al-Hasan (الحسن)",
+    "Shabbar (شَبَّر)"
+  ],
+  "ancestry": {
+    "urdu": "الحسن بن علی بن ابی طالبؑ و فاطمہ زہراؑ بنتِ رسول اللہ ﷺ۔",
+    "english": "Grandson of Prophet Muhammad (SAW) and son of Imam Ali (AS) and Lady Fatima (SA)."
+  },
+  "spouses": [
+    "Umm Badr",
+    "Umm Ishaq bint Talhah",
+    "Hafsah",
+    "Ju'dah bint al-Ash'ath"
+  ],
+  "children": [
+    "Al-Qasim ibn al-Hasan (AS — martyred at Karbala)",
+    "Abdullah ibn al-Hasan (martyred at Karbala)",
+    "Zayd ibn al-Hasan",
+    "Al-Hasan al-Muthanna",
+    "Fatima bint al-Hasan (mother of Imam Muhammad al-Baqir AS)"
+  ],
+  "siblings": [
+    "Imam Hussain (AS)",
+    "Sayyida Zainab (SA)",
+    "Sayyida Umm Kulthum (SA)",
+    "Hazrat Abbas (AS)"
+  ],
+  "family_relationships": {
+    "urdu": "امام حسینؑ کے بڑے بھائی اور امام محمد باقرؑ کے نانا۔",
+    "english": "Elder brother of Imam Hussain (AS) and maternal grandfather of Imam Muhammad al-Baqir (AS)."
+  },
+  "biography": {
+    "arabic": "ثَانِي الْأَئِمَّةِ الْمَعْصُومِينَ وَسَيِّدُ شَبَابِ أَهْلِ الْجَنَّةِ، حَفِظَ دِمَاءَ الْمُسْلِمِينَ وَكَشَفَ زَيْفَ بَنِي أُمَيَّةَ بِحِكْمَتِهِ وَحِلْمِهِ.",
+    "urdu": "امام حسن مجتبیٰ علیہ السلام دوسرے امامِ معصوم اور رسولِ خدا ﷺ کے بڑے نواسے ہیں۔ آپؑ نے سات برس تک اپنے نانا رسول اللہ ﷺ کا زمانہ پایا اور مباہلہ و حدیثِ کساء میں شامل رہے۔ 40 ہجری میں امیر المومنینؑ کی شہادت کے بعد آپؑ منصبِ امامت و خلافت پر فائز ہوئے۔ لشکر کی غداری اور امت کے خون کو بچانے کی خاطر آپؑ نے 41 ہجری میں کڑی شرائط پر صلح کی جس نے بنو امیہ کے اصل چہرے کو بے نقاب کیا۔ 50 ہجری میں زہر کے ذریعے آپؑ کو شہید کیا گیا۔",
+    "english": "Imam Hasan al-Mujtaba (AS) is the second infallible Imam and eldest grandson of Prophet Muhammad (SAW). Present under the Cloak (Hadith al-Kisa) and at Mubahila, he succeeded his father Imam Ali (AS) in 40 AH. When key commanders in his camp defected after Ubaydullah ibn Abbas was bribed, Imam Hasan (AS) signed the conditional Peace Treaty of 41 AH to preserve the survival of authentic Islam and expose Umayyad treaty violations. Known as Karim Ahl al-Bayt, he gave away half his wealth three times and all his wealth twice in the way of Allah."
+  },
+  "childhood": {
+    "urdu": "رسولِ خدا ﷺ نے خود آپؑ کے کان میں اذان کہی اور آپؑ کا نام ’’حسن‘‘ رکھا۔ آپؑ چہرے اور سیرت میں رسول اللہ ﷺ سے سب سے زیادہ مشابہ تھے۔",
+    "english": "Named 'Al-Hasan' by divine inspiration through the Prophet (SAW), he spent his first seven years in the warm embrace of his grandfather, who prolonged his prostration when young Hasan climbed upon his back."
+  },
+  "education": {
+    "urdu": "نانا رسولِ خدا ﷺ، والدہ فاطمہ زہراؑ اور والد امیرالمومنین علیؑ کی آغوشِ علم میں پرورش پائی۔",
+    "english": "Educated by the Prophet (SAW), Lady Fatima (SA), and Imam Ali (AS), he held scholarly circles in the Mosque of Kufa and Masjid al-Nabawi."
+  },
+  "character": {
+    "urdu": "آپؑ کی سخاوت اور بردباری ضرب المثل تھی۔ آپؑ نے پچیس حج پیدل ادا فرمائے اور دسترخوان پر غرباء کے ساتھ بیٹھ کر کھانا تناول فرماتے۔",
+    "english": "Celebrated for unmatched forbearance (Hilm) and generosity; he performed twenty-five pilgrimages to Makkah on foot even while thoroughbred camels were led alongside him."
+  },
+  "historical_events": [
+    {
+      "title_en": "Participation in Hadith al-Kisa & Event of Mubahila",
+      "title_ur": "حدیثِ کساء اور واقعہ مباہلہ میں شرکت",
+      "description_en": "Included in 'Abna'ana' (our sons) in Quran 3:61.",
+      "description_ur": "آیتِ مباہلہ میں ’’ابناءنا‘‘ کا مصداق۔"
+    },
+    {
+      "title_en": "Imamate & Treaty of 41 AH",
+      "title_ur": "امامت اور 41 ہجری کا صلح نامہ",
+      "description_en": "Strategic treaty with binding conditions that Mu'awiyah openly repudiated at Nukhaylah, paving the ideological ground for Karbala.",
+      "description_ur": "حفظِ اسلام کے لیے مشروط صلح اور شرائط کی پامالی سے اموی نفاق کا بے نقاب ہونا۔"
+    }
+  ],
+  "family_life": {
+    "urdu": "آپؑ کے فرزند حضرت قاسم بن الحسنؑ اور عبد اللہ بن الحسنؑ نے کربلا میں اپنے چچا امام حسینؑ پر جان نچھاور کی، اور آپؑ کی صاحبزادی حضرت فاطمہ بنتِ الحسنؑ امام محمد باقرؑ کی والدہ ماجدہ بنیں۔",
+    "english": "His sons Al-Qasim and Abdullah achieved heroic martyrdom alongside their uncle Imam Hussain (AS) at Karbala, while his daughter Fatima bint al-Hasan married Imam Sajjad (AS) and bore Imam Muhammad al-Baqir (AS), uniting the Hasani and Hussaini lines."
+  },
+  "martyrdom": {
+    "urdu": "50 ہجری میں زہرِ ہلاہل کے اثر سے آپؑ کا جگر ٹکڑے ٹکڑے ہو کر طشت میں آ گرا۔ جب آپؑ کا جنازہ نانا رسولِ خدا ﷺ کے روضے پر وداع کے لیے لے جایا گیا تو مروان اور اس کے ساتھیوں نے جنازے پر تیر برسائے، جس کے بعد جنت البقیع میں آپؑ کی تدفین عمل میں آئی۔",
+    "english": "Martyred by diamond-laced poison in 50 AH, his funeral procession to renew the covenant at his grandfather's grave was blocked and shot with arrows at the instigation of Marwan, after which Imam Hussain (AS) buried him next to his grandmother Fatima bint Asad (SA) in Jannat al-Baqi."
+  },
+  "legacy": {
+    "urdu": "کریمِ اہلِ بیتؑ کا لقب، صبر و حلم کا درس اور حسنی و حسینی سادات کا سلسلہ۔",
+    "english": "The paradigm of strategic patience (Sabr), princely generosity, and the preservation of the Shia community."
+  },
+  "teachings": [
+    {
+      "urdu": "بہترین مال وہ ہے جس سے آبرو محفوظ رہے اور بہترین عقل و دانائی تقویٰ ہے۔",
+      "english": "True wealth is contentment and true nobility is piety."
+    }
+  ],
+  "famous_hadith": [
+    {
+      "arabic": "الْحَسَنُ وَالْحُسَيْنُ إِمَامَانِ قَامَا أَوْ قَعَدَا",
+      "urdu": "حسنؑ اور حسینؑ دونوں امام ہیں، خواہ قیام کریں یا صلح اختیار کریں (ارشادِ نبویؐ)۔",
+      "english": "Hasan and Hussain are two Imams, whether they rise up or sit (make peace).",
+      "reference": "Ilal al-Shara'i by Sheikh Saduq; Bihar al-Anwar, Vol. 43"
+    }
+  ],
+  "sermons_duas_verses": [
+    {
+      "title_en": "Sermon of Kufa after the Martyrdom of Imam Ali (AS)",
+      "title_ur": "شہادتِ امیرالمومنینؑ کے بعد مسجدِ کوفہ کا خطبہ",
+      "description_en": "Proclaimed: 'Tonight a man has passed away whom the ancients could not surpass in good deeds and whom the later generations cannot overtake.'",
+      "description_ur": "مسجدِ کوفہ میں فضائلِ امیرالمومنینؑ اور معرفتِ اہلِ بیتؑ پر خطبہ۔"
+    }
+  ],
+  "miracles_karamaat": [
+    {
+      "title_en": "Unfailing Generosity & Answered Supplications at the Ka'bah",
+      "title_ur": "کراماتِ کریمِ اہلِ بیتؑ",
+      "description_en": "Recorded in Al-Irshad and Manaqib Aal Abi Talib.",
+      "description_ur": "ارشادِ مفید اور مناقب آل ابی طالب میں منقول۔"
+    }
+  ],
+  "disputed_dates_note": "Martyrdom date: 28 Safar 50 AH (Al-Irshad, Misbah al-Mutahajjid) and 7 Safar 50 AH (Shahid Awwal, Majlisi) are both recorded in classical Shia works.",
+  "sources": [
+    "Al-Irshad by Sheikh al-Mufid",
+    "Sulh al-Hasan by Shaykh Radi Aal Yasin",
+    "Bihar al-Anwar (Vol. 44)",
+    "Manaqib Aal Abi Talib"
+  ],
+  "verification_status": "verified"
+}

@@ -1,0 +1,166 @@
+{
+  "id": "imam_ali_naqi",
+  "order": 12,
+  "fileName": "imam_ali_naqi.json",
+  "name_ar": "الْإِمَامُ عَلِيُّ بْنُ مُحَمَّدٍ الْهَادِي النَّقِيُّ (ع)",
+  "name_ur": "حضرت امام علی نقی الہادی علیہ السلام",
+  "name_en": "Imam Ali al-Naqi al-Hadi (AS)",
+  "respectful_title": "الہادی النقی و العسکری الاول (ع)",
+  "father": {
+    "name_ar": "الْإِمَامُ مُحَمَّدُ بْنُ عَلِيٍّ الجَوَادُ (ع)",
+    "name_ur": "امام محمد تقی الجواد علیہ السلام",
+    "name_en": "Imam Muhammad al-Taqi al-Jawad (AS)",
+    "note": "Ninth Imam."
+  },
+  "mother": {
+    "name_ar": "السَّيِّدَةُ سُمَانَةُ الْمَغْرِبِيَّةُ (س)",
+    "name_ur": "حضرت سمانہ مغربیہؑ",
+    "name_en": "Lady Samanah al-Maghribiyyah (SA)",
+    "note": "Described by Imam al-Hadi (AS) as knowing his right and being among the dwellers of Paradise."
+  },
+  "birth": {
+    "date_hijri": "15 Dhu al-Hijjah 212 AH (or 2 / 5 Rajab 212 AH)",
+    "date_hijri_ur": "15 ذی الحجہ 212 ہجری (یا 2 / 5 رجب 212 ہجری)",
+    "date_gregorian": "March 828 CE",
+    "place_en": "Surayya (near Al-Madinah al-Munawwarah)",
+    "place_ur": "صریّا (مدینہ منورہ کے قریب)",
+    "date_status": "disputed",
+    "alternative_reports": "15 Dhu al-Hijjah 212 AH and 2/5 Rajab 212 AH are both recorded in classical Shia sources (Al-Kafi, Misbah al-Mutahajjid)."
+  },
+  "death": {
+    "date_hijri": "3 Rajab 254 AH",
+    "date_hijri_ur": "3 رجب المرجب 254 ہجری",
+    "date_gregorian": "June 868 CE",
+    "place_en": "Samarra, Iraq",
+    "place_ur": "سامراء، عراق",
+    "cause_en": "Martyred by poison on the orders of the Abbasid caliph al-Mu'tazz",
+    "cause_ur": "عباسی خلیفہ معتز کے حکم پر زہر سے شہادت",
+    "age": "41–42 lunar years",
+    "date_status": "consensus",
+    "alternative_reports": "3 Rajab 254 AH is widely observed across the Shia world (some sources also note 26 Jumada al-Thani)."
+  },
+  "burial_shrine": {
+    "urdu": "سامراء، عراق (حرمِ عسکریین شریفین)",
+    "english": "Al-Askariyayn Holy Shrine, Samarra, Iraq"
+  },
+  "titles": [
+    "Al-Hadi (الهادي — The Guide)",
+    "Al-Naqi (النقي — The Pure)",
+    "Al-Askari (العسكري)",
+    "Al-Murtada (المرتضى)",
+    "Al-Amin (الأمين)"
+  ],
+  "kunyat": [
+    "Abu al-Hasan al-Thalith (أبو الحسن الثالث)"
+  ],
+  "famous_names": [
+    "Ali (علي)",
+    "Al-Hadi (الهادي)",
+    "Al-Naqi (النقي)"
+  ],
+  "ancestry": {
+    "urdu": "علی بن محمد الجواد بن علی الرضا بن موسیٰ الکاظمؑ۔",
+    "english": "Ali ibn Muhammad al-Jawad ibn Ali al-Reza (AS)."
+  },
+  "spouses": [
+    "Lady Hadithah / Susan (mother of Imam Hasan al-Askari AS)"
+  ],
+  "children": [
+    "Imam Hasan al-Askari (AS)",
+    "Sayyid Muhammad (Abu Ja'far — buried in Balad, Iraq, renowned for karamaat)",
+    "Al-Husayn",
+    "Ja'far",
+    "A'ishah / Aliyyah"
+  ],
+  "siblings": [
+    "Musa al-Mubarqa'",
+    "Hakimah Khatun (SA)",
+    "Fatima",
+    "Imamah"
+  ],
+  "family_relationships": {
+    "urdu": "امام محمد تقیؑ کے فرزند، امام حسن عسکریؑ کے والد اور امام مہدی عج کے دادا۔",
+    "english": "Son of Imam Muhammad al-Taqi (AS), father of Imam Hasan al-Askari (AS), and grandfather of Imam al-Mahdi (AJTF)."
+  },
+  "biography": {
+    "arabic": "عَاشِرُ الْأَئِمَّةِ الْمَعْصُومِينَ وَمُعَلِّمُ الزِّيَارَةِ الْجَامِعَةِ الْكَبِيرَةِ وَزِيَارَةِ الْغَدِيرِ، صَبَرَ عَلَى الْإِقَامَةِ الْجَبْرِيَّةِ فِي سَامَرَّاءَ حَتَّى شَهَادَتِهِ.",
+    "urdu": "امام علی نقی الہادی علیہ السلام دسویں امامِ معصوم ہیں۔ آٹھ سال کی عمر میں اپنے والد امام محمد تقیؑ کی شہادت کے بعد امامت پر فائز ہوئے۔ عباسی خلیفہ متوکل نے آپؑ کو مدینہ منورہ سے جبراً فوجی چھاؤنی سامراء بلوا کر بیس سال تک کڑی نگرانی میں رکھا، جس کی وجہ سے آپؑ اور آپؑ کے فرزند ’’عسکریین‘‘ کہلائے۔ اس سخت حصار کے باوجود آپؑ نے وکلاء کے منظم نیٹ ورک کے ذریعے عراق، ایران، یمن اور مصر کے مومنین کی رہنمائی فرمائی اور ’’زیارتِ جامعہ کبیرہ‘‘ جیسا عظیم الشان علمی و عرفانی شاہکار عطا فرمایا۔",
+    "english": "Imam Ali al-Naqi al-Hadi (AS) is the tenth infallible Imam. Assuming the Imamate at age eight in 220 AH, he taught in Madinah until the Abbasid caliph al-Mutawakkil forcibly summoned him to the military garrison city of Samarra ('Al-Askar') in 233 AH, keeping him under strict surveillance for twenty years. Despite constant raids on his residence, Imam al-Hadi (AS) expanded the regional network of Wukala (deputies) across Iraq, Persia, Yemen, and Egypt, authored philosophical treatises on human free will and divine justice (Al-Jabr wa al-Tafwid), and taught the monumental Ziyarat Jamia Kabira and Ziyarat al-Ghadir."
+  },
+  "childhood": {
+    "urdu": "مدینہ منورہ کے قریب صریّا کے مقام پر پیدا ہوئے اور آٹھ سال کی عمر میں منصبِ امامت سنبھالا۔",
+    "english": "Born in Surayya near Madinah, he succeeded his father at age eight with the unanimous recognition of the senior scholars of the community."
+  },
+  "education": {
+    "urdu": "زیارتِ جامعہ کبیرہ (امامت شناسی کا کامل نصاب)، زیارتِ غدیر اور جبر و تفویض کے رد میں آپؑ کا رسالہ۔",
+    "english": "His teaching of Ziyarat Jamia Kabira (reported by Musa ibn Abdillah al-Nakha'i in Man La Yahduruhu al-Faqih and Tahdhib al-Ahkam) constitutes the most comprehensive theological encyclopedia of Imamate."
+  },
+  "character": {
+    "urdu": "متوکل کے سپاہی جب رات کی تاریکی میں آپؑ کے گھر کی دیوار پھاند کر داخل ہوئے تو دیکھا کہ امامؑ اون کا لباس پہنے چٹائی کے بغیر خاک پر بیٹھے آیاتِ الٰہی کی تلاوت فرما رہے ہیں۔",
+    "english": "When al-Mutawakkil's soldiers scaled the walls of his house at night in Samarra, they found him wearing a rough woolen cloak, sitting directly on gravel and sand without a carpet, reciting verses of the Quran in complete serenity."
+  },
+  "historical_events": [
+    {
+      "title_en": "Forced Relocation from Madinah to Samarra under al-Mutawakkil (233 AH)",
+      "title_ur": "متوکل عباسی کے حکم پر مدینہ سے سامراء جبری منتقلی (233 ہجری)",
+      "description_en": "Twenty years of house arrest in the military capital of Samarra.",
+      "description_ur": "فوجی چھاؤنی سامراء میں بیس سالہ جبری اقامت۔"
+    },
+    {
+      "title_en": "Teaching Ziyarat Jamia Kabira & Ziyarat al-Ghadir",
+      "title_ur": "زیارتِ جامعہ کبیرہ اور زیارتِ غدیر کی تعلیم",
+      "description_en": "Providing the Shia community with an unshakable ideological compass ahead of the Occultation.",
+      "description_ur": "عصرِ غیبت سے قبل شیعیانِ اہلِ بیتؑ کو معرفتِ امامت کا کامل منشور عطا کرنا۔"
+    }
+  ],
+  "family_life": {
+    "urdu": "آپؑ کے بڑے صاحبزادے سید محمد (سبع الدجیل، بلد) اپنی جلالتِ قدر کی وجہ سے مشہور ہوئے، اور آپؑ نے ان کی وفات پر امام حسن عسکریؑ کی جانشینی واضح فرمائی۔",
+    "english": "When his elder son Sayyid Muhammad (buried in Balad) passed away during Imam al-Hadi's lifetime, the Imam explicitly instructed Imam Hasan al-Askari (AS) as his divinely appointed successor."
+  },
+  "martyrdom": {
+    "urdu": "3 رجب 254 ہجری کو معتز عباسی کے زہر سے سامراء میں شہید ہوئے۔ امام حسن عسکریؑ نے گریباں چاک کر کے آپؑ کے جنازے کی تشییع کی اور آپؑ کے اپنے گھر (حرمِ عسکریین) میں تدفین فرمائی۔",
+    "english": "Martyred by poison on 3 Rajab 254 AH in Samarra during the reign of al-Mu'tazz, he was prayed over by his son Imam Hasan al-Askari (AS) amidst massive public grief and buried within his residence in Samarra."
+  },
+  "legacy": {
+    "urdu": "زیارتِ جامعہ کبیرہ، زیارتِ غدیر اور نظامِ وکالت کا استحکام۔",
+    "english": "Ziyarat Jamia Kabira, Ziyarat al-Ghadir, and the institutional preparation of the community for the era of Occultation."
+  },
+  "teachings": [
+    {
+      "urdu": "جس کے نزدیک خود اس کی اپنی قدر و قیمت نہ ہو، اس کے شر سے بے خوف مت رہو۔",
+      "english": "Do not feel safe from the evil of one who holds no self-respect for his own soul (Tuhaf al-Uqul)."
+    }
+  ],
+  "famous_hadith": [
+    {
+      "arabic": "مَنْ هَانَتْ عَلَيْهِ نَفْسُهُ فَلَا تَأْمَنْ شَرَّهُ",
+      "urdu": "جس کی نظر میں خود اس کا اپنا نفس بے وقعت ہو جائے، اس کے شر سے بے خوف نہ رہو۔",
+      "english": "Whoever holds his own soul in contempt, do not feel secure from his evil.",
+      "reference": "Tuhaf al-Uqul, p. 483; Bihar al-Anwar, Vol. 75"
+    }
+  ],
+  "sermons_duas_verses": [
+    {
+      "title_en": "Ziyarat Jamia Kabira & Poem in al-Mutawakkil's Court ('Batu ala Qulal al-Jibal')",
+      "title_ur": "زیارتِ جامعہ کبیرہ اور متوکل کے دربار میں عبرت آموز قصیدہ (باتوا علی قلل الجبال)",
+      "description_en": "Moving al-Mutawakkil to tears by reciting verses on the fleeting nature of royal power.",
+      "description_ur": "بادشاہوں کے زوال اور قبر کی تنہائی پر اشعار جنہوں نے متوکل کے دربار کو رلا دیا۔"
+    }
+  ],
+  "miracles_karamaat": [
+    {
+      "title_en": "The Lions of Samarra Submitting in Reverence before Imam al-Hadi (AS)",
+      "title_ur": "متوکل کے درندوں کا امام الہادیؑ کے سامنے سر جھکا دینا",
+      "description_en": "Recorded in Al-Irshad and Manaqib Aal Abi Talib.",
+      "description_ur": "الارشاد اور مناقب آل ابی طالب میں منقول۔"
+    }
+  ],
+  "disputed_dates_note": "Birth: 15 Dhu al-Hijjah 212 AH vs 2/5 Rajab 212 AH. Martyrdom: 3 Rajab 254 AH (consensus).",
+  "sources": [
+    "Al-Irshad by Sheikh al-Mufid",
+    "Man La Yahduruhu al-Faqih by Sheikh al-Saduq",
+    "Tuhaf al-Uqul",
+    "Bihar al-Anwar (Vol. 50)"
+  ],
+  "verification_status": "verified"
+}

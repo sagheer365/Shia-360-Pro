@@ -1,0 +1,167 @@
+{
+  "id": "imam_zain_ul_abideen",
+  "order": 6,
+  "fileName": "imam_zain_ul_abideen.json",
+  "name_ar": "الْإِمَامُ عَلِيُّ بْنُ الْحُسَيْنِ زَيْنُ الْعَابِدِينَ (ع)",
+  "name_ur": "حضرت امام علی زین العابدین سید الساجدین علیہ السلام",
+  "name_en": "Imam Ali ibn al-Hussain Zain ul Abideen (AS)",
+  "respectful_title": "زین العابدین و سید الساجدین (ع)",
+  "father": {
+    "name_ar": "الْإِمَامُ الْحُسَيْنُ بْنُ عَلِيٍّ (ع)",
+    "name_ur": "سید الشہداء امام حسین بن علیؑ",
+    "name_en": "Imam Hussain Sayyid al-Shuhada (AS)",
+    "note": "Third Imam and Martyr of Karbala."
+  },
+  "mother": {
+    "name_ar": "شَهْرَبَانُو (أَوْ غَزَالَةُ / سُلَافَةُ)",
+    "name_ur": "حضرت شہربانو بنتِ یزدگردؑ (سیدہ نساء)",
+    "name_en": "Lady Shahrbanu (also called Sulafah / Ghazalah in historical reports)",
+    "note": "Revered princess praised by Imam Ali (AS) as Sayyidat al-Nisa."
+  },
+  "birth": {
+    "date_hijri": "5 Sha'ban 38 AH (or 15 Jumada al-Awwal 38 AH)",
+    "date_hijri_ur": "5 شعبان المعظم 38 ہجری (ایک روایت میں 15 جمادی الاول 38 ہجری)",
+    "date_gregorian": "January 659 CE",
+    "place_en": "Al-Madinah al-Munawwarah",
+    "place_ur": "مدینہ منورہ",
+    "date_status": "disputed",
+    "alternative_reports": "5 Sha'ban 38 AH is most widely celebrated (Misbah al-Mutahajjid), while 15 Jumada al-Awwal 38 AH is also reported in Al-Kafi."
+  },
+  "death": {
+    "date_hijri": "25 Muharram 95 AH (or 12 Muharram 95 AH)",
+    "date_hijri_ur": "25 محرم الحرام 95 ہجری (بعض روایات میں 12 محرم 95 ہجری)",
+    "date_gregorian": "October 713 CE",
+    "place_en": "Al-Madinah al-Munawwarah",
+    "place_ur": "مدینہ منورہ",
+    "cause_en": "Martyred by poison administered on the order of the Umayyad ruler al-Walid ibn Abd al-Malik",
+    "cause_ur": "اموی حاکم ولید بن عبد الملک کے حکم پر زہر سے شہادت",
+    "age": "57 lunar years",
+    "date_status": "disputed",
+    "alternative_reports": "25 Muharram 95 AH is the famous date (Misbah al-Mutahajjid); 12 Muharram is also commemorated in parts of the Shia world."
+  },
+  "burial_shrine": {
+    "urdu": "جنت البقیع، مدینہ منورہ (عمِ بزرگوار امام حسن مجتبیٰؑ کے پہلو میں)",
+    "english": "Jannat al-Baqi Cemetery, Madinah (beside his uncle Imam Hasan al-Mujtaba AS)"
+  },
+  "titles": [
+    "Zain ul Abideen (زين العابدين)",
+    "Sayyid al-Sajideen (سيد الساجدين)",
+    "Dhu al-Thafanat (ذو الثفنات)",
+    "Al-Sajjad (السجاد)",
+    "Al-Zaki (الزكي)"
+  ],
+  "kunyat": [
+    "Abu Muhammad (أبو محمد)",
+    "Abu al-Hasan (أبو الحسن)"
+  ],
+  "famous_names": [
+    "Ali (علي)",
+    "Zain ul Abideen (زين العابدين)"
+  ],
+  "ancestry": {
+    "urdu": "علی بن الحسین بن علی بن ابی طالبؑ۔",
+    "english": "Ali ibn al-Hussain ibn Ali ibn Abi Talib (AS)."
+  },
+  "spouses": [
+    "Fatima bint al-Hasan al-Mujtaba (Umm Abdillah — mother of Imam Muhammad al-Baqir AS)",
+    "Jaydah (mother of Zayd al-Shahid)"
+  ],
+  "children": [
+    "Imam Muhammad al-Baqir (AS)",
+    "Zayd ibn Ali al-Shahid",
+    "Abdullah",
+    "Umar al-Ashraf",
+    "Al-Husayn al-Asghar"
+  ],
+  "siblings": [
+    "Hazrat Ali al-Akbar (AS)",
+    "Hazrat Ali al-Asghar (AS)",
+    "Sayyida Sakina (SA)",
+    "Sayyida Fatima al-Sughra (SA)"
+  ],
+  "family_relationships": {
+    "urdu": "امام حسینؑ کے فرزند اور امام محمد باقرؑ کے والدِ گرامی۔",
+    "english": "Son of Imam Hussain (AS) and father of Imam Muhammad al-Baqir (AS)."
+  },
+  "biography": {
+    "arabic": "رَابِعُ الْأَئِمَّةِ الْمَعْصُومِينَ وَسَيِّدُ السَّاجِدِينَ، حَمَلَ رِسَالَةَ كَرْبَلَاءَ بِخُطَبِهِ فِي الْكُوفَةِ وَالشَّامِ وَأَوْدَعَ الْمَعَارِفَ الْإِلَهِيَّةَ فِي الصَّحِيفَةِ السَّجَّادِيَّةِ.",
+    "urdu": "امام علی زین العابدین علیہ السلام چوتھے امامِ معصوم ہیں۔ واقعہ کربلا کے وقت شدید علالت کے سبب اللہ نے آپؑ کی جان کو محفوظ رکھا تاکہ نسلِ امامت جاری رہے۔ عاشورا کے بعد آپؑ نے اپنی پھوپھی سیدہ زینبؑ کے ہمراہ کوفہ اور دمشق کے درباروں میں اپنے خطبوں سے یزیدی پروپیگنڈے کو پاش پاش کر دیا۔ آپؑ کی مناجات کا مجموعہ ’’صحیفہ سجادیہ‘‘ (زبورِ آلِ محمدؐ) اور ’’رسالۃ الحقوق‘‘ اسلامی معارف کے عظیم خزانے ہیں۔",
+    "english": "Imam Ali Zain ul Abideen (AS) is the fourth infallible Imam. Spared by divine wisdom through severe illness on the Day of Ashura so the line of Imamate would endure, he marched in chains from Karbala to Kufa and Damascus alongside his aunt Sayyida Zainab (SA), shattering Umayyad propaganda through his fearless sermon in the court of Yazid. Over the next 34 years in Madinah, he rebuilt the moral and theological fabric of the Ummah through Sahifa Sajjadiya (Psalms of the Household of Muhammad) and Risalat al-Huquq (The Treatise on Rights)."
+  },
+  "childhood": {
+    "urdu": "اپنے دادا امیر المومنینؑ کے دورِ خلافت کے آخری دو سال، چچا امام حسنؑ کے دس سال اور والد امام حسینؑ کے دس سالہ دورِ امامت میں پرورش پائی۔",
+    "english": "Born in 38 AH, he lived two years during the life of his grandfather Imam Ali (AS), ten years with his uncle Imam Hasan (AS), and twenty-three years with his father Imam Hussain (AS)."
+  },
+  "education": {
+    "urdu": "صحیفہ کاملہ سجادیہ، دعائے ابو حمزہ ثمالی اور پچاس حقوق پر مشتمل ’’رسالۃ الحقوق‘‘ آپؑ کی علمی و عرفانی عظمت کا منہ بولتا ثبوت ہیں۔",
+    "english": "Author of Al-Sahifa al-Sajjadiya (54 supplications), Dua Abu Hamza al-Thumali, Al-Munajat al-Khamsa Ashar (15 Whispered Prayers), and Risalat al-Huquq (50 human, spiritual, and social rights)."
+  },
+  "character": {
+    "urdu": "آپؑ مدینہ کے سو سے زائد غریب خاندانوں کی رات کی تاریکی میں کفالت فرماتے تھے؛ آپؑ کی شہادت کے بعد غسل دیتے وقت آپؑ کی پشت پر بوریوں کے نشان دیکھے گئے۔",
+    "english": "He secretly supported over a hundred destitute families in Madinah by carrying food on his back at night; the dark calluses on his shoulders were only discovered when his body was washed after his martyrdom."
+  },
+  "historical_events": [
+    {
+      "title_en": "Sermons of Kufa and the Umayyad Mosque of Damascus (61 AH)",
+      "title_ur": "کوفہ اور جامع مسجد دمشق کا تاریخی خطبہ (61 ہجری)",
+      "description_en": "Introducing the Ahlul Bayt (AS) from the pulpit of Damascus and awakening the Syrian public.",
+      "description_ur": "یزید کے دربار میں منبر پر خطبہ دے کر اہلِ شام پر حق واضح کرنا۔"
+    },
+    {
+      "title_en": "Episode of Hisham ibn Abd al-Malik at the Black Stone (Qasidah of Farazdaq)",
+      "title_ur": "حجرِ اسود کا واقعہ اور فرزدق کا قصیدہ (ہذا الذی تعرف البطحاء وطأتہ)",
+      "description_en": "Crowds parted in reverence for Imam Sajjad (AS) at the Ka'bah while ignoring Hisham, inspiring al-Farazdaq's immortal ode.",
+      "description_ur": "طوافِ کعبہ میں مجمع کا امامؑ کے لیے راستہ چھوڑنا اور شاعر فرزدق کا مشہور قصیدہ۔"
+    }
+  ],
+  "family_life": {
+    "urdu": "آپؑ کا نکاح امام حسن مجتبیٰؑ کی صاحبزادی حضرت فاطمہ بنتِ الحسنؑ سے ہوا جن سے امام محمد باقرؑ متولد ہوئے۔",
+    "english": "His marriage to his cousin Fatima bint al-Hasan (SA) united the lineages of Imam Hasan (AS) and Imam Hussain (AS) in the person of their son Imam Muhammad al-Baqir (AS)."
+  },
+  "martyrdom": {
+    "urdu": "95 ہجری میں ولید بن عبد الملک کے حکم پر دیے گئے زہر سے مدینہ منورہ میں شہید ہوئے اور جنت البقیع میں دفن ہوئے۔",
+    "english": "Martyred by poison in Madinah in Muharram 95 AH on the orders of al-Walid ibn Abd al-Malik and buried beside his uncle Imam Hasan (AS) in Jannat al-Baqi."
+  },
+  "legacy": {
+    "urdu": "صحیفہ سجادیہ (اخت القرآن و انجیل اہل البیت)، رسالۃ الحقوق اور دعائے ابو حمزہ ثمالی۔",
+    "english": "Al-Sahifa al-Sajjadiya, Risalat al-Huquq, Dua Abu Hamza al-Thumali, and the preservation of the memory of Karbala."
+  },
+  "teachings": [
+    {
+      "urdu": "ہر عضو، ہر رشتے اور یہاں تک کہ مخالف کا بھی تم پر حق ہے (رسالۃ الحقوق)۔",
+      "english": "Every limb of your body, every relative, every neighbor, and every companion has a divinely ordained right upon you (Risalat al-Huquq)."
+    }
+  ],
+  "famous_hadith": [
+    {
+      "arabic": "عَجِبْتُ لِلْمُتَكَبِّرِ الْفَخُورِ الَّذِي كَانَ بِالْأَمْسِ نُطْفَةً ثُمَّ هُوَ غَداً جِيفَةٌ",
+      "urdu": "مجھے متکبر و مغرور انسان پر تعجب ہے جو کل ایک نطفہ تھا اور کل ایک مردار ہو گا۔",
+      "english": "I am astonished at the arrogant, boastful person who was a drop of fluid yesterday and will be a corpse tomorrow.",
+      "reference": "Al-Kafi, Vol. 2; Bihar al-Anwar, Vol. 46"
+    }
+  ],
+  "sermons_duas_verses": [
+    {
+      "title_en": "Sahifa Sajjadiya (Dua Makarim al-Akhlaq #20, Dua for Parents #24) & Risalat al-Huquq",
+      "title_ur": "صحیفہ سجادیہ (دعائے مکارم الاخلاق، دعائے والدین) اور رسالۃ الحقوق",
+      "description_en": "Complete spiritual and ethical charter of Islam.",
+      "description_ur": "اخلاق، حقوق اور عرفان کا کامل منشور۔"
+    }
+  ],
+  "miracles_karamaat": [
+    {
+      "title_en": "The Black Stone Speaking in Testimony of his Imamate",
+      "title_ur": "محمد بن حنفیہ کے سامنے حجرِ اسود کی گواہی",
+      "description_en": "Recorded in Al-Kafi Vol. 1 and Al-Irshad.",
+      "description_ur": "اصولِ کافی اور الارشاد میں منقول۔"
+    }
+  ],
+  "disputed_dates_note": "Birth: 5 Sha'ban 38 AH (popular) vs 15 Jumada al-Awwal 38 AH. Martyrdom: 25 Muharram 95 AH vs 12 Muharram 95 AH.",
+  "sources": [
+    "Al-Irshad by Sheikh al-Mufid",
+    "Al-Sahifa al-Sajjadiya",
+    "Tuhaf al-Uqul by Ibn Shu'bah al-Harrani",
+    "Bihar al-Anwar (Vol. 46)"
+  ],
+  "verification_status": "verified"
+}

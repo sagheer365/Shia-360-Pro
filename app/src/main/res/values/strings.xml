@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Shia 360 Pro</string>
+    <string name="nav_home">Sanctuary</string>
+    <string name="nav_quran">Quran</string>
+    <string name="nav_dua_ziarat">Dua &amp; Ziarat</string>
+    <string name="nav_amal_namaz">Amal &amp; Namaz</string>
+    <string name="nav_settings">Settings</string>
+    <string name="notification_channel_name">Prayer Alerts</string>
+    <string name="notification_channel_desc">Personalized Shia prayer time reminders</string>
+</resources>

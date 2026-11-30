@@ -1,0 +1,179 @@
+{
+  "id": "bibi_fatima",
+  "order": 3,
+  "fileName": "bibi_fatima.json",
+  "name_ar": "السَّيِّدَةُ فَاطِمَةُ الزَّهْرَاءُ (س)",
+  "name_ur": "سیدۃ النساء العالمین حضرت فاطمہ زہرا سلام اللہ علیہا",
+  "name_en": "Sayyida Fatima al-Zahra (SA)",
+  "respectful_title": "سیدۃ نساء العالمین و بضعۃ الرسول (س)",
+  "father": {
+    "name_ar": "النَّبِيُّ مُحَمَّدٌ الْمُصْطَفَى ﷺ",
+    "name_ur": "خاتم النبیین حضرت محمد مصطفیٰ ﷺ",
+    "name_en": "Prophet Muhammad al-Mustafa (SAW)",
+    "note": "Seal of the Prophets and Messengers."
+  },
+  "mother": {
+    "name_ar": "خَدِيجَةُ الْكُبْرَى بِنْتُ خُوَيْلِدٍ (س)",
+    "name_ur": "ام المومنین حضرت خدیجہ الکبریٰ سلام اللہ علیہا",
+    "name_en": "Lady Khadija al-Kubra bint Khuwaylid (SA)",
+    "note": "First believer in Islam who devoted all her wealth to defend the prophetic mission."
+  },
+  "birth": {
+    "date_hijri": "20 Jumada al-Thani, Year 5 after Bi'that (8 BH)",
+    "date_hijri_ur": "20 جمادی الثانی بعثت کے پانچویں سال",
+    "date_gregorian": "c. 615 CE",
+    "place_en": "Holy Makkah",
+    "place_ur": "مکہ مکرمہ",
+    "date_status": "disputed",
+    "alternative_reports": "Shia consensus (Al-Kafi, Al-Irshad, Misbah al-Mutahajjid) is 20 Jumada al-Thani, 5 years after Bi'that; some non-Shia chronicles report 5 years before Bi'that."
+  },
+  "death": {
+    "date_hijri": "3 Jumada al-Thani 11 AH (or 13 Jumada al-Awwal 11 AH)",
+    "date_hijri_ur": "3 جمادی الثانی 11 ہجری (یا 13 جمادی الاول 11 ہجری — ایامِ فاطمیہ)",
+    "date_gregorian": "August 632 CE",
+    "place_en": "Al-Madinah al-Munawwarah",
+    "place_ur": "مدینہ منورہ",
+    "cause_en": "Martyred from injuries sustained after the Prophet's passing, 75 or 95 days after 28 Safar 11 AH",
+    "cause_ur": "رحلتِ رسولؐ کے 75 یا 95 روز بعد شہادت",
+    "age": "18 lunar years",
+    "date_status": "disputed",
+    "alternative_reports": "Two primary Shia narrations on the interval after the Prophet's passing (28 Safar 11 AH): 75 days (13 Jumada al-Awwal) and 95 days (3 Jumada al-Thani), both commemorated as Ayyam-e-Fatimiyyah."
+  },
+  "burial_shrine": {
+    "urdu": "مدینہ منورہ (وصیت کے مطابق رات کی تاریکی میں مخفی تدفین: روضہ رسولؐ یا جنت البقیع)",
+    "english": "Madinah (buried secretly at night by Imam Ali AS per her will; location reported between her house/Rawdah or Jannat al-Baqi)"
+  },
+  "titles": [
+    "Al-Zahra (الزهراء)",
+    "Sayyidat Nisa' al-Alamin (سيدة نساء العالمين)",
+    "Al-Siddiqah (الصديقة)",
+    "Al-Tahirah (الطاهرة)",
+    "Al-Batul (البتول)",
+    "Al-Mubarakah (المباركة)",
+    "Al-Muhaddathah (المحدثة)"
+  ],
+  "kunyat": [
+    "Umm Abiha (أم أبيها — Mother of her Father)",
+    "Umm al-A'immah (أم الأئمة)",
+    "Umm al-Hasanayn (أم الحسنين)"
+  ],
+  "famous_names": [
+    "Fatima (فاطمة)",
+    "Zahra (زهراء)"
+  ],
+  "ancestry": {
+    "urdu": "فاطمہ بنتِ محمد مصطفیٰ ﷺ و خدیجہ الکبریٰؑ۔ سورہ کوثر کا مصداقِ اتم۔",
+    "english": "Daughter of Prophet Muhammad (SAW) and Lady Khadija al-Kubra (SA); the fulfillment of Surah Al-Kawthar (Quran 108)."
+  },
+  "spouses": [
+    "Amir al-Mu'minin Imam Ali ibn Abi Talib (AS)"
+  ],
+  "children": [
+    "Imam Hasan al-Mujtaba (AS)",
+    "Imam Hussain Sayyid al-Shuhada (AS)",
+    "Sayyida Zainab al-Kubra (SA)",
+    "Sayyida Umm Kulthum (SA)",
+    "Al-Muhsin (AS — martyred before birth)"
+  ],
+  "siblings": [
+    "Al-Qasim",
+    "Abdullah",
+    "Ibrahim"
+  ],
+  "family_relationships": {
+    "urdu": "خاتم النبیین ﷺ کی اکلوتی صاحبزادی، امیرالمومنین علیؑ کی زوجہ مطہرہ اور گیارہ ائمہ معصومینؑ کی والدہ ماجدہ۔",
+    "english": "Beloved daughter of Prophet Muhammad (SAW), wife of Imam Ali (AS), and mother of the Eleven Imams (AS)."
+  },
+  "biography": {
+    "arabic": "سَيِّدَةُ نِسَاءِ الْعَالَمِينَ مِنَ الْأَوَّلِينَ وَالْآخِرِينَ، وَبَضْعَةُ رَسُولِ اللَّهِ ﷺ الَّتِي يَرْضَى اللَّهُ لِرِضَاهَا وَيَغْضَبُ لِغَضَبِهَا.",
+    "urdu": "سیدہ فاطمہ زہرا سلام اللہ علیہا رسولِ اکرم ﷺ اور حضرت خدیجہ الکبریٰؑ کی لختِ جگر اور تمام جہانوں کی عورتوں کی سردار ہیں۔ مکہ میں آپؑ نے اپنے بابا کی نصرت کی یہاں تک کہ آپؑ کو ’’ام ابیہا‘‘ کا لقب ملا۔ 2 ہجری میں حکمِ الٰہی سے امام علیؑ کے ساتھ آپؑ کا عقد ہوا۔ آپؑ کی عبادت، سخاوت (سورہ دہر کا نزول)، تسبیحِ حضرت زہراؑ اور مسجدِ نبویؐ میں خطبہ فدکیہ تاریخِ اسلام کے درخشاں ترین ابواب ہیں۔",
+    "english": "Sayyida Fatima al-Zahra (SA) is the Leader of the Women of the Worlds and the manifestation of Surah Al-Kawthar. In Makkah she tended to her father's wounds and supported him through the siege of Shi'b Abi Talib, earning the kunyah Umm Abiha. Married to Imam Ali (AS) in 2 AH by divine decree, she raised Imams Hasan and Hussain (AS) and Sayyida Zainab (SA). After the Prophet's passing, she delivered the monumental Sermon of Fadak (Khutbah al-Fadakiyyah) in the Prophet's Mosque defending Tawhid, the philosophy of Islamic law, and the right of Ahlul Bayt (AS)."
+  },
+  "childhood": {
+    "urdu": "آپؑ نے مکہ کے پرآشوب دور میں آنکھ کھولی اور کمسنی ہی میں اپنے بابا رسولِ خدا ﷺ کی غمگسار بنیں۔ ہجرت کے وقت امام علیؑ کے ہمراہ الفواطم کے قافلے میں مدینہ تشریف لائیں۔",
+    "english": "Born during the intense Meccan persecution, she accompanied her father and mother in Shi'b Abi Talib and migrated to Madinah with Imam Ali (AS) in the caravan of the Fatimas."
+  },
+  "education": {
+    "urdu": "آپؑ نے وحی کے گھر میں رسولِ خدا ﷺ سے براہِ راست علم حاصل کیا۔ ’’مصحفِ فاطمہؑ‘‘ اور خطبہ فدکیہ آپؑ کے الٰہی علم کی گواہی ہیں۔",
+    "english": "Nurtured in the house of revelation, her profound theological mastery is immortalized in the Sermon of Fadak and Mushaf Fatima (recorded by Imam Ali AS)."
+  },
+  "character": {
+    "urdu": "آپؑ رات بھر عبادت میں کھڑی رہتیں اور ہمسایوں اور مومنین کے لیے اپنے گھر سے پہلے دعا مانگتیں (الجار ثم الدار)۔",
+    "english": "She stood in night prayer until her feet swelled, praying for neighbors and believers before her own household ('Al-Jar thumma al-Dar')."
+  },
+  "historical_events": [
+    {
+      "title_en": "Revelation of Surah Al-Kawthar, Al-Insan & Verse of Tatheer",
+      "title_ur": "سورہ کوثر، سورہ دہر اور آیتِ تطہیر کا نزول",
+      "description_en": "Quranic testimony to her purity, generosity, and eternal progeny.",
+      "description_ur": "قرآنِ کریم میں آپؑ کی طہارت اور نسلِ مطہر کی بشارت۔"
+    },
+    {
+      "title_en": "Gift of Tasbih-e-Fatima (SA)",
+      "title_ur": "تسبیحِ حضرت فاطمہ زہراؑ کی عطا",
+      "description_en": "34 Allahu Akbar, 33 Alhamdulillah, 33 Subhanallah taught by the Prophet (SAW) as better than worldly servants.",
+      "description_ur": "34 مرتبہ اللہ اکبر، 33 مرتبہ الحمد للہ اور 33 مرتبہ سبحان اللہ کا تحفہ۔"
+    },
+    {
+      "title_en": "Sermon of Fadak (Khutbah al-Fadakiyyah) & Martyrdom (11 AH)",
+      "title_ur": "خطبہ فدکیہ اور شہادت (11 ہجری)",
+      "description_en": "Historic sermon in Masjid al-Nabawi followed by her martyrdom and secret night burial.",
+      "description_ur": "مسجدِ نبویؐ میں خطبہ فدکیہ اور شب کی تاریکی میں تدفین۔"
+    }
+  ],
+  "family_life": {
+    "urdu": "امام علیؑ فرماتے ہیں: خدا کی قسم! میں نے کبھی فاطمہؑ کو ناراض نہیں کیا اور نہ انہوں نے کبھی میری نافرمانی کی؛ جب میں ان کے چہرے کو دیکھتا تو میرا ہر غم دور ہو جاتا۔",
+    "english": "Imam Ali (AS) testified: 'By Allah, I never angered Fatima nor forced her to do anything, and she never angered me; whenever I looked at her, all my grief and sorrow vanished.'"
+  },
+  "martyrdom": {
+    "urdu": "اپنے بابا رسولِ خدا ﷺ کی رحلت کے بعد پیش آنے والے مصائب اور زخموں کے باعث 18 برس کی عمر میں 13 جمادی الاول یا 3 جمادی الثانی 11 ہجری کو شہید ہوئیں اور وصیت کے مطابق امام علیؑ نے رات کی تاریکی میں مخفی طور پر غسل و کفن اور تدفین انجام دی۔",
+    "english": "Martyred at the young age of 18 in 11 AH (75 or 95 days after the Prophet's passing), she requested Imam Ali (AS) to wash, shroud, pray over, and bury her secretly in the stillness of night."
+  },
+  "legacy": {
+    "urdu": "تسبیحِ حضرت فاطمہ زہراؑ، خطبہ فدکیہ، دعائے نور اور گیارہ ائمہ ہدیٰؑ کا سلسلہ آپؑ کا ابدی فیض ہے۔",
+    "english": "Tasbih al-Zahra (SA), Khutbah al-Fadakiyyah, Dua al-Noor, and the lineage of the Imams of Ahlul Bayt (AS)."
+  },
+  "teachings": [
+    {
+      "urdu": "پہلے ہمسائے کے لیے دعا کرو پھر اپنے گھر کے لیے (الجار ثم الدار)۔",
+      "english": "First the neighbor, then the house (Al-Jar thumma al-Dar)."
+    },
+    {
+      "urdu": "اللہ نے ہماری اطاعت کو ملت کے نظام اور ہماری امامت کو تفرقے سے امان کا ذریعہ قرار دیا ہے (خطبہ فدکیہ)۔",
+      "english": "Allah made obedience to us the order of the community and our Imamate a safeguard against division (Sermon of Fadak)."
+    }
+  ],
+  "famous_hadith": [
+    {
+      "arabic": "فَاطِمَةُ بَضْعَةٌ مِنِّي فَمَنْ آذَاهَا فَقَدْ آذَانِي",
+      "urdu": "فاطمہؑ میرے جگر کا ٹکڑا ہے، جس نے اسے اذیت دی اس نے مجھے اذیت دی۔",
+      "english": "Fatima is a part of me; whoever harms her harms me.",
+      "reference": "Al-Irshad by Sheikh al-Mufid; Bihar al-Anwar, Vol. 43"
+    }
+  ],
+  "sermons_duas_verses": [
+    {
+      "title_en": "Khutbah al-Fadakiyyah & Tasbih-e-Fatima (SA)",
+      "title_ur": "خطبہ فدکیہ اور تسبیحِ حضرت زہراؑ",
+      "description_en": "Preserved in Al-Ihtijaj of al-Tabarsi and Bihar al-Anwar.",
+      "description_ur": "احتجاجِ طبرسی اور بحار الانوار میں منقول۔"
+    }
+  ],
+  "miracles_karamaat": [
+    {
+      "title_en": "Sustenance in her Mihrab & Conversation with Angels (Al-Muhaddathah)",
+      "title_ur": "محرابِ عبادت میں کرامات اور فرشتوں سے ہم کلامی (محدثہ)",
+      "description_en": "Reported in Al-Kafi Vol. 1 and Bihar al-Anwar Vol. 43.",
+      "description_ur": "اصولِ کافی اور بحار الانوار میں منقول۔"
+    }
+  ],
+  "disputed_dates_note": "Martyrdom date: 13 Jumada al-Awwal (75 days report) and 3 Jumada al-Thani (95 days report) 11 AH are both observed as Ayyam-e-Fatimiyyah.",
+  "sources": [
+    "Al-Kafi by Sheikh al-Kulayni (Vol. 1)",
+    "Al-Irshad by Sheikh al-Mufid",
+    "Al-Ihtijaj by Sheikh al-Tabarsi",
+    "Bihar al-Anwar (Vol. 43)",
+    "Amali of Sheikh al-Saduq"
+  ],
+  "verification_status": "verified"
+}

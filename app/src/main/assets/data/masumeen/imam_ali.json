@@ -1,0 +1,186 @@
+{
+  "id": "imam_ali",
+  "order": 2,
+  "fileName": "imam_ali.json",
+  "name_ar": "الْإِمَامُ عَلِيُّ بْنُ أَبِي طَالِبٍ (ع)",
+  "name_ur": "امیر المومنین حضرت امام علی بن ابی طالب علیہ السلام",
+  "name_en": "Imam Ali ibn Abi Talib (AS)",
+  "respectful_title": "امیر المومنین و سید الوصیین (ع)",
+  "father": {
+    "name_ar": "أَبُو طَالِبٍ بْنُ عَبْدِ الْمُطَّلِبِ",
+    "name_ur": "حضرت ابو طالب بن عبد المطلبؑ",
+    "name_en": "Abu Talib (Imran) ibn Abd al-Muttalib (AS)",
+    "note": "Chief of Banu Hashim and steadfast defender of Prophet Muhammad (SAW)."
+  },
+  "mother": {
+    "name_ar": "فَاطِمَةُ بِنْتُ أَسَدِ بْنِ هَاشِمٍ",
+    "name_ur": "حضرت فاطمہ بنتِ اسد بن ہاشمؑ",
+    "name_en": "Lady Fatima bint Asad ibn Hashim (SA)",
+    "note": "Raised Prophet Muhammad (SAW) with maternal love; buried by the Prophet in his own shirt."
+  },
+  "birth": {
+    "date_hijri": "13 Rajab, 30 Year of the Elephant (23 BH)",
+    "date_hijri_ur": "13 رجب المرجب 30 عام الفیل (ہجرت سے 23 سال قبل)",
+    "date_gregorian": "c. 600 CE",
+    "place_en": "Inside the Holy Ka'bah, Masjid al-Haram, Makkah",
+    "place_ur": "خانہ کعبہ کے اندر، مکہ مکرمہ",
+    "date_status": "consensus",
+    "alternative_reports": "Unanimous consensus across Shia and numerous Sunni sources that he was born inside the Ka'bah on 13 Rajab."
+  },
+  "death": {
+    "date_hijri": "Struck 19 Ramadan, Martyred 21 Ramadan 40 AH",
+    "date_hijri_ur": "ضربت 19 رمضان، شہادت 21 رمضان المبارک 40 ہجری",
+    "date_gregorian": "January 661 CE",
+    "place_en": "Great Mosque of Kufa, Iraq",
+    "place_ur": "مسجدِ کوفہ، عراق",
+    "cause_en": "Martyred by a poisoned sword strike on the head during Fajr prayer by Abd al-Rahman ibn Muljam",
+    "cause_ur": "نمازِ فجر کی حالت میں ابنِ ملجم کی زہر آلود تلوار کی ضربت سے شہادت",
+    "age": "63 lunar years",
+    "date_status": "consensus",
+    "alternative_reports": "Consensus on strike on 19 Ramadan and martyrdom on 21 Ramadan 40 AH."
+  },
+  "burial_shrine": {
+    "urdu": "نجفِ اشرف، عراق (مرقدِ مطہر امیر المومنینؑ)",
+    "english": "Holy Shrine of Imam Ali (AS), Najaf al-Ashraf, Iraq"
+  },
+  "titles": [
+    "Amir al-Mu'minin (أمير المؤمنين)",
+    "Al-Murtada (المرتضى)",
+    "Asadullah al-Ghalib (أسد الله الغالب)",
+    "Haydar al-Karrar (حيدر الكرار)",
+    "Wasi Rasulillah (وصي رسول الله)",
+    "Ya'sub al-Din (يعسوب الدين)"
+  ],
+  "kunyat": [
+    "Abu al-Hasan (أبو الحسن)",
+    "Abu al-Sibtayn (أبو السبطين)",
+    "Abu Turab (أبو تراب)"
+  ],
+  "famous_names": [
+    "Ali (علي)",
+    "Haydar (حيدر)"
+  ],
+  "ancestry": {
+    "urdu": "علی بن ابی طالب بن عبد المطلب بن ہاشم قریشی ہاشمی۔",
+    "english": "Ali ibn Abi Talib ibn Abd al-Muttalib ibn Hashim, Hashimite on both paternal and maternal sides."
+  },
+  "spouses": [
+    "Sayyida Fatima al-Zahra (SA) — sole wife during her lifetime",
+    "Umm al-Banin Fatima bint Hizam al-Kilabiyyah (mother of Hazrat Abbas AS)",
+    "Khawlah bint Ja'far al-Hanafiyyah",
+    "Layla bint Mas'ud",
+    "Asma bint Umays"
+  ],
+  "children": [
+    "Imam Hasan al-Mujtaba (AS)",
+    "Imam Hussain Sayyid al-Shuhada (AS)",
+    "Sayyida Zainab al-Kubra (SA)",
+    "Sayyida Umm Kulthum (SA)",
+    "Al-Muhsin (AS)",
+    "Hazrat Abbas ibn Ali (AS)",
+    "Muhammad ibn al-Hanafiyyah"
+  ],
+  "siblings": [
+    "Talib ibn Abi Talib",
+    "Aqeel ibn Abi Talib",
+    "Ja'far al-Tayyar ibn Abi Talib (AS)",
+    "Umm Hani bint Abi Talib"
+  ],
+  "family_relationships": {
+    "urdu": "رسولِ خدا ﷺ کے چچا زاد بھائی، داماد اور وصی؛ سیدہ فاطمہ زہراؑ کے شوہر اور گیارہ ائمہ معصومینؑ کے جدِ امجد۔",
+    "english": "First cousin, son-in-law, and vicegerent of Prophet Muhammad (SAW); husband of Lady Fatima (SA); father of Imams Hasan and Hussain (AS)."
+  },
+  "biography": {
+    "arabic": "أَوَّلُ الْأَئِمَّةِ الْمَعْصُومِينَ وَوَصِيُّ رَسُولِ اللَّهِ ﷺ، وُلِدَ فِي جَوْفِ الْكَعْبَةِ الْمُشَرَّفَةِ وَاسْتُشْهِدَ فِي مِحْرَابِ مَسْجِدِ الْكُوفَةِ فَفَازَ وَرَبِّ الْكَعْبَةِ.",
+    "urdu": "امیر المومنین امام علی بن ابی طالب علیہ السلام پہلے امامِ معصوم اور رسولِ اکرم ﷺ کے بلا فصل خلیفہ و وصی ہیں۔ آپؑ کی ولادت 13 رجب کو خانہ کعبہ کے اندر ہوئی۔ بچپن ہی سے رسولِ خدا ﷺ کے زیرِ سایہ پروان چڑھے، شبِ ہجرت بسترِ رسولؐ پر سوئے، اور بدر، احد، خندق اور خیبر میں اسلام کا پرچم سربلند کیا۔ غدیرِ خم میں رسول اللہ ﷺ نے آپؑ کی ولایت کا اعلان فرمایا۔ آپؑ کے خطبات، خطوط اور کلماتِ حکمت ’’نہج البلاغہ‘‘ میں محفوظ ہیں۔",
+    "english": "Amir al-Mu'minin Imam Ali ibn Abi Talib (AS) is the first infallible Imam and rightful successor of Prophet Muhammad (SAW). Born inside the Holy Ka'bah on 13 Rajab, he was raised in the Prophet's house, risked his life on Laylat al-Mabit, defended Islam at Badr, Uhud, Khandaq, and Khaybar, and was proclaimed Mawla at Ghadir Khumm. His sermons, letters, and maxims are preserved in Nahj al-Balagha."
+  },
+  "childhood": {
+    "urdu": "بچپن ہی سے رسولِ خدا ﷺ کے گھر میں پرورش پائی اور سائے کی طرح آپؐ کے ہمراہ رہے۔",
+    "english": "Raised directly in the household of Prophet Muhammad (SAW) from early childhood, receiving direct prophetic tarbiyah."
+  },
+  "education": {
+    "urdu": "رسولِ خدا ﷺ نے فرمایا: ’’میں علم کا شہر ہوں اور علیؑ اس کا دروازہ ہیں‘‘۔ آپؑ تفسیر، فقہ، قضاوت، توحید اور عربی نحو کے سرچشمہ ہیں۔",
+    "english": "Designated by the Prophet (SAW) as the Gate of the City of Knowledge, he compiled the Quran according to its revelation and founded Arabic grammar."
+  },
+  "character": {
+    "urdu": "آپؑ زہد، عبادت، شجاعت، سخاوت اور عدل کا کامل نمونہ تھے۔ رات کی تاریکی میں کوفہ کے یتیموں اور بیواؤں کے گھروں میں راشن پہنچاتے تھے۔",
+    "english": "Unmatched in valor and humility, he personally carried food at night to the orphans and widows of Kufa while living on dry barley bread."
+  },
+  "historical_events": [
+    {
+      "title_en": "Birth Inside the Holy Ka'bah (13 Rajab)",
+      "title_ur": "خانہ کعبہ میں ولادتِ باسعادت (13 رجب)",
+      "description_en": "Miraculous birth inside the Sacred House of Allah.",
+      "description_ur": "دیوارِ کعبہ کا شق ہونا اور خانہ خدا میں ولادت۔"
+    },
+    {
+      "title_en": "Laylat al-Mabit & Battles of Badr, Uhud, Khandaq, Khaybar",
+      "title_ur": "لیلۃ المبیت اور غزواتِ بدر، احد، خندق و خیبر",
+      "description_en": "Sleeping on the Prophet's bed and defending Islam in every decisive battle.",
+      "description_ur": "شبِ ہجرت فداکاری اور تمام غزوات میں نصرتِ اسلام۔"
+    },
+    {
+      "title_en": "Ghadir Khumm (18 Dhu al-Hijjah 10 AH)",
+      "title_ur": "غدیرِ خم میں اعلانِ ولایت (10 ہجری)",
+      "description_en": "Official investiture as Amir al-Mu'minin.",
+      "description_ur": "منصبِ ولایت و خلافتِ بلا فصل کا اعلان۔"
+    },
+    {
+      "title_en": "Outward Caliphate & Martyrdom in Kufa (35–40 AH)",
+      "title_ur": "ظاہری خلافت اور محرابِ کوفہ میں شہادت (35–40 ہجری)",
+      "description_en": "Five years of prophetic social justice culminating in martyrdom on 21 Ramadan 40 AH.",
+      "description_ur": "پانچ سالہ عدلِ علویؑ اور 21 رمضان 40 ہجری کو شہادت۔"
+    }
+  ],
+  "family_life": {
+    "urdu": "سیدہ فاطمہ زہراؑ کی حیاتِ طیبہ میں آپؑ نے کوئی عقدِ ثانی نہیں کیا اور سورہ دہر (ہل اتیٰ) آپؑ ہی کے گھرانے کی شان میں نازل ہوئی۔",
+    "english": "His household with Lady Fatima (SA), Imam Hasan (AS), and Imam Hussain (AS) was the subject of Surah Al-Insan (76:7–22)."
+  },
+  "martyrdom": {
+    "urdu": "19 رمضان 40 ہجری کو مسجدِ کوفہ میں نمازِ فجر کے دوران ابنِ ملجم نے زہر آلود تلوار سے وار کیا اور 21 رمضان 40 ہجری کو آپؑ نے جامِ شہادت نوش فرمایا۔",
+    "english": "Struck on 19 Ramadan 40 AH while in prostration during Fajr prayer in the Mosque of Kufa, he attained martyrdom on 21 Ramadan 40 AH and was buried in Najaf."
+  },
+  "legacy": {
+    "urdu": "نہج البلاغہ، غرر الحکم، دعائے کمیل، دعائے صباح اور عہد نامہ مالک اشتر آپؑ کی جاوداں میراث ہیں۔",
+    "english": "Nahj al-Balagha, Ghurar al-Hikam, Dua Kumayl, Dua Sabah, and the Charter to Malik al-Ashtar."
+  },
+  "teachings": [
+    {
+      "urdu": "لوگ دو طرح کے ہیں: یا تمہارے دینی بھائی ہیں یا خلقت میں تمہارے جیسے انسان ہیں (نہج البلاغہ، مکتوب 53)۔",
+      "english": "People are of two kinds: either your brothers in faith or your equals in humanity (Nahj al-Balagha, Letter 53)."
+    }
+  ],
+  "famous_hadith": [
+    {
+      "arabic": "النَّاسُ صِنْفَانِ: إِمَّا أَخٌ لَكَ فِي الدِّينِ، وَإِمَّا نَظِيرٌ لَكَ فِي الْخَلْقِ",
+      "urdu": "لوگ دو قسم کے ہیں: یا تمہارے دینی بھائی ہیں، یا خلقت میں تمہارے برابر انسان۔",
+      "english": "People are of two types: either your brother in religion, or your equal in creation.",
+      "reference": "Nahj al-Balagha, Letter 53"
+    }
+  ],
+  "sermons_duas_verses": [
+    {
+      "title_en": "Nahj al-Balagha & Dua Kumayl",
+      "title_ur": "نہج البلاغہ اور دعائے کمیل",
+      "description_en": "Sermons, letters, maxims, and the famous supplication taught to Kumayl ibn Ziyad.",
+      "description_ur": "خطبات و خطوط اور کمیل بن زیاد کو تعلیم کردہ دعا۔"
+    }
+  ],
+  "miracles_karamaat": [
+    {
+      "title_en": "Birth inside the Ka'bah & Conquering the Fortress of Khaybar",
+      "title_ur": "ولادت در خانہ کعبہ اور فتحِ خیبر",
+      "description_en": "Recorded in mutawatir Shia and Sunni traditions.",
+      "description_ur": "متواتر تاریخی و حدیثی کرامات۔"
+    }
+  ],
+  "disputed_dates_note": "Consensus on 13 Rajab (birth) and 19–21 Ramadan 40 AH (strike and martyrdom).",
+  "sources": [
+    "Al-Irshad by Sheikh al-Mufid",
+    "Nahj al-Balagha compiled by Sayyid al-Radi",
+    "Bihar al-Anwar (Vols. 35–42)",
+    "Manaqib Aal Abi Talib"
+  ],
+  "verification_status": "verified"
+}

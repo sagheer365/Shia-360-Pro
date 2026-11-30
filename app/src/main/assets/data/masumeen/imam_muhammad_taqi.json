@@ -1,0 +1,165 @@
+{
+  "id": "imam_muhammad_taqi",
+  "order": 11,
+  "fileName": "imam_muhammad_taqi.json",
+  "name_ar": "الْإِمَامُ مُحَمَّدُ بْنُ عَلِيٍّ التَّقِيُّ الْجَوَادُ (ع)",
+  "name_ur": "حضرت امام محمد تقی الجواد علیہ السلام",
+  "name_en": "Imam Muhammad al-Taqi al-Jawad (AS)",
+  "respectful_title": "باب المراد و الجواد التقی (ع)",
+  "father": {
+    "name_ar": "الْإِمَامُ عَلِيُّ بْنُ مُوسَى الرِّضَا (ع)",
+    "name_ur": "امام علی رضا علیہ السلام",
+    "name_en": "Imam Ali al-Reza (AS)",
+    "note": "Eighth Imam."
+  },
+  "mother": {
+    "name_ar": "السَّيِّدَةُ سَبِيكَةُ (الْخَيْزُرَانُ) النُّوبِيَّةُ (س)",
+    "name_ur": "حضرت سبیکہ (خیزان) خاتونؑ",
+    "name_en": "Lady Sabikah / Khayzuran (SA)",
+    "note": "From the lineage of Maria al-Qibtiyya, praised by the Prophet (SAW) in a prophetic prediction as 'pure and blessed of womb.'"
+  },
+  "birth": {
+    "date_hijri": "10 Rajab 195 AH (or 15 Ramadan 195 AH)",
+    "date_hijri_ur": "10 رجب المرجب 195 ہجری (بعض روایات میں رمضان 195 ہجری)",
+    "date_gregorian": "April 811 CE",
+    "place_en": "Al-Madinah al-Munawwarah",
+    "place_ur": "مدینہ منورہ",
+    "date_status": "disputed",
+    "alternative_reports": "10 Rajab 195 AH is the famous date celebrated today (Misbah al-Mutahajjid); Ramadan 195 AH is also mentioned in Al-Kafi."
+  },
+  "death": {
+    "date_hijri": "Last day (29/30) of Dhu al-Qa'dah 220 AH",
+    "date_hijri_ur": "آخرِ ذی القعدہ 220 ہجری",
+    "date_gregorian": "November 835 CE",
+    "place_en": "Baghdad, Iraq",
+    "place_ur": "بغداد، عراق",
+    "cause_en": "Martyred by poison administered by Umm al-Fadl on the orders of the Abbasid caliph al-Mu'tasim",
+    "cause_ur": "معتصم عباسی کے اشارے پر ام الفضل کے ذریعے دیے گئے زہر سے شہادت",
+    "age": "25 lunar years (youngest martyred Imam)",
+    "date_status": "consensus",
+    "alternative_reports": "Unanimous consensus on the last day of Dhu al-Qa'dah 220 AH."
+  },
+  "burial_shrine": {
+    "urdu": "کاظمین، بغداد، عراق (اپنے دادا امام موسیٰ کاظمؑ کے پہلو میں)",
+    "english": "Al-Kadhimiya Holy Shrine, Baghdad, Iraq (beside his grandfather Imam Musa al-Kazim AS)"
+  },
+  "titles": [
+    "Al-Jawad (الجواد — The Generous)",
+    "Al-Taqi (التقي — The Pious)",
+    "Bab al-Murad (باب المراد)",
+    "Al-Qani' (القانع)",
+    "Al-Murtada (المرتضى)"
+  ],
+  "kunyat": [
+    "Abu Ja'far al-Thani (أبو جعفر الثاني)"
+  ],
+  "famous_names": [
+    "Muhammad (محمد)",
+    "Al-Jawad (الجواد)",
+    "Al-Taqi (التقي)"
+  ],
+  "ancestry": {
+    "urdu": "محمد بن علی الرضا بن موسیٰ الکاظم بن جعفر الصادقؑ۔",
+    "english": "Muhammad ibn Ali al-Reza ibn Musa al-Kazim (AS)."
+  },
+  "spouses": [
+    "Lady Samanah al-Maghribiyyah (mother of Imam Ali al-Naqi AS)",
+    "Umm al-Fadl bint al-Ma'mun"
+  ],
+  "children": [
+    "Imam Ali al-Naqi al-Hadi (AS)",
+    "Musa al-Mubarqa' (buried in Qom)",
+    "Fatima",
+    "Hakimah Khatun (narrator of the birth of Imam al-Mahdi AJTF)",
+    "Imamah",
+    "Khadija"
+  ],
+  "siblings": [
+    "Only child of Imam Ali al-Reza (AS)"
+  ],
+  "family_relationships": {
+    "urdu": "امام علی رضاؑ کے اکلوتے فرزند اور امام علی نقی الہادیؑ کے والدِ گرامی۔",
+    "english": "Only son of Imam Ali al-Reza (AS) and father of Imam Ali al-Naqi al-Hadi (AS)."
+  },
+  "biography": {
+    "arabic": "تَاسِعُ الْأَئِمَّةِ الْمَعْصُومِينَ وَبَابُ الْمُرَادِ، تَوَلَّى الْإِمَامَةَ فِي صِغَرِ سِنِّهِ كَمَا آتَى اللَّهُ يَحْيَى الْحُكْمَ صَبِيّاً وَأَفْحَمَ قُضَاةَ بَغْدَادَ بِعِلْمِهِ اللَّدُنِّيِّ.",
+    "urdu": "امام محمد تقی الجواد علیہ السلام نویں امامِ معصوم ہیں جن کی ولادت کو امام علی رضاؑ نے ’’سب سے بابرکت مولود‘‘ قرار دیا کیونکہ آپؑ کی ولادت سے واقفیہ فرقے کا شبہ ہمیشہ کے لیے ختم ہو گیا۔ آٹھ سال کی عمر میں منصبِ امامت پر فائز ہوئے۔ بغداد کے دربار میں جب مامون نے قاضی القضاۃ یحییٰ بن اکثم کو آپؑ کے امتحان کے لیے پیش کیا تو کمسن امام الجوادؑ نے ایک ہی محرم کے شکار کے سوال میں گیارہ شاخیں نکال کر پورے دربار کو حیران کر دیا۔ 25 برس کی عمر میں معتصم باللہ کے دور میں زہر دے کر شہید کیے گئے۔",
+    "english": "Imam Muhammad al-Taqi al-Jawad (AS) is the ninth infallible Imam, hailed by his father Imam al-Reza (AS) as the most blessed newborn for the Shia because his birth dispelled the doubts raised by the Waqifiyyah sect. Assuming the Imamate at the age of eight — just as Prophet Yahya (AS) and Prophet Isa (AS) were granted wisdom in childhood — he astounded the chief judge of Baghdad, Yahya ibn Aktham, in the court of al-Ma'mun by dividing a single question on the expiation of a pilgrim hunting in Ihram into eleven intricate legal branches. Martyred by poison at age 25 under al-Mu'tasim, he is the youngest of the Imams at the time of martyrdom."
+  },
+  "childhood": {
+    "urdu": "پیدائش کے وقت آسمان کی طرف نگاہ اٹھا کر شہادتین کا اقرار کیا اور آٹھ برس کی عمر میں امامت کی ذمہ داری سنبھالی۔",
+    "english": "Assumed the mantle of Imamate at age eight in 203 AH, answering 30,000 legal questions posed by scholars from across the Islamic world in a single season in Madinah."
+  },
+  "education": {
+    "urdu": "یحییٰ بن اکثم اور احمد بن ابی داؤد کے ساتھ آپؑ کے فقہی مناظرات نے ثابت کیا کہ امامِ معصوم کا علم کسبی نہیں بلکہ لدنی اور الٰہی ہوتا ہے۔",
+    "english": "His debates with Yahya ibn Aktham and Ahmad ibn Abi Du'ad demonstrated to the entire Ummah that the knowledge of the Imam is divinely bestowed (Ilm Ladunni) and independent of age."
+  },
+  "character": {
+    "urdu": "آپؑ کی بے پناہ سخاوت کی وجہ سے آپؑ کا لقب ’’الجواد‘‘ اور ’’باب المراد‘‘ مشہور ہوا۔",
+    "english": "Renowned for boundless munificence in both Madinah and Baghdad, earning the titles Al-Jawad (The Generous) and Bab al-Murad."
+  },
+  "historical_events": [
+    {
+      "title_en": "Historic Debate with Chief Judge Yahya ibn Aktham in Baghdad",
+      "title_ur": "بغداد کے دربار میں قاضی یحییٰ بن اکثم سے تاریخی مناظرہ",
+      "description_en": "Silencing sceptics of his young age through unmatched mastery of Quranic and Prophetic jurisprudence.",
+      "description_ur": "کم عمری میں علمِ لدنی کا ظہور اور قاضی القضاۃ کا لاجواب ہونا۔"
+    },
+    {
+      "title_en": "Summons to Baghdad by al-Mu'tasim & Martyrdom (220 AH)",
+      "title_ur": "معتصم عباسی کے دور میں بغداد طلبی اور شہادت (220 ہجری)",
+      "description_en": "Forced arrival in Baghdad in Muharram 220 AH followed by poisoning in Dhu al-Qa'dah 220 AH.",
+      "description_ur": "220 ہجری میں بغداد طلبی اور آخرِ ذی القعدہ میں شہادت۔"
+    }
+  ],
+  "family_life": {
+    "urdu": "آپؑ کی زوجہ حضرت سمانہ مغربیہؑ نہایت عبادت گزار خاتون تھیں جن کے بطن سے امام علی نقی الہادیؑ اور حضرت حکیمہ خاتونؑ متولد ہوئے۔",
+    "english": "His noble wife Lady Samanah (SA) was the mother of the tenth Imam, Ali al-Naqi al-Hadi (AS), as well as Lady Hakimah Khatun (SA), who later midwifed and narrated the birth of Imam al-Mahdi (AJTF)."
+  },
+  "martyrdom": {
+    "urdu": "آخرِ ذی القعدہ 220 ہجری کو بغداد میں زہر دے کر کمرے کا دروازہ بند کر دیا گیا جہاں آپؑ نے پیاس کے عالم میں پچیس سال کی عمر میں جامِ شہادت نوش فرمایا۔",
+    "english": "Poisoned in Baghdad on the last day of Dhu al-Qa'dah 220 AH at the age of 25 and locked inside his chamber without water until his blessed soul departed, he was buried beside his grandfather Imam Musa al-Kazim (AS) in Kadhimiya."
+  },
+  "legacy": {
+    "urdu": "حرزِ امام جوادؑ، کم عمری میں امامت کے اثبات کی دلیل (نموذج برائے امام مہدی عج) اور کاظمین کا حرم۔",
+    "english": "Hirz of Imam al-Jawad (AS), the theological precedent of juvenile Imamate (preparing the community for Imam al-Mahdi AJTF), and the twin-domed sanctuary of Kadhimiya."
+  },
+  "teachings": [
+    {
+      "urdu": "مومن کو تین چیزوں کی ضرورت ہے: اللہ کی طرف سے توفیق، اپنے نفس کی طرف سے نصیحت کرنے والا، اور خیرخواہ کی نصیحت قبول کرنا۔",
+      "english": "A believer needs three things: divine success (Tawfiq) from Allah, a self-admonishing conscience from within, and acceptance of advice from one who counsels him."
+    }
+  ],
+  "famous_hadith": [
+    {
+      "arabic": "الثِّقَةُ بِاللَّهِ ثَمَنُ كُلِّ غَالٍ وَسُلَّمٌ إِلَى كُلِّ عَالٍ",
+      "urdu": "اللہ پر بھروسہ ہر قیمتی شے کی قیمت اور ہر بلندی تک پہنچنے کی سیڑھی ہے۔",
+      "english": "Trust in Allah is the price of every precious thing and the ladder to every lofty station.",
+      "reference": "Bihar al-Anwar, Vol. 75, p. 364; Tuhaf al-Uqul"
+    }
+  ],
+  "sermons_duas_verses": [
+    {
+      "title_en": "Hirz of Imam al-Jawad (AS) & Supplications after Daily Prayers",
+      "title_ur": "حرزِ امام محمد تقی الجوادؑ اور تعقیباتِ نماز",
+      "description_en": "Authentic protective supplication recorded by Sayyid Ibn Tawus in Muhaj al-Da'awat.",
+      "description_ur": "مہج الدعوات میں سید ابن طاؤس کی روایت کردہ مستند دعا۔"
+    }
+  ],
+  "miracles_karamaat": [
+    {
+      "title_en": "Answering 30,000 Fiqh Questions at Age Nine",
+      "title_ur": "نو سال کی عمر میں تیس ہزار فقہی مسائل کا جواب",
+      "description_en": "Recorded in Al-Irshad and Manaqib Aal Abi Talib.",
+      "description_ur": "الارشاد اور مناقب آل ابی طالب میں منقول۔"
+    }
+  ],
+  "disputed_dates_note": "Birth: 10 Rajab 195 AH (widely celebrated) vs mid-Ramadan 195 AH. Martyrdom: Last day of Dhu al-Qa'dah 220 AH (consensus).",
+  "sources": [
+    "Al-Irshad by Sheikh al-Mufid",
+    "Al-Kafi by Sheikh al-Kulayni",
+    "Bihar al-Anwar (Vol. 50)",
+    "Ithbat al-Wasiyyah by al-Mas'udi"
+  ],
+  "verification_status": "verified"
+}
