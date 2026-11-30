@@ -19,14 +19,26 @@ import android.view.Gravity
 import android.view.View
 import android.widget.TextView
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -46,6 +58,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.PlatformTextStyle
@@ -62,7 +78,10 @@ import androidx.core.widget.TextViewCompat
 import com.example.R
 import com.example.audio.ArabicWordToken
 import com.example.audio.OfflineMisharyReciter
+import com.example.audio.QuranGlobalAyahMapper
 import com.example.audio.RecitationWindowState
+import com.example.audio.VerseAudioState
+import com.example.audio.VersePlayStatus
 import com.example.ui.theme.ArabicTypography
 import com.example.ui.theme.ScheherazadeNewFontFamily
 import kotlin.math.roundToInt
@@ -85,13 +104,130 @@ private object MushafTypefaceCache {
 }
 
 /**
+ * Minimal, lightweight triangular Play / Pause / Loading icon designed to sit cleanly on the
+ * left edge of Arabic Ayahs and Dua/Ziyarat paragraphs in both Light and Dark themes.
+ */
+@Composable
+fun CompactVersePlayButton(
+    audioKey: String,
+    audioState: VerseAudioState,
+    isDark: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    testTagName: String = "verse_play_button"
+) {
+    val isThisActive = audioState.activeKey == audioKey
+    val status = if (isThisActive) audioState.status else VersePlayStatus.IDLE
+    val isLoading = status == VersePlayStatus.LOADING
+    val isPlaying = status == VersePlayStatus.PLAYING
+    val isPaused = status == VersePlayStatus.PAUSED
+    val isError = status == VersePlayStatus.ERROR
+
+    val idleColor = if (isDark) Color(0xFFE5C158) else Color(0xFF9A6F0C)
+    val activeColor = if (isDark) Color(0xFFFFD54F) else Color(0xFF0E6B47)
+    val errorColor = if (isDark) Color(0xFFFF6E6E) else Color(0xFFC62828)
+    val iconColor = when {
+        isError -> errorColor
+        isPlaying || isPaused || isLoading -> activeColor
+        else -> idleColor
+    }
+
+    val stateDesc = when (status) {
+        VersePlayStatus.PLAYING -> "Pause recitation"
+        VersePlayStatus.PAUSED -> "Resume recitation"
+        VersePlayStatus.LOADING -> "Loading recitation"
+        VersePlayStatus.ERROR -> "Retry recitation"
+        VersePlayStatus.IDLE -> "Play recitation"
+    }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(CircleShape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = false, radius = 22.dp),
+                role = Role.Button,
+                onClick = onClick
+            )
+            .semantics { contentDescription = stateDesc }
+            .testTag(testTagName)
+    ) {
+        if (isLoading) {
+            Box(contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    strokeWidth = 1.8.dp,
+                    color = activeColor,
+                    modifier = Modifier.size(16.dp)
+                )
+                if (audioState.isDownloading) {
+                    Canvas(modifier = Modifier.size(5.dp)) {
+                        drawCircle(color = activeColor)
+                    }
+                }
+            }
+        } else {
+            Canvas(modifier = Modifier.size(15.dp)) {
+                if (isPlaying) {
+                    // Crisp minimal two-bar Pause symbol
+                    val barW = size.width * 0.22f
+                    val barH = size.height * 0.72f
+                    val topY = (size.height - barH) / 2f
+                    val gap = size.width * 0.20f
+                    val leftX = (size.width - (barW * 2f + gap)) / 2f
+                    drawRoundRect(
+                        color = iconColor,
+                        topLeft = Offset(leftX, topY),
+                        size = androidx.compose.ui.geometry.Size(barW, barH),
+                        cornerRadius = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
+                    )
+                    drawRoundRect(
+                        color = iconColor,
+                        topLeft = Offset(leftX + barW + gap, topY),
+                        size = androidx.compose.ui.geometry.Size(barW, barH),
+                        cornerRadius = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
+                    )
+                } else {
+                    // Crisp minimal triangular Play glyph (▶)
+                    val leftX = size.width * 0.20f
+                    val rightX = size.width * 0.88f
+                    val topY = size.height * 0.14f
+                    val bottomY = size.height * 0.86f
+                    val midY = size.height * 0.50f
+                    val triPath = Path().apply {
+                        moveTo(leftX, topY)
+                        lineTo(rightX, midY)
+                        lineTo(leftX, bottomY)
+                        close()
+                    }
+                    drawPath(path = triPath, color = iconColor)
+                }
+            }
+        }
+    }
+}
+
+/**
  * Descriptor for a single horizontally-stretched oval Ayah/Dua marker embedded inside
  * [MushafJustifiedArabicText] at [offset] (which holds `\uFFFC`).
  */
 data class MushafOvalMarker(
     val offset: Int,
     val label: String,
-    val isCompactOrb: Boolean = false
+    val isCompactOrb: Boolean = false,
+    val surahNumber: Int = 0,
+    val ayahNumber: Int = 0
+)
+
+/**
+ * Character offset span for a single Quran Ayah or Arabic segment inside [MushafTextModel.plainText].
+ */
+data class MushafSegmentSpan(
+    val startOffset: Int,
+    val endOffset: Int,
+    val surahNumber: Int,
+    val ayahNumber: Int
 )
 
 /**
@@ -101,7 +237,8 @@ data class MushafOvalMarker(
 data class MushafTextModel(
     val plainText: String,
     val markers: List<MushafOvalMarker>,
-    val tokens: List<ArabicWordToken>
+    val tokens: List<ArabicWordToken>,
+    val segmentSpans: List<MushafSegmentSpan> = emptyList()
 )
 
 /**
@@ -115,13 +252,7 @@ fun buildMushafTextModel(
 ): MushafTextModel {
     val sb = StringBuilder()
     val markers = mutableListOf<MushafOvalMarker>()
-    data class SegmentSpanInfo(
-        val startOffset: Int,
-        val endOffset: Int,
-        val surahNumber: Int,
-        val ayahNumber: Int
-    )
-    val segmentSpans = ArrayList<SegmentSpanInfo>(segments.size)
+    val segmentSpans = ArrayList<MushafSegmentSpan>(segments.size)
 
     segments.forEachIndexed { idx, (rawArabic, badgeLabel) ->
         val clean = ArabicTypography.normalizeArabicForDisplay(rawArabic)
@@ -132,18 +263,20 @@ fun buildMushafTextModel(
             sb.append(ArabicTypography.WORD_JOINER)
             val markerOffset = sb.length
             sb.append('\uFFFC')
+            val colonIdx = badgeLabel.indexOf(':')
+            val parsedSurah = if (colonIdx > 0) badgeLabel.substring(0, colonIdx).toIntOrNull() ?: 0 else 0
+            val parsedAyah = if (colonIdx > 0) badgeLabel.substring(colonIdx + 1).toIntOrNull() ?: 0 else 0
             markers.add(
                 MushafOvalMarker(
                     offset = markerOffset,
                     label = badgeLabel,
-                    isCompactOrb = isCompactOrb
+                    isCompactOrb = isCompactOrb,
+                    surahNumber = parsedSurah,
+                    ayahNumber = parsedAyah
                 )
             )
-            val colonIdx = badgeLabel.indexOf(':')
-            val parsedSurah = if (colonIdx > 0) badgeLabel.substring(0, colonIdx).toIntOrNull() ?: 0 else 0
-            val parsedAyah = if (colonIdx > 0) badgeLabel.substring(colonIdx + 1).toIntOrNull() ?: 0 else 0
             segmentSpans.add(
-                SegmentSpanInfo(
+                MushafSegmentSpan(
                     startOffset = segStart,
                     endOffset = markerOffset,
                     surahNumber = parsedSurah,
@@ -203,7 +336,8 @@ fun buildMushafTextModel(
     return MushafTextModel(
         plainText = plain,
         markers = markers,
-        tokens = enrichedTokens
+        tokens = enrichedTokens,
+        segmentSpans = segmentSpans
     )
 }
 
@@ -212,6 +346,8 @@ fun buildMushafTextModel(
  * ("gol ho lekin left right stretched ho") directly inside Android's `TextLine.draw()` pass
  * at the EXACT justified `x` coordinate — making overlapping with justified Arabic text
  * mathematically impossible in both Quran Reading Mode and Translation Mode.
+ * When [showPlayTriangle] is enabled (continuous Reading Mode), draws a crisp triangular ▶/⏸
+ * icon immediately on the LEFT side of the oval Ayat badge so individual Ayahs can be played directly.
  */
 private class AyahOvalReplacementSpan(
     private val label: String,
@@ -219,12 +355,24 @@ private class AyahOvalReplacementSpan(
     private val density: Float,
     private val ringColorArgb: Int,
     private val textColorArgb: Int,
-    private val isCompactOrb: Boolean
+    private val isCompactOrb: Boolean,
+    private val showPlayTriangle: Boolean = false,
+    private val playStatus: VersePlayStatus = VersePlayStatus.IDLE,
+    private val idlePlayColorArgb: Int = ringColorArgb,
+    private val activePlayColorArgb: Int = ringColorArgb,
+    val surahNumber: Int = 0,
+    val ayahNumber: Int = 0
 ) : ReplacementSpan() {
+
+    val lastDrawnBounds = RectF()
 
     private val sideMarginPx: Float = 4.2f * density
     private val pillHeightPx: Float = (arabicTextSizePx * if (isCompactOrb) 0.78f else 0.82f)
         .coerceIn(20f * density, 35f * density)
+
+    private val playIconSizePx: Float = if (showPlayTriangle) (13.0f * density) else 0f
+    private val playGapPx: Float = if (showPlayTriangle) (5.5f * density) else 0f
+    private val playReservePx: Float = if (showPlayTriangle) (playIconSizePx + playGapPx) else 0f
 
     private val pillWidthPx: Float = run {
         val aspect = when {
@@ -240,19 +388,37 @@ private class AyahOvalReplacementSpan(
 
     private val fillPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
         style = AndroidPaint.Style.FILL
-        color = applyAlpha(ringColorArgb, 0.12f)
+        color = applyAlpha(ringColorArgb, if (playStatus == VersePlayStatus.PLAYING) 0.24f else 0.12f)
     }
 
     private val outerStrokePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
         style = AndroidPaint.Style.STROKE
         strokeWidth = 1.35f * density
-        color = applyAlpha(ringColorArgb, 0.92f)
+        color = applyAlpha(
+            if (playStatus == VersePlayStatus.PLAYING || playStatus == VersePlayStatus.PAUSED) activePlayColorArgb else ringColorArgb,
+            0.94f
+        )
     }
 
     private val innerStrokePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
         style = AndroidPaint.Style.STROKE
         strokeWidth = 0.65f * density
         color = applyAlpha(ringColorArgb, 0.40f)
+    }
+
+    private val playPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        style = AndroidPaint.Style.FILL
+        color = when (playStatus) {
+            VersePlayStatus.PLAYING, VersePlayStatus.PAUSED, VersePlayStatus.LOADING -> activePlayColorArgb
+            VersePlayStatus.ERROR -> 0xFFD32F2F.toInt()
+            VersePlayStatus.IDLE -> idlePlayColorArgb
+        }
+    }
+
+    private val loadingStrokePaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+        style = AndroidPaint.Style.STROKE
+        strokeWidth = 1.6f * density
+        color = activePlayColorArgb
     }
 
     private val labelPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
@@ -272,6 +438,7 @@ private class AyahOvalReplacementSpan(
 
     private val rect = RectF()
     private val innerRect = RectF()
+    private val trianglePath = android.graphics.Path()
 
     override fun getSize(
         paint: AndroidPaint,
@@ -281,7 +448,7 @@ private class AyahOvalReplacementSpan(
         fm: AndroidPaint.FontMetricsInt?
     ): Int {
         // Preserve native Arabic font metrics so diacritics never clip
-        return (pillWidthPx + sideMarginPx * 2f).roundToInt()
+        return (playReservePx + pillWidthPx + sideMarginPx * 2f).roundToInt()
     }
 
     override fun draw(
@@ -295,15 +462,47 @@ private class AyahOvalReplacementSpan(
         bottom: Int,
         paint: AndroidPaint
     ) {
-        val left = x + sideMarginPx
-        val right = left + pillWidthPx
-        // Center smoothly on the visual mid-body of Scheherazade New Arabic glyphs
+        val totalSpanWidth = playReservePx + pillWidthPx + sideMarginPx * 2f
+        lastDrawnBounds.set(x, top.toFloat(), x + totalSpanWidth, bottom.toFloat())
         val centerY = y - arabicTextSizePx * 0.25f
+
+        // 1. Minimal triangular Play/Pause/Loading indicator directly on the LEFT side of the Ayat oval
+        if (showPlayTriangle) {
+            val iconLeft = x + sideMarginPx
+            val iconRight = iconLeft + playIconSizePx
+            val halfH = playIconSizePx * 0.46f
+            when (playStatus) {
+                VersePlayStatus.PLAYING -> {
+                    val barW = playIconSizePx * 0.26f
+                    val gap = playIconSizePx * 0.20f
+                    val barLeft1 = iconLeft + (playIconSizePx - (barW * 2f + gap)) / 2f
+                    val barLeft2 = barLeft1 + barW + gap
+                    canvas.drawRect(barLeft1, centerY - halfH, barLeft1 + barW, centerY + halfH, playPaint)
+                    canvas.drawRect(barLeft2, centerY - halfH, barLeft2 + barW, centerY + halfH, playPaint)
+                }
+                VersePlayStatus.LOADING -> {
+                    val cx = iconLeft + playIconSizePx / 2f
+                    canvas.drawCircle(cx, centerY, playIconSizePx * 0.38f, loadingStrokePaint)
+                    canvas.drawCircle(cx, centerY, playIconSizePx * 0.14f, playPaint)
+                }
+                else -> {
+                    trianglePath.reset()
+                    trianglePath.moveTo(iconLeft + playIconSizePx * 0.12f, centerY - halfH)
+                    trianglePath.lineTo(iconRight - playIconSizePx * 0.04f, centerY)
+                    trianglePath.lineTo(iconLeft + playIconSizePx * 0.12f, centerY + halfH)
+                    trianglePath.close()
+                    canvas.drawPath(trianglePath, playPaint)
+                }
+            }
+        }
+
+        // 2. Stretched oval Ayat badge
+        val left = x + sideMarginPx + playReservePx
+        val right = left + pillWidthPx
         val pillTop = centerY - pillHeightPx / 2f
         val pillBottom = centerY + pillHeightPx / 2f
         val outerRadius = pillHeightPx / 2f
 
-        // Stadium / capsule shape: straight horizontal top & bottom lines with semicircular left & right ends
         rect.set(left, pillTop, right, pillBottom)
         canvas.drawRoundRect(rect, outerRadius, outerRadius, fillPaint)
         canvas.drawRoundRect(rect, outerRadius, outerRadius, outerStrokePaint)
@@ -324,6 +523,89 @@ private class AyahOvalReplacementSpan(
         val a = (255f * alphaFraction).roundToInt().coerceIn(0, 255)
         return (argb and 0x00FFFFFF) or (a shl 24)
     }
+}
+
+/**
+ * Checks if a tap inside [MushafJustifiedArabicText] hit an inline Ayat badge / ▶ triangle marker
+ * so Reading Mode taps on any `▶ ﴿s:a﴾` marker toggle playback for ONLY that specific Ayat.
+ */
+private fun findTappedMarker(
+    textView: TextView,
+    markers: List<MushafOvalMarker>,
+    tapX: Float,
+    tapY: Float,
+    isJustified: Boolean
+): MushafOvalMarker? {
+    val layout = textView.layout ?: return null
+    if (markers.isEmpty() || layout.lineCount <= 0) return null
+
+    val density = textView.resources.displayMetrics.density
+    val localX = (tapX - textView.totalPaddingLeft + textView.scrollX)
+        .coerceIn(0f, layout.width.toFloat())
+    val localY = (tapY - textView.totalPaddingTop + textView.scrollY)
+    val localYClamped = localY
+        .toInt()
+        .coerceIn(0, (layout.height - 1).coerceAtLeast(0))
+
+    // 1. Prefer exact post-justification drawn bounds recorded by AyahOvalReplacementSpan.draw()
+    val spanned = textView.text as? Spanned
+    if (spanned != null) {
+        val spans = spanned.getSpans(0, spanned.length, AyahOvalReplacementSpan::class.java)
+        val slopX = 16f * density
+        val slopY = 10f * density
+        for (span in spans) {
+            if (span.surahNumber > 0 && span.ayahNumber > 0 && !span.lastDrawnBounds.isEmpty) {
+                val b = span.lastDrawnBounds
+                if (localX in (b.left - slopX)..(b.right + slopX) &&
+                    localY in (b.top - slopY)..(b.bottom + slopY)
+                ) {
+                    val spanOffset = spanned.getSpanStart(span)
+                    return markers.firstOrNull {
+                        it.offset == spanOffset ||
+                            (it.surahNumber == span.surahNumber && it.ayahNumber == span.ayahNumber)
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Fallback to Layout horizontal geometry if span has not been drawn yet
+    val line = layout.getLineForVertical(localYClamped)
+    val lineStart = layout.getLineStart(line)
+    val lineEnd = layout.getLineEnd(line)
+    val lineMarkers = markers.filter {
+        it.surahNumber > 0 && it.ayahNumber > 0 && it.offset in lineStart until lineEnd
+    }
+    if (lineMarkers.isEmpty()) return null
+
+    val layoutWidth = layout.width.toFloat().coerceAtLeast(1f)
+    val lineWidth = layout.getLineWidth(line).coerceAtLeast(1f)
+    val lineEndsWithNewline = lineEnd > lineStart &&
+        lineEnd <= textView.text.length &&
+        textView.text[lineEnd - 1] == '\n'
+    val applyJustificationCompensation = isJustified &&
+        line < layout.lineCount - 1 &&
+        !lineEndsWithNewline &&
+        lineWidth < layoutWidth * 0.995f
+
+    val lookupX = if (applyJustificationCompensation) {
+        val distFromRight = (layoutWidth - localX).coerceAtLeast(0f)
+        (layoutWidth - distFromRight * (lineWidth / layoutWidth)).coerceIn(0f, layoutWidth)
+    } else {
+        localX
+    }
+
+    val hitSlopPx = 16f * density
+    for (marker in lineMarkers) {
+        val h1 = layout.getPrimaryHorizontal(marker.offset)
+        val h2 = layout.getPrimaryHorizontal((marker.offset + 1).coerceAtMost(lineEnd))
+        val minH = minOf(h1, h2) - hitSlopPx
+        val maxH = maxOf(h1, h2) + hitSlopPx
+        if (lookupX in minH..maxH) {
+            return marker
+        }
+    }
+    return null
 }
 
 /**
@@ -408,9 +690,10 @@ private fun findExactTappedTokenIndex(
 /**
  * High-precision native Android Mushaf Arabic Text renderer with:
  * - Zero-overlap horizontally stretched oval Ayah/Dua badges rendered inside `TextLine.draw()`
+ * - Optional inline `▶`/`⏸` controls beside every Ayah badge in continuous Quran Reading Mode
  * - True edge-to-edge inter-word justification (`JUSTIFICATION_MODE_INTER_WORD`) + Knuth-Plass line breaking
  * - Exact Scheherazade New calligraphic shaping (`textScaleX = 1.035f`) and generous vertical line height
- * - Live 5-word golden highlight (`2 right -> selected -> 2 left`) + exact RTL word tap detection
+ * - Live 5-word golden highlight (`2 right -> selected -> 2 left`) + subtle whole-Ayah active highlight
  */
 @Composable
 fun MushafJustifiedArabicText(
@@ -425,6 +708,9 @@ fun MushafJustifiedArabicText(
     isCentered: Boolean,
     isDark: Boolean = false,
     onTapToken: ((Int) -> Unit)? = null,
+    showInlinePlayTriangles: Boolean = false,
+    verseAudioState: VerseAudioState = VerseAudioState(),
+    onTapAyahPlay: ((surahNumber: Int, ayahNumber: Int) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current.density
@@ -432,6 +718,8 @@ fun MushafJustifiedArabicText(
     val textColorArgb = textColor.toArgb()
     val ringColorArgb = ringColor.toArgb()
     val badgeTextColorArgb = badgeTextColor.toArgb()
+    val idlePlayColorArgb = (if (isDark) Color(0xFFE5C158) else Color(0xFF9A6F0C)).toArgb()
+    val activePlayColorArgb = (if (isDark) Color(0xFFFFD54F) else Color(0xFF0E6B47)).toArgb()
     val safeLineMult = maxOf(lineSpacingMultiplier, 2.36f).coerceAtMost(2.8f)
 
     val activeHighlightKey = if (sourceKey.isNotEmpty() &&
@@ -443,18 +731,42 @@ fun MushafJustifiedArabicText(
         ""
     }
 
+    val activeAudioSpanKey = if (showInlinePlayTriangles &&
+        verseAudioState.activeKey != null &&
+        model.markers.any {
+            it.surahNumber > 0 && it.ayahNumber > 0 &&
+                QuranGlobalAyahMapper.ayahKey(it.surahNumber, it.ayahNumber) == verseAudioState.activeKey
+        }
+    ) {
+        "${verseAudioState.activeKey}_${verseAudioState.status}"
+    } else {
+        ""
+    }
+
     val spannable = remember(
         model,
         arabicFontSizeSp,
         ringColorArgb,
         badgeTextColorArgb,
         activeHighlightKey,
+        activeAudioSpanKey,
+        showInlinePlayTriangles,
         isDark
     ) {
         val textSizePx = arabicFontSizeSp * scaledDensity
         SpannableStringBuilder(model.plainText).apply {
             model.markers.forEach { marker ->
                 if (marker.offset in 0 until length) {
+                    val markerKey = if (marker.surahNumber > 0 && marker.ayahNumber > 0) {
+                        QuranGlobalAyahMapper.ayahKey(marker.surahNumber, marker.ayahNumber)
+                    } else {
+                        ""
+                    }
+                    val markerStatus = if (markerKey.isNotEmpty() && verseAudioState.activeKey == markerKey) {
+                        verseAudioState.status
+                    } else {
+                        VersePlayStatus.IDLE
+                    }
                     setSpan(
                         AyahOvalReplacementSpan(
                             label = marker.label,
@@ -462,7 +774,13 @@ fun MushafJustifiedArabicText(
                             density = density,
                             ringColorArgb = ringColorArgb,
                             textColorArgb = badgeTextColorArgb,
-                            isCompactOrb = marker.isCompactOrb
+                            isCompactOrb = marker.isCompactOrb,
+                            showPlayTriangle = showInlinePlayTriangles && marker.surahNumber > 0 && marker.ayahNumber > 0,
+                            playStatus = markerStatus,
+                            idlePlayColorArgb = idlePlayColorArgb,
+                            activePlayColorArgb = activePlayColorArgb,
+                            surahNumber = marker.surahNumber,
+                            ayahNumber = marker.ayahNumber
                         ),
                         marker.offset,
                         marker.offset + 1,
@@ -470,6 +788,31 @@ fun MushafJustifiedArabicText(
                     )
                 }
             }
+
+            // Subtle Ayat highlight when an individual Ayat is playing/paused in continuous Reading Mode
+            if (activeAudioSpanKey.isNotEmpty() && model.segmentSpans.size > 1) {
+                val activeAyahHighlightArgb = Color(0x28D4AF37).toArgb()
+                model.segmentSpans.forEach { seg ->
+                    if (seg.surahNumber > 0 && seg.ayahNumber > 0 &&
+                        QuranGlobalAyahMapper.ayahKey(seg.surahNumber, seg.ayahNumber) == verseAudioState.activeKey &&
+                        (verseAudioState.status == VersePlayStatus.PLAYING ||
+                            verseAudioState.status == VersePlayStatus.PAUSED ||
+                            verseAudioState.status == VersePlayStatus.LOADING)
+                    ) {
+                        val s = seg.startOffset.coerceIn(0, length)
+                        val e = seg.endOffset.coerceIn(s, length)
+                        if (e > s) {
+                            setSpan(
+                                BackgroundColorSpan(activeAyahHighlightArgb),
+                                s,
+                                e,
+                                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            )
+                        }
+                    }
+                }
+            }
+
             if (activeHighlightKey.isNotEmpty()) {
                 val activeBgArgb = Color(0x6BD4AF37).toArgb()
                 val selectedBgArgb = Color(0x3CD4AF37).toArgb()
@@ -567,19 +910,34 @@ fun MushafJustifiedArabicText(
         modifier = modifier
             .fillMaxWidth()
             .then(
-                if (onTapToken != null) {
-                    Modifier.pointerInput(model, sourceKey, isCentered) {
+                if (onTapToken != null || onTapAyahPlay != null) {
+                    Modifier.pointerInput(model, sourceKey, isCentered, showInlinePlayTriangles) {
                         detectTapGestures { tapOffset ->
                             val tv = textViewRef ?: return@detectTapGestures
-                            val hitIdx = findExactTappedTokenIndex(
-                                textView = tv,
-                                tokens = model.tokens,
-                                tapX = tapOffset.x,
-                                tapY = tapOffset.y,
-                                isJustified = !isCentered
-                            )
-                            if (hitIdx != null) {
-                                onTapToken(hitIdx)
+                            if (showInlinePlayTriangles && onTapAyahPlay != null) {
+                                val hitMarker = findTappedMarker(
+                                    textView = tv,
+                                    markers = model.markers,
+                                    tapX = tapOffset.x,
+                                    tapY = tapOffset.y,
+                                    isJustified = !isCentered
+                                )
+                                if (hitMarker != null) {
+                                    onTapAyahPlay(hitMarker.surahNumber, hitMarker.ayahNumber)
+                                    return@detectTapGestures
+                                }
+                            }
+                            if (onTapToken != null) {
+                                val hitIdx = findExactTappedTokenIndex(
+                                    textView = tv,
+                                    tokens = model.tokens,
+                                    tapX = tapOffset.x,
+                                    tapY = tapOffset.y,
+                                    isJustified = !isCentered
+                                )
+                                if (hitIdx != null) {
+                                    onTapToken(hitIdx)
+                                }
                             }
                         }
                     }

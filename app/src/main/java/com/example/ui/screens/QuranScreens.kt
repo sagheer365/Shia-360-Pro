@@ -93,13 +93,18 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.audio.ArabicWordToken
 import com.example.audio.OfflineMisharyReciter
+import com.example.audio.QuranGlobalAyahMapper
 import com.example.audio.RecitationWindowState
+import com.example.audio.VerseAudioPlaybackManager
+import com.example.audio.VerseAudioState
+import com.example.audio.VersePlayStatus
 import com.example.data.model.Ayah
 import com.example.data.model.QuranTafsirSelection
 import com.example.data.model.Surah
 import com.example.data.model.ThemeMode
 import com.example.data.model.UserPreferences
 import com.example.data.repository.MohsinAliNajafiTafsirProvider
+import com.example.ui.components.CompactVersePlayButton
 import com.example.ui.components.MushafFlourish
 import com.example.ui.components.MushafJustifiedArabicText
 import com.example.ui.components.buildMushafTextModel
@@ -313,6 +318,7 @@ fun SurahDetailScreen(
 
     val context = LocalContext.current
     val recitationState by OfflineMisharyReciter.state.collectAsStateWithLifecycle()
+    val verseAudioState by VerseAudioPlaybackManager.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         OfflineMisharyReciter.ensureInitialized(context)
@@ -321,6 +327,7 @@ fun SurahDetailScreen(
     DisposableEffect(surah.number) {
         onDispose {
             OfflineMisharyReciter.stopAndDismiss()
+            VerseAudioPlaybackManager.stopAndRelease()
         }
     }
 
@@ -643,19 +650,47 @@ fun SurahDetailScreen(
                 // Centered Bismillah header (.mushaf-basmala) — Surah 1 has it as Ayah 1; Surah 9 omits it
                 if (surah.number != 1 && surah.number != 9) {
                     item(key = "bismillah_header") {
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                            Text(
-                                text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
-                                style = ArabicTypography.headerTextStyle(
-                                    baseStyle = LocalTextStyle.current,
-                                    fontSizeSp = 29f,
-                                    lineSpacingMultiplier = 2.15f,
-                                    color = MaterialTheme.colorScheme.onBackground
-                                ),
+                        val bismillahKey = QuranGlobalAyahMapper.ayahKey(1, 1)
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = 4.dp, bottom = 14.dp)
-                            )
+                                    .padding(top = 4.dp, bottom = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CompactVersePlayButton(
+                                    audioKey = bismillahKey,
+                                    audioState = verseAudioState,
+                                    isDark = isDark,
+                                    onClick = {
+                                        VerseAudioPlaybackManager.toggleQuranAyah(
+                                            context = context,
+                                            surahNumber = 1,
+                                            ayahNumber = 1,
+                                            totalAyahsInSurah = 7
+                                        )
+                                    },
+                                    testTagName = "bismillah_play_button"
+                                )
+                                Box(
+                                    modifier = Modifier.weight(1f),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                        Text(
+                                            text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+                                            style = ArabicTypography.headerTextStyle(
+                                                baseStyle = LocalTextStyle.current,
+                                                fontSizeSp = 29f,
+                                                lineSpacingMultiplier = 2.15f,
+                                                color = MaterialTheme.colorScheme.onBackground
+                                            ),
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(48.dp))
+                            }
                         }
                     }
                 }
@@ -672,12 +707,21 @@ fun SurahDetailScreen(
                             lineSpacingMultiplier = preferences.lineSpacingMultiplier,
                             textAlignmentPref = preferences.textAlignmentPref,
                             recitationState = recitationState,
+                            verseAudioState = verseAudioState,
                             onTapToken = { srcKey, tokens, hitIdx ->
                                 OfflineMisharyReciter.reciteWordByIndex(
                                     context = context,
                                     sourceKey = srcKey,
                                     tokens = tokens,
                                     hitIdx = hitIdx
+                                )
+                            },
+                            onTapAyahPlay = { sNum, aNum ->
+                                VerseAudioPlaybackManager.toggleQuranAyah(
+                                    context = context,
+                                    surahNumber = sNum,
+                                    ayahNumber = aNum,
+                                    totalAyahsInSurah = surah.ayahCount
                                 )
                             }
                         )
@@ -704,6 +748,15 @@ fun SurahDetailScreen(
                             isTafsirExpanded = isTafsirOpen,
                             isHighlighted = highlightedAyah == ayah.number,
                             recitationState = recitationState,
+                            verseAudioState = verseAudioState,
+                            onTogglePlayAyah = {
+                                VerseAudioPlaybackManager.toggleQuranAyah(
+                                    context = context,
+                                    surahNumber = surah.number,
+                                    ayahNumber = ayah.number,
+                                    totalAyahsInSurah = surah.ayahCount
+                                )
+                            },
                             onTapToken = { srcKey, tokens, hitIdx ->
                                 OfflineMisharyReciter.reciteWordByIndex(
                                     context = context,
@@ -977,7 +1030,9 @@ private fun ContinuousArabicMushafBlock(
     lineSpacingMultiplier: Float,
     textAlignmentPref: String,
     recitationState: RecitationWindowState = RecitationWindowState(),
-    onTapToken: (String, List<ArabicWordToken>, Int) -> Unit = { _, _, _ -> }
+    verseAudioState: VerseAudioState = VerseAudioState(),
+    onTapToken: (String, List<ArabicWordToken>, Int) -> Unit = { _, _, _ -> },
+    onTapAyahPlay: (Int, Int) -> Unit = { _, _ -> }
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val circleRingColor = if (isDark) Color(0xFFE5C158) else Color(0xFFC29218)
@@ -994,23 +1049,48 @@ private fun ContinuousArabicMushafBlock(
         )
     }
 
-    MushafJustifiedArabicText(
-        model = mushafModel,
-        sourceKey = sourceKey,
-        recitationState = recitationState,
-        arabicFontSizeSp = arabicFontSizeSp,
-        lineSpacingMultiplier = lineSpacingMultiplier,
-        textColor = MaterialTheme.colorScheme.onBackground,
-        ringColor = circleRingColor,
-        badgeTextColor = circleTextColor,
-        isCentered = isCentered,
-        isDark = isDark,
-        onTapToken = { hitIdx -> onTapToken(sourceKey, mushafModel.tokens, hitIdx) },
+    val activeErrorInChunk = remember(verseAudioState, surahNumber, ayahs) {
+        if (verseAudioState.status == VersePlayStatus.ERROR &&
+            !verseAudioState.errorMessage.isNullOrBlank() &&
+            ayahs.any { QuranGlobalAyahMapper.ayahKey(surahNumber, it.number) == verseAudioState.activeKey }
+        ) {
+            verseAudioState.errorMessage
+        } else null
+    }
+
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 2.dp, vertical = 10.dp)
-            .testTag("continuous_reading_block_${ayahs.first().number}")
-    )
+    ) {
+        MushafJustifiedArabicText(
+            model = mushafModel,
+            sourceKey = sourceKey,
+            recitationState = recitationState,
+            arabicFontSizeSp = arabicFontSizeSp,
+            lineSpacingMultiplier = lineSpacingMultiplier,
+            textColor = MaterialTheme.colorScheme.onBackground,
+            ringColor = circleRingColor,
+            badgeTextColor = circleTextColor,
+            isCentered = isCentered,
+            isDark = isDark,
+            onTapToken = { hitIdx -> onTapToken(sourceKey, mushafModel.tokens, hitIdx) },
+            showInlinePlayTriangles = true,
+            verseAudioState = verseAudioState,
+            onTapAyahPlay = onTapAyahPlay,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("continuous_reading_block_${ayahs.first().number}")
+        )
+        if (!activeErrorInChunk.isNullOrBlank()) {
+            Text(
+                text = activeErrorInChunk,
+                fontSize = 11.5.sp,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 4.dp, start = 6.dp)
+            )
+        }
+    }
 }
 
 @Composable
@@ -1030,6 +1110,8 @@ private fun MushafAyahBlock(
     isTafsirExpanded: Boolean,
     isHighlighted: Boolean = false,
     recitationState: RecitationWindowState = RecitationWindowState(),
+    verseAudioState: VerseAudioState = VerseAudioState(),
+    onTogglePlayAyah: () -> Unit = {},
     onTapToken: (String, List<ArabicWordToken>, Int) -> Unit = { _, _, _ -> },
     onSelectQuranTafsir: (QuranTafsirSelection) -> Unit = {},
     onToggleBookmark: () -> Unit,
@@ -1043,6 +1125,16 @@ private fun MushafAyahBlock(
     val sourceKey = remember(surah.number, ayah.number) {
         "quran_ayah_${surah.number}_${ayah.number}"
     }
+    val ayahAudioKey = remember(surah.number, ayah.number) {
+        QuranGlobalAyahMapper.ayahKey(surah.number, ayah.number)
+    }
+    val isThisAudioActive = verseAudioState.activeKey == ayahAudioKey &&
+        (verseAudioState.status == VersePlayStatus.PLAYING ||
+            verseAudioState.status == VersePlayStatus.PAUSED ||
+            verseAudioState.status == VersePlayStatus.LOADING)
+    val isThisAudioError = verseAudioState.activeKey == ayahAudioKey &&
+        verseAudioState.status == VersePlayStatus.ERROR &&
+        !verseAudioState.errorMessage.isNullOrBlank()
 
     val mushafModel = remember(surah.number, ayah.number, ayah.arabic) {
         buildMushafTextModel(
@@ -1074,13 +1166,16 @@ private fun MushafAyahBlock(
         modifier = Modifier
             .fillMaxWidth()
             .then(
-                if (isHighlighted) {
-                    Modifier
+                when {
+                    isHighlighted -> Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .background(Color(0xFFFFD54F).copy(alpha = 0.22f))
                         .padding(horizontal = 4.dp, vertical = 6.dp)
-                } else {
-                    Modifier.padding(horizontal = 2.dp, vertical = 6.dp)
+                    isThisAudioActive -> Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFFFFD54F).copy(alpha = 0.12f))
+                        .padding(horizontal = 4.dp, vertical = 6.dp)
+                    else -> Modifier.padding(horizontal = 2.dp, vertical = 6.dp)
                 }
             )
     ) {
@@ -1096,10 +1191,21 @@ private fun MushafAyahBlock(
             isCentered = isCentered,
             isDark = isDark,
             onTapToken = { hitIdx -> onTapToken(sourceKey, mushafModel.tokens, hitIdx) },
+            showInlinePlayTriangles = true,
+            verseAudioState = verseAudioState,
+            onTapAyahPlay = { _, _ -> onTogglePlayAyah() },
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("quran_ayah_arabic_${ayah.number}")
         )
+        if (isThisAudioError) {
+            Text(
+                text = verseAudioState.errorMessage.orEmpty(),
+                fontSize = 11.5.sp,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(start = 6.dp, top = 2.dp)
+            )
+        }
 
         if (showUrdu && ayah.urduTranslation.isNotBlank()) {
             Spacer(modifier = Modifier.height(6.dp))

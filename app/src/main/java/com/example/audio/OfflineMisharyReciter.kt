@@ -127,6 +127,9 @@ object OfflineMisharyReciter {
     @Volatile
     private var activeMediaPlayer: MediaPlayer? = null
 
+    @Volatile
+    private var onExternalAudioStopCallback: (() -> Unit)? = null
+
     private var activeRecitationJob: Job? = null
     private var fallbackCadenceJob: Job? = null
     private var pendingInvocation: (() -> Unit)? = null
@@ -142,6 +145,10 @@ object OfflineMisharyReciter {
     private val PURE_NON_LETTER_REGEX = Regex("^[\\s\\p{Punct}\\d٠-٩۰-۹\\u06D6-\\u06ED\\u06DD\\u06DE\\u06E9\\uFD3E\\uFD3F\\uFFFC\\u2060\\u200E\\u200F،؛؟]+$")
     private val HAMZAT_WASL_NOMINAL_KASRA = listOf("ٱبْن", "ٱبْنَت", "ٱثْن", "ٱمْر", "ٱسْم")
     private val IMPERATIVE_DAMMA_REGEX = Regex("^ٱ[\\u0621-\\u064A]\\u0652[\\u0621-\\u064A]\\u064F")
+
+    fun registerExternalAudioStopper(stopper: () -> Unit) {
+        onExternalAudioStopCallback = stopper
+    }
 
     /**
      * Tokenizes Mushaf Arabic text into genuine Arabic words while skipping embedded oval
@@ -436,6 +443,7 @@ object OfflineMisharyReciter {
         lastSourceKey = sourceKey
         lastHitIndex = hitIdx
 
+        onExternalAudioStopCallback?.invoke()
         val sessionId = sessionCounter.incrementAndGet()
         cancelOngoingAudioInternals()
 
@@ -1664,5 +1672,206 @@ object OfflineMisharyReciter {
                 am.abandonAudioFocus(null)
             }
         }
+    }
+
+    /**
+     * Produces a smooth, connected male Qari baritone WAV file for a standalone Arabic paragraph
+     * (used as exact text-aligned recitation for multi-paragraph Duas lacking verified per-paragraph
+     * timestamps). Media3 ExoPlayer plays, caches, pauses, and resumes the generated WAV cleanly.
+     */
+    suspend fun synthesizeParagraphMaleBaritoneWav(
+        context: Context,
+        arabicParagraph: String,
+        targetWavFile: File
+    ): Boolean {
+        val app = context.applicationContext
+        appContext = app
+
+        if (!isTtsReady || tts == null) {
+            ensureInitialized(app)
+            var waited = 0
+            while ((!isTtsReady || tts == null) && waited < 4000) {
+                delay(80L)
+                waited += 80
+            }
+        }
+        val engine = tts ?: return false
+        if (!selectedVoiceIsConfirmedMale || !hasArabicTtsVoice) {
+            configureMisharyStyleVoice(engine)
+        }
+        if (!hasArabicTtsVoice) return false
+
+        val tokens = tokenizeArabicWords(arabicParagraph)
+        if (tokens.isEmpty()) return false
+        val (fullPhrase, _) = buildTajweedConnectedPhrase(tokens)
+        if (fullPhrase.isBlank()) return false
+
+        // Keep synthesis bounded to clean clause chunks so TTS synthesis never times out on long paragraphs
+        val clauses = splitArabicPhraseIntoClauses(fullPhrase, maxCharsPerClause = 320)
+        if (clauses.isEmpty()) return false
+
+        val tempDir = File(app.cacheDir, "mishary_tts_dsp").apply { if (!exists()) mkdirs() }
+        val rawChunkWavs = mutableListOf<File>()
+        try {
+            for ((idx, clause) in clauses.withIndex()) {
+                val rawWav = File(tempDir, "para_${System.nanoTime()}_$idx.wav")
+                val uttId = "para_synth_${System.nanoTime()}_$idx"
+                val ok = withTimeoutOrNull(7_000L) {
+                    suspendCancellableCoroutine<Boolean> { cont ->
+                        var done = false
+                        fun complete(res: Boolean) {
+                            if (done) return
+                            done = true
+                            if (cont.isActive) cont.resume(res)
+                        }
+                        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                            override fun onStart(utteranceId: String?) {}
+                            override fun onDone(utteranceId: String?) {
+                                if (utteranceId == uttId) complete(true)
+                            }
+                            @Deprecated("Deprecated in Java")
+                            override fun onError(utteranceId: String?) {
+                                if (utteranceId == uttId) complete(false)
+                            }
+                            override fun onError(utteranceId: String?, errorCode: Int) {
+                                if (utteranceId == uttId) complete(false)
+                            }
+                        })
+                        runCatching {
+                            engine.stop()
+                            engine.setPitch(if (selectedVoiceIsConfirmedMale) 0.94f else 1.0f)
+                            engine.setSpeechRate(0.88f)
+                        }
+                        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f) }
+                        if (engine.synthesizeToFile(clause, params, rawWav, uttId) != TextToSpeech.SUCCESS) {
+                            complete(false)
+                        }
+                        cont.invokeOnCancellation {
+                            done = true
+                            runCatching { engine.stop() }
+                        }
+                    }
+                } ?: false
+                if (!ok || !rawWav.exists() || rawWav.length() < 1024L) {
+                    return false
+                }
+                rawChunkWavs.add(rawWav)
+            }
+
+            val mergedRaw = File(tempDir, "para_merged_${System.nanoTime()}.wav")
+            try {
+                if (!mergePcmWavs(rawChunkWavs, mergedRaw)) return false
+                val shiftFactor = when {
+                    selectedVoiceIsConfirmedMale -> 0.90f
+                    selectedVoiceIsConfirmedFemale -> 0.69f
+                    else -> 0.74f
+                }
+                return withContext(Dispatchers.Default) {
+                    transformWavToMaleBaritone(mergedRaw, targetWavFile, shiftFactor)
+                }
+            } finally {
+                runCatching { mergedRaw.delete() }
+            }
+        } finally {
+            rawChunkWavs.forEach { runCatching { it.delete() } }
+        }
+    }
+
+    private fun splitArabicPhraseIntoClauses(phrase: String, maxCharsPerClause: Int): List<String> {
+        if (phrase.length <= maxCharsPerClause) return listOf(phrase)
+        val out = mutableListOf<String>()
+        var remaining = phrase.trim()
+        while (remaining.length > maxCharsPerClause) {
+            var splitAt = -1
+            for (i in maxCharsPerClause downTo (maxCharsPerClause / 2)) {
+                val ch = remaining[i]
+                if (ch == '،' || ch == '؛' || ch == '.') {
+                    splitAt = i + 1
+                    break
+                }
+                if (splitAt < 0 && ch.isWhitespace()) {
+                    splitAt = i
+                }
+            }
+            if (splitAt <= 0) splitAt = maxCharsPerClause
+            out.add(remaining.substring(0, splitAt).trim())
+            remaining = remaining.substring(splitAt).trim()
+        }
+        if (remaining.isNotEmpty()) out.add(remaining)
+        return out
+    }
+
+    private fun mergePcmWavs(parts: List<File>, outputWav: File): Boolean {
+        if (parts.isEmpty()) return false
+        if (parts.size == 1) {
+            parts.first().copyTo(outputWav, overwrite = true)
+            return true
+        }
+        var sampleRate = 0
+        var channels = 0
+        var bitsPerSample = 0
+        val pcmChunks = mutableListOf<ByteArray>()
+        var totalPcmBytes = 0
+
+        for (file in parts) {
+            val bytes = runCatching { file.readBytes() }.getOrNull() ?: return false
+            if (bytes.size < 44) return false
+            val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+            var pos = 12
+            var fmtRate = 0
+            var fmtCh = 0
+            var fmtBits = 0
+            var dataOff = -1
+            var dataLen = 0
+            while (pos + 8 <= bytes.size) {
+                val tag = String(bytes, pos, 4, Charsets.US_ASCII)
+                val size = bb.getInt(pos + 4)
+                val dataPos = pos + 8
+                if (size < 0 || dataPos + size > bytes.size) break
+                if (tag == "fmt " && size >= 16) {
+                    fmtCh = bb.getShort(dataPos + 2).toInt() and 0xFFFF
+                    fmtRate = bb.getInt(dataPos + 4)
+                    fmtBits = bb.getShort(dataPos + 14).toInt() and 0xFFFF
+                } else if (tag == "data") {
+                    dataOff = dataPos
+                    dataLen = size
+                    break
+                }
+                pos = dataPos + size + (size and 1)
+            }
+            if (dataOff < 0 || dataLen <= 0 || fmtRate <= 0 || fmtBits != 16) return false
+            if (sampleRate == 0) {
+                sampleRate = fmtRate
+                channels = fmtCh
+                bitsPerSample = fmtBits
+            } else if (fmtRate != sampleRate || fmtCh != channels || fmtBits != bitsPerSample) {
+                return false
+            }
+            val chunk = bytes.copyOfRange(dataOff, dataOff + dataLen)
+            pcmChunks.add(chunk)
+            totalPcmBytes += chunk.size
+        }
+
+        if (totalPcmBytes <= 0 || sampleRate <= 0) return false
+        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
+            put("RIFF".toByteArray(Charsets.US_ASCII))
+            putInt(36 + totalPcmBytes)
+            put("WAVE".toByteArray(Charsets.US_ASCII))
+            put("fmt ".toByteArray(Charsets.US_ASCII))
+            putInt(16)
+            putShort(1)
+            putShort(channels.toShort())
+            putInt(sampleRate)
+            putInt(sampleRate * channels * 2)
+            putShort((channels * 2).toShort())
+            putShort(bitsPerSample.toShort())
+            put("data".toByteArray(Charsets.US_ASCII))
+            putInt(totalPcmBytes)
+        }
+        outputWav.outputStream().use { out ->
+            out.write(header.array())
+            pcmChunks.forEach { out.write(it) }
+        }
+        return true
     }
 }
