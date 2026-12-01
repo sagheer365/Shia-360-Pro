@@ -66,18 +66,7 @@ object NastaliqNotificationRenderer {
         val isNightMode = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
 
-        val collapsedBitmap = runCatching {
-            renderNastaliqBitmap(
-                context = context,
-                typeface = typeface,
-                title = cleanTitle,
-                body = cleanBody,
-                isExpanded = false,
-                isNightMode = isNightMode
-            )
-        }.getOrNull() ?: return false
-
-        val expandedBitmap = runCatching {
+        val fullBitmap = runCatching {
             renderNastaliqBitmap(
                 context = context,
                 typeface = typeface,
@@ -86,19 +75,20 @@ object NastaliqNotificationRenderer {
                 isExpanded = true,
                 isNightMode = isNightMode
             )
-        }.getOrNull() ?: collapsedBitmap
+        }.getOrNull() ?: return false
 
-        val collapsedViews = RemoteViews(context.packageName, R.layout.notification_nastaliq_collapsed).apply {
-            setImageViewBitmap(R.id.nastaliq_notification_image, collapsedBitmap)
+        val collapsedViews = RemoteViews(context.packageName, R.layout.notification_nastaliq_expanded).apply {
+            setImageViewBitmap(R.id.nastaliq_notification_image, fullBitmap)
         }
         val expandedViews = RemoteViews(context.packageName, R.layout.notification_nastaliq_expanded).apply {
-            setImageViewBitmap(R.id.nastaliq_notification_image, expandedBitmap)
+            setImageViewBitmap(R.id.nastaliq_notification_image, fullBitmap)
         }
 
         builder
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(collapsedViews)
             .setCustomBigContentView(expandedViews)
+            .setCustomHeadsUpContentView(expandedViews)
         return true
     }
 
@@ -124,7 +114,7 @@ object NastaliqNotificationRenderer {
         val bodyColor = if (isNightMode) 0xFFEDEDED.toInt() else 0xFF1E1E1E.toInt()
 
         val titleLayout = if (!title.isNullOrBlank()) {
-            val titleSp = if (isExpanded) 19.5f else 17.5f
+            val titleSp = 19.0f
             val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
                 this.typeface = typeface
                 isFakeBoldText = true
@@ -136,7 +126,7 @@ object NastaliqNotificationRenderer {
                 text = title,
                 paint = titlePaint,
                 widthPx = layoutWidthPx,
-                maxLines = if (isExpanded) 2 else 1,
+                maxLines = 4,
                 lineSpacingMult = 1.12f
             )
         } else {
@@ -144,37 +134,28 @@ object NastaliqNotificationRenderer {
         }
 
         val bodyLayout = if (body.isNotBlank()) {
-            val bodySp = when {
-                isExpanded -> 19.5f
-                titleLayout != null -> 16.5f
-                else -> 18.0f
-            }
+            val bodySp = 18.5f
             val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
                 this.typeface = typeface
                 isLinearText = true
                 color = bodyColor
                 textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, bodySp, dm)
             }
-            val maxLines = when {
-                isExpanded -> 6
-                titleLayout != null -> 1
-                else -> 2
-            }
             buildRtlStaticLayout(
                 text = body,
                 paint = bodyPaint,
                 widthPx = layoutWidthPx,
-                maxLines = maxLines,
-                lineSpacingMult = if (isExpanded) 1.18f else 1.10f
+                maxLines = 12,
+                lineSpacingMult = 1.16f
             )
         } else {
             null
         }
 
-        val topPadPx = ((if (isExpanded) 4f else 2f) * density).roundToInt()
-        val bottomPadPx = ((if (isExpanded) 6f else 3f) * density).roundToInt()
+        val topPadPx = (4f * density).roundToInt()
+        val bottomPadPx = (6f * density).roundToInt()
         val gapPx = if (titleLayout != null && bodyLayout != null) {
-            ((if (isExpanded) 4f else 1f) * density).roundToInt()
+            (4f * density).roundToInt()
         } else {
             0
         }
@@ -185,12 +166,8 @@ object NastaliqNotificationRenderer {
             (bodyLayout?.height ?: 0) +
             bottomPadPx
 
-        // Cap height cleanly to stay well below Android RemoteViews Binder transaction limits
-        val maxHeightPx = if (isExpanded) {
-            (230f * density).roundToInt().coerceAtMost(640)
-        } else {
-            (54f * density).roundToInt().coerceAtMost(190)
-        }
+        // Cap height cleanly to stay well below Android RemoteViews Binder transaction limits while showing full text
+        val maxHeightPx = (320f * density).roundToInt().coerceAtMost(860)
         val finalHeightPx = rawHeightPx.coerceIn(1, maxHeightPx)
 
         val bitmap = Bitmap.createBitmap(targetWidthPx, finalHeightPx, Bitmap.Config.ARGB_8888)

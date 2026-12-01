@@ -56,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -433,28 +434,13 @@ internal fun sampleSmoothSearchColorArgb(isDark: Boolean, phase: Float): Int {
 }
 
 internal fun shouldPauseAmbientBorderAnimation(context: Context): Boolean {
-    if (android.os.Build.FINGERPRINT.equals("robolectric", ignoreCase = true)) return true
-
-    val powerSave = runCatching {
-        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-        pm?.isPowerSaveMode == true
-    }.getOrDefault(false)
-    if (powerSave) return true
-
-    val animatorScale = runCatching {
-        Settings.Global.getFloat(
-            context.contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f
-        )
-    }.getOrDefault(1f)
-    return animatorScale <= 0f
+    return android.os.Build.FINGERPRINT.equals("robolectric", ignoreCase = true)
 }
 
 /**
  * Lifecycle-aware continuous phase clock for smooth flowing multi-color borders & buttons.
- * Pauses completely in background, respects Battery Saver & Reduce Motion, and triggers
- * zero Compose recompositions per frame.
+ * Works reliably on all real Android devices (even when Battery Saver or custom OEM animation
+ * scales are active) using monotonic wall-clock time (`SystemClock.uptimeMillis()`).
  */
 @Composable
 fun rememberSmoothBorderPhase(
@@ -462,33 +448,18 @@ fun rememberSmoothBorderPhase(
     cycleDurationSeconds: Float = 6.5f
 ): State<Float> {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
     val phaseState = remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(lifecycleOwner, enabled, cycleDurationSeconds) {
+    LaunchedEffect(enabled, cycleDurationSeconds) {
         if (!enabled) return@LaunchedEffect
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            if (shouldPauseAmbientBorderAnimation(context)) return@repeatOnLifecycle
-            val minEmitIntervalNanos = 16_000_000L
-            var lastFrameNanos = 0L
-            var lastEmitNanos = 0L
-            var accumulatedPhase = phaseState.floatValue
-            while (true) {
-                withFrameNanos { frameNanos ->
-                    if (lastFrameNanos != 0L) {
-                        val dtSec = ((frameNanos - lastFrameNanos) / 1_000_000_000f)
-                            .coerceIn(0f, 0.05f)
-                        accumulatedPhase = (accumulatedPhase + dtSec / cycleDurationSeconds) % 1000f
-                        if (frameNanos - lastEmitNanos >= minEmitIntervalNanos) {
-                            phaseState.floatValue = accumulatedPhase
-                            lastEmitNanos = frameNanos
-                        }
-                    } else {
-                        lastEmitNanos = frameNanos
-                    }
-                    lastFrameNanos = frameNanos
-                }
-            }
+        if (shouldPauseAmbientBorderAnimation(context)) return@LaunchedEffect
+        val cycleDurationMs = (cycleDurationSeconds * 1000f).coerceAtLeast(1000f)
+        val startMs = android.os.SystemClock.uptimeMillis()
+        val initialPhase = phaseState.floatValue
+        while (true) {
+            val elapsedMs = (android.os.SystemClock.uptimeMillis() - startMs).coerceAtLeast(0L)
+            phaseState.floatValue = (initialPhase + (elapsedMs.toFloat() / cycleDurationMs)) % 1000f
+            kotlinx.coroutines.delay(32L)
         }
     }
     return phaseState
@@ -496,7 +467,7 @@ fun rememberSmoothBorderPhase(
 
 /**
  * High-performance smooth flowing multi-color gradient border using a hardware-accelerated
- * GPU [SweepGradient] + reusable [Matrix] with expanded solid + light colors.
+ * GPU [SweepGradient] + reusable [Matrix] with 4 Google rainbow colors.
  */
 fun Modifier.animatedSmoothRainbowBorder(
     phaseProvider: () -> Float,
@@ -544,6 +515,8 @@ fun Modifier.animatedSmoothRainbowBorder(
 
         shaderMatrix.setRotate(t * 360f, cx, cy)
         sweepShader.setLocalMatrix(shaderMatrix)
+        // Re-assign shader after setLocalMatrix so Android HWUI DisplayList invalidates shader uniforms on all GPUs
+        strokePaint.shader = sweepShader
 
         val currentStrokePx = baseStrokePx * (1f + 0.45f * emphasis)
         val halfStroke = currentStrokePx * 0.5f
@@ -572,6 +545,7 @@ fun Modifier.animatedSmoothRainbowBorder(
                     (size.width - haloHalf).coerceAtLeast(haloHalf),
                     (size.height - haloHalf).coerceAtLeast(haloHalf)
                 )
+                haloPaint.shader = sweepShader
                 haloPaint.strokeWidth = haloStroke
                 haloPaint.alpha = ((if (isDark) 78f else 56f) * emphasis).toInt().coerceIn(0, 255)
                 val haloRadius = if (isPill) {
@@ -589,8 +563,7 @@ fun Modifier.animatedSmoothRainbowBorder(
 /**
  * Shared Universal Search Floating Action Button reused identically across Homepage,
  * Quran Surah List, Dua List, Ziyarat List, and Amal List screens.
- * Smoothly cycles its button fill across the expanded 14 solid + light color palette
- * with no surrounding animated border ring and zero per-frame recompositions.
+ * Smoothly cycles its button fill across the 4-color palette.
  */
 @Composable
 fun UniversalSearchFab(
@@ -601,7 +574,7 @@ fun UniversalSearchFab(
     testTag: String = "home_search_fab"
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val phaseState = rememberSmoothBorderPhase(enabled = true, cycleDurationSeconds = 7.0f)
+    val phaseState = rememberSmoothBorderPhase(enabled = true, cycleDurationSeconds = 5.5f)
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -627,20 +600,9 @@ fun UniversalSearchFab(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .drawWithCache {
-                    val cx = this.size.width / 2f
-                    val cy = this.size.height / 2f
-                    val radius = minOf(cx, cy)
-                    val fillPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-                        style = AndroidPaint.Style.FILL
-                    }
-
-                    onDrawBehind {
-                        fillPaint.color = sampleSmoothSearchColorArgb(isDark, phaseState.value % 1f)
-                        drawIntoCanvas { canvas ->
-                            canvas.nativeCanvas.drawCircle(cx, cy, radius, fillPaint)
-                        }
-                    }
+                .drawBehind {
+                    val fillColor = Color(sampleSmoothSearchColorArgb(isDark, phaseState.value % 1f))
+                    drawCircle(color = fillColor)
                 }
         ) {
             Icon(

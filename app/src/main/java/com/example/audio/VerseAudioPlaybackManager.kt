@@ -135,6 +135,34 @@ object VerseAudioPlaybackManager {
         }
     }
 
+    fun surahFullKey(surahNumber: Int): String = "quran_surah_full:$surahNumber"
+
+    /**
+     * Direct Play / Pause / Resume toggle for the Bismillah Play button in Quran Reading Mode.
+     * Sequentially plays all Ayahs (1..totalAyahsInSurah) of the Surah, using offline downloaded
+     * Mishary Alafasy audio files when available or streaming/cached URLs seamlessly.
+     */
+    fun toggleQuranFullSurah(
+        context: Context,
+        surahNumber: Int,
+        totalAyahsInSurah: Int = QuranGlobalAyahMapper.ayahCountInSurah(surahNumber)
+    ) {
+        val app = context.applicationContext
+        appContext = app
+        val key = surahFullKey(surahNumber)
+        if (handleSameKeyToggle(key)) return
+
+        val count = totalAyahsInSurah.coerceAtLeast(1)
+        startNewPlayback(
+            app = app,
+            key = key,
+            reciterLabel = "Mishary Rashid Alafasy",
+            nextPrefetchAyah = null
+        ) {
+            buildQuranFullSurahAttempts(app, surahNumber, count)
+        }
+    }
+
     /**
      * Direct Play / Pause / Resume toggle for an Arabic Dua or Ziyarat paragraph section.
      */
@@ -548,6 +576,42 @@ object VerseAudioPlaybackManager {
             )
         }
         return list
+    }
+
+    private fun buildQuranFullSurahAttempts(
+        app: Context,
+        surahNumber: Int,
+        totalAyahsInSurah: Int
+    ): List<PlaybackAttempt> {
+        val attempts = mutableListOf<PlaybackAttempt>()
+        for (mirrorIdx in listOf(0, 1, 2)) {
+            val items = mutableListOf<MediaItem>()
+            val cacheUrls = mutableListOf<String>()
+            for (ayah in 1..totalAyahsInSurah) {
+                val legacyFile = legacyMisharyCacheFile(app, surahNumber, ayah)
+                if (legacyFile.exists() && legacyFile.length() > 1500L) {
+                    items.add(MediaItem.fromUri(Uri.fromFile(legacyFile)))
+                } else {
+                    val candidateUrl = QuranGlobalAyahMapper
+                        .candidateUrlsForAyah(surahNumber, ayah)
+                        .getOrNull(mirrorIdx) ?: continue
+                    items.add(MediaItem.fromUri(candidateUrl))
+                    cacheUrls.add(candidateUrl)
+                }
+            }
+            if (items.isNotEmpty()) {
+                val allLocal = cacheUrls.isEmpty()
+                attempts.add(
+                    PlaybackAttempt(
+                        mediaItems = items,
+                        cacheKeyUrls = cacheUrls,
+                        isLocalFile = allLocal
+                    )
+                )
+                if (allLocal) break
+            }
+        }
+        return attempts
     }
 
     private suspend fun buildDuaAttempts(

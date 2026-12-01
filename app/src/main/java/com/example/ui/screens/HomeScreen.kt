@@ -979,19 +979,18 @@ fun HomeScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .drawWithCache {
-                                val cornerR = size.height / 2f
-                                val pillRect = RectF(0f, 0f, size.width, size.height)
-                                val fillPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
-                                    style = AndroidPaint.Style.FILL
-                                }
+                                val cornerR = CornerRadius(size.height / 2f, size.height / 2f)
                                 onDrawBehind {
-                                    fillPaint.color = sampleSmoothSearchColorArgb(
-                                        isDark = isDark,
-                                        phase = (rainbowPhaseState.value * 0.93f + 0.34f) % 1f
+                                    val fillColor = Color(
+                                        sampleSmoothSearchColorArgb(
+                                            isDark = isDark,
+                                            phase = (rainbowPhaseState.value * 0.93f + 0.34f) % 1f
+                                        )
                                     )
-                                    drawIntoCanvas { canvas ->
-                                        canvas.nativeCanvas.drawRoundRect(pillRect, cornerR, cornerR, fillPaint)
-                                    }
+                                    drawRoundRect(
+                                        color = fillColor,
+                                        cornerRadius = cornerR
+                                    )
                                 }
                             }
                             .padding(horizontal = 14.dp),
@@ -1822,9 +1821,9 @@ private fun ClassicIslamicMenuCard(
                 scaleY = pressScale
             }
             .animatedSmoothRainbowBorder(
-                phaseProvider = rainbowPhaseProvider,
+                phaseProvider = { 0f },
                 phaseOffset = phaseOffset,
-                speedMultiplier = speedMultiplier,
+                speedMultiplier = 0f,
                 cornerRadiusDp = 18.dp,
                 strokeWidthDp = if (isDark) 1.55.dp else 1.45.dp,
                 emphasisProvider = { borderEmphasis },

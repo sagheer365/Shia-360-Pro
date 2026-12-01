@@ -375,27 +375,27 @@ private class AyahOvalReplacementSpan(
 
     val lastDrawnBounds = RectF()
 
-    private val sideMarginPx: Float = (if (isSmallRoundCircle) 3.4f else 4.2f) * density
+    private val sideMarginPx: Float = (if (isSmallRoundCircle) 2.8f else 3.0f) * density
     private val pillHeightPx: Float = when {
-        isSmallRoundCircle -> (arabicTextSizePx * 0.58f).coerceIn(15.5f * density, 23.5f * density)
-        isCompactOrb -> (arabicTextSizePx * 0.78f).coerceIn(20f * density, 35f * density)
-        else -> (arabicTextSizePx * 0.82f).coerceIn(20f * density, 35f * density)
+        isSmallRoundCircle -> (arabicTextSizePx * 0.46f).coerceIn(12.5f * density, 19.0f * density)
+        isCompactOrb -> (arabicTextSizePx * 0.54f).coerceIn(14.0f * density, 22.0f * density)
+        else -> (arabicTextSizePx * 0.56f).coerceIn(14.5f * density, 22.5f * density)
     }
 
-    private val playIconSizePx: Float = if (showPlayTriangle) (13.0f * density) else 0f
-    private val playGapPx: Float = if (showPlayTriangle) (5.5f * density) else 0f
+    private val playIconSizePx: Float = if (showPlayTriangle) (10.5f * density) else 0f
+    private val playGapPx: Float = if (showPlayTriangle) (3.8f * density) else 0f
     private val playReservePx: Float = if (showPlayTriangle) (playIconSizePx + playGapPx) else 0f
 
     private val pillWidthPx: Float = if (isSmallRoundCircle) {
         pillHeightPx // True compact round circle in Quran Reading Mode
     } else {
         val aspect = when {
-            isCompactOrb && label.length <= 2 -> 1.50f
-            isCompactOrb -> 1.66f
-            label.length <= 3 -> 1.64f
-            label.length == 4 -> 1.78f
-            label.length == 5 -> 1.94f
-            else -> 2.10f
+            isCompactOrb && label.length <= 2 -> 1.38f
+            isCompactOrb -> 1.50f
+            label.length <= 3 -> 1.48f
+            label.length == 4 -> 1.60f
+            label.length == 5 -> 1.72f
+            else -> 1.85f
         }
         pillHeightPx * aspect
     }
@@ -444,19 +444,19 @@ private class AyahOvalReplacementSpan(
             when {
                 label.length <= 1 -> 0.50f
                 label.length == 2 -> 0.44f
-                else -> 0.35f
+                else -> 0.36f
             }
         } else {
             when {
-                label.length <= 2 -> 0.50f
-                label.length == 3 -> 0.47f
-                label.length == 4 -> 0.43f
-                label.length == 5 -> 0.39f
+                label.length <= 2 -> 0.48f
+                label.length == 3 -> 0.45f
+                label.length == 4 -> 0.42f
+                label.length == 5 -> 0.38f
                 else -> 0.35f
             }
         }
-        val minSize = (if (isSmallRoundCircle) 7.2f else 8.5f) * density
-        val maxSize = (if (isSmallRoundCircle) 13.0f else 16.0f) * density
+        val minSize = (if (isSmallRoundCircle) 6.5f else 6.8f) * density
+        val maxSize = (if (isSmallRoundCircle) 11.2f else 11.8f) * density
         textSize = (pillHeightPx * scale).coerceIn(minSize, maxSize)
     }
 
