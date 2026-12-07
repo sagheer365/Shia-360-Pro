@@ -144,10 +144,10 @@ object OfflineMisharyReciter {
     private val BISMILLAH_CORE_TOKENS = listOf("بسم", "الله", "الرحمن", "الرحيم")
     private val ARABIC_DIACRITICS_REGEX = Regex("[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640\\u200C-\\u200F\\u2060]")
 
-    // Measured Tartil recitation cadence (0.67f speed) with natural 1.0f pitch
+    // Measured Tartil recitation cadence (0.67f speed) with lighter, higher-pitched clear male tenor tone
     private const val TARTIL_SPEECH_RATE = 0.67f
-    private const val CLEAR_MALE_PITCH = 1.0f
-    private const val CLEAR_DEFAULT_PITCH = 1.0f
+    private const val CLEAR_MALE_PITCH = 1.24f
+    private const val CLEAR_DEFAULT_PITCH = 1.18f
 
     // Quranic meta-ornaments & silent marks (preserves Harakaat, Shaddah, Sukoon \u06E1/\u0652, Iqlab \u06E2, Tanween, Madda)
     private val WAQF_PAUSE_MARKS_REGEX = Regex("[\\u06D6\\u06D7\\u06D8\\u06DA]") // ۖ ۗ ۘ ۚ
@@ -1130,7 +1130,7 @@ object OfflineMisharyReciter {
             val cacheDir = File(app.cacheDir, "arabic_tone_window_cache").apply {
                 if (!exists()) mkdirs()
             }
-            val cacheKey = sha256Short("tone_v1_${TARTIL_SPEECH_RATE}_${CLEAR_MALE_PITCH}_$joinedPhrase")
+            val cacheKey = sha256Short("tone_v2_${TARTIL_SPEECH_RATE}_${CLEAR_MALE_PITCH}_$joinedPhrase")
             val tonedWav = File(cacheDir, "w_$cacheKey.wav")
 
             var wavReady = tonedWav.exists() && tonedWav.length() > 1500L
@@ -1628,8 +1628,8 @@ object OfflineMisharyReciter {
         }
 
         val dcOffset = (dcSum / totalFrames).toFloat()
-        // Stage 1: Clean 85 Hz 1-pole high-pass filter to clear sub-bass rumble while keeping warm Qari fundamentals
-        val hpAlpha = (1.0f - (2.0f * PI.toFloat() * 85.0f / sampleRate.toFloat())).coerceIn(0.94f, 0.988f)
+        // Stage 1: Clean 145 Hz 1-pole high-pass filter to trim heavy bass chestiness for a lighter, slimmer voice
+        val hpAlpha = (1.0f - (2.0f * PI.toFloat() * 145.0f / sampleRate.toFloat())).coerceIn(0.92f, 0.985f)
         var prevIn = 0f
         var prevHp = 0f
         for (i in 0 until totalFrames) {
@@ -1640,10 +1640,11 @@ object OfflineMisharyReciter {
             mono[i] = hp
         }
 
-        // Stage 2: Classical Arabic Qira'at Studio EQ (pharyngeal warmth + Huroof clarity + TTS de-harshing)
-        applyPeakingBiquadInPlace(mono, sampleRate, centerHz = 215f, gainDb = 2.6f, q = 0.85f)
-        applyPeakingBiquadInPlace(mono, sampleRate, centerHz = 2650f, gainDb = 2.4f, q = 1.10f)
-        applyHighShelfBiquadInPlace(mono, sampleRate, cutoffHz = 5800f, gainDb = -2.5f, q = 0.707f)
+        // Stage 2: Light Tenor Arabic Qira'at Studio EQ (reduce heavy low-mid thickness + crisp bright Arabic articulation)
+        applyPeakingBiquadInPlace(mono, sampleRate, centerHz = 200f, gainDb = -2.5f, q = 0.90f)
+        applyPeakingBiquadInPlace(mono, sampleRate, centerHz = 2800f, gainDb = 2.8f, q = 1.00f)
+        applyPeakingBiquadInPlace(mono, sampleRate, centerHz = 4200f, gainDb = 1.5f, q = 0.90f)
+        applyHighShelfBiquadInPlace(mono, sampleRate, cutoffHz = 6500f, gainDb = -1.8f, q = 0.707f)
 
         // Stage 3: Velvet Masjid / Tilawat Hall Acoustics (early reflections + 4-comb damped Schroeder reverb + 2 all-pass diffusers)
         val tailFrames = (sampleRate * 0.42f).toInt().coerceAtLeast(1)

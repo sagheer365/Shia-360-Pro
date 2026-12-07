@@ -686,13 +686,13 @@ object VerseAudioPlaybackManager {
                 val wavCacheDir = File(app.filesDir, "dua_paragraph_wav_cache").apply {
                     if (!exists()) mkdirs()
                     listFiles()?.forEach { f ->
-                        if (!f.name.startsWith("p_v10_")) runCatching { f.delete() }
+                        if (!f.name.startsWith("p_v11_")) runCatching { f.delete() }
                     }
                 }
                 val hash = sha256Short("${entryId}_${paragraphIdx}_${plan.arabicText}")
-                val cachedWav = File(wavCacheDir, "p_v10_$hash.wav")
+                val cachedWav = File(wavCacheDir, "p_v11_$hash.wav")
                 if (!cachedWav.exists() || cachedWav.length() < 1500L) {
-                    val tmp = File(wavCacheDir, "p_v10_${hash}.tmp.wav")
+                    val tmp = File(wavCacheDir, "p_v11_${hash}.tmp.wav")
                     val ok = OfflineMisharyReciter.synthesizeParagraphMaleBaritoneWav(
                         context = app,
                         arabicParagraph = plan.arabicText,
