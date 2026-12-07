@@ -254,10 +254,23 @@ object PrayerNotificationHelper {
     @Synchronized
     fun markPrayerDeliveredIfNew(context: Context, deliveryKey: String): Boolean {
         if (deliveryKey.isBlank()) return true
+        val datePrefix = deliveryKey.substringBefore('_')
+        if (deliveredPrayerKeysMemory.size > 24 && datePrefix.isNotBlank()) {
+            deliveredPrayerKeysMemory.removeAll { !it.startsWith("${datePrefix}_") }
+        }
         if (!deliveredPrayerKeysMemory.add(deliveryKey)) return false
         val prefs = context.applicationContext.getSharedPreferences(DEDUP_PREFS_NAME, Context.MODE_PRIVATE)
         if (prefs.getBoolean(deliveryKey, false)) return false
-        prefs.edit().putBoolean(deliveryKey, true).apply()
+        val editor = prefs.edit().putBoolean(deliveryKey, true)
+        val allEntries = prefs.all
+        if (allEntries.size > 24 && datePrefix.isNotBlank()) {
+            for (existingKey in allEntries.keys) {
+                if (!existingKey.startsWith("${datePrefix}_")) {
+                    editor.remove(existingKey)
+                }
+            }
+        }
+        editor.apply()
         return true
     }
 

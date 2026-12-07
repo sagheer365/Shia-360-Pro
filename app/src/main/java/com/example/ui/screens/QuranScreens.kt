@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -11,8 +16,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,12 +50,14 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -80,10 +89,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
@@ -98,6 +109,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -139,13 +151,81 @@ private fun stripArabicDiacritics(text: String): String =
         .replace(ARABIC_DIACRITICS_REGEX, "")
         .trim()
 
+private fun buildAyahShareText(
+    surah: Surah,
+    ayah: Ayah,
+    includeUrdu: Boolean = true,
+    includeEnglish: Boolean = false
+): String = buildString {
+    appendLine(ayah.arabic.trim())
+    if (includeUrdu && ayah.urduTranslation.isNotBlank()) {
+        appendLine()
+        appendLine(ayah.urduTranslation.trim())
+    }
+    if (includeEnglish && ayah.translation.isNotBlank()) {
+        appendLine()
+        appendLine(ayah.translation.trim())
+    }
+    appendLine()
+    append("— القرآن الكريم (${surah.arabicName} • Surah ${surah.englishName} ${surah.number}:${ayah.number})")
+}
+
+private fun shareQuranAyah(
+    context: Context,
+    surah: Surah,
+    ayah: Ayah,
+    includeUrdu: Boolean = true,
+    includeEnglish: Boolean = false
+) {
+    val formattedText = buildAyahShareText(
+        surah = surah,
+        ayah = ayah,
+        includeUrdu = includeUrdu,
+        includeEnglish = includeEnglish
+    )
+    runCatching {
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Surah ${surah.englishName} (${surah.number}:${ayah.number})")
+            putExtra(Intent.EXTRA_TEXT, formattedText)
+        }
+        val chooser = Intent.createChooser(sendIntent, "Share Ayah ${surah.number}:${ayah.number}").apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(chooser)
+    }
+}
+
+private fun copyQuranAyahToClipboard(
+    context: Context,
+    surah: Surah,
+    ayah: Ayah,
+    includeUrdu: Boolean = true,
+    includeEnglish: Boolean = false
+) {
+    val formattedText = buildAyahShareText(
+        surah = surah,
+        ayah = ayah,
+        includeUrdu = includeUrdu,
+        includeEnglish = includeEnglish
+    )
+    runCatching {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(
+            ClipData.newPlainText("Quran ${surah.number}:${ayah.number}", formattedText)
+        )
+        Toast.makeText(context, "آیت ${surah.number}:${ayah.number} کاپی ہو گئی", Toast.LENGTH_SHORT).show()
+    }
+}
+
 @Composable
 fun QuranListScreen(
     surahs: List<Surah>,
     onSelectSurah: (Int) -> Unit,
     preferences: UserPreferences = UserPreferences(),
     onBack: (() -> Unit)? = null,
-    onOpenSearch: (() -> Unit)? = null
+    onOpenSearch: (() -> Unit)? = null,
+    onSelectSurahAyah: ((Int, Int) -> Unit)? = null
 ) {
     if (onBack != null) {
         BackHandler(onBack = onBack)
@@ -154,6 +234,14 @@ fun QuranListScreen(
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val crimsonColor = if (isDark) Color(0xFFEF5350) else Color(0xFF9E0B0F)
     val dividerColor = if (isDark) Color(0xFF2D3833) else Color(0xFFC4C4C4)
+    val sortedBookmarks = remember(preferences.quranBookmarks) {
+        preferences.quranBookmarks.mapNotNull { key ->
+            val parts = key.split(':')
+            val s = parts.getOrNull(0)?.toIntOrNull()
+            val a = parts.getOrNull(1)?.toIntOrNull()
+            if (s != null && a != null && s > 0 && a > 0) s to a else null
+        }.sortedWith(compareBy<Pair<Int, Int>> { it.first }.thenBy { it.second })
+    }
 
     Box(
         modifier = Modifier
@@ -203,6 +291,55 @@ fun QuranListScreen(
                     .height(2.dp)
                     .background(Color(0xFFD32F2F))
             )
+
+            if (sortedBookmarks.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .testTag("quran_bookmarks_bar"),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Bookmark,
+                        contentDescription = "Bookmarks",
+                        tint = Color(0xFFD4AF37),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    sortedBookmarks.forEach { (sNum, aNum) ->
+                        val surahName = surahs.firstOrNull { it.number == sNum }?.englishName ?: "Surah $sNum"
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
+                            border = BorderStroke(1.dp, Color(0xFFD4AF37).copy(alpha = 0.65f)),
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable {
+                                    if (onSelectSurahAyah != null) {
+                                        onSelectSurahAyah(sNum, aNum)
+                                    } else {
+                                        onSelectSurah(sNum)
+                                    }
+                                }
+                                .testTag("quran_bookmark_chip_${sNum}_${aNum}")
+                        ) {
+                            Text(
+                                text = "$surahName ($sNum:$aNum)",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                }
+                HorizontalDivider(
+                    color = dividerColor.copy(alpha = 0.55f),
+                    thickness = 0.6.dp
+                )
+            }
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -365,6 +502,7 @@ fun SurahDetailScreen(
     }
 
     var expandedTafsirAyah by remember { mutableStateOf<Int?>(null) }
+    var longPressedAyah by remember(surah.number) { mutableStateOf<Ayah?>(null) }
     var readerMode by remember(preferences.showQuranTranslation, initialAyahNumber) {
         mutableStateOf(
             if (initialAyahNumber > 0 || preferences.showQuranTranslation) {
@@ -836,6 +974,7 @@ fun SurahDetailScreen(
                         items = readingModeChunks,
                         key = { chunk -> "reading_chunk_${chunk.first().number}" }
                     ) { chunk ->
+                        val haptic = LocalHapticFeedback.current
                         ContinuousArabicMushafBlock(
                             surahNumber = surah.number,
                             ayahs = chunk,
@@ -859,6 +998,12 @@ fun SurahDetailScreen(
                                     ayahNumber = aNum,
                                     totalAyahsInSurah = surah.ayahCount
                                 )
+                            },
+                            onLongPressAyah = { _, aNum ->
+                                surah.ayahs.firstOrNull { it.number == aNum }?.let { targetAyah ->
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    longPressedAyah = targetAyah
+                                }
                             }
                         )
                     }
@@ -867,6 +1012,7 @@ fun SurahDetailScreen(
                         val isTafsirOpen = expandedTafsirAyah == ayah.number
                         val bookmarkKey = "${surah.number}:${ayah.number}"
                         val isBookmarked = preferences.quranBookmarks.contains(bookmarkKey)
+                        val haptic = LocalHapticFeedback.current
 
                         MushafAyahBlock(
                             surah = surah,
@@ -913,6 +1059,10 @@ fun SurahDetailScreen(
                                 if (preferences.rememberLastReadQuran) {
                                     onSaveLastRead(surah.number, ayah.number)
                                 }
+                            },
+                            onLongPressAyah = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                longPressedAyah = ayah
                             }
                         )
                         HorizontalDivider(
@@ -922,6 +1072,52 @@ fun SurahDetailScreen(
                     }
                 }
             }
+        }
+
+        val activeLongPressedAyah = longPressedAyah
+        if (activeLongPressedAyah != null) {
+            val bookmarkKey = "${surah.number}:${activeLongPressedAyah.number}"
+            val isBookmarked = preferences.quranBookmarks.contains(bookmarkKey)
+            AyahLongPressActionDialog(
+                surah = surah,
+                ayah = activeLongPressedAyah,
+                isBookmarked = isBookmarked,
+                onDismiss = { longPressedAyah = null },
+                onToggleBookmark = {
+                    val willBookmark = !isBookmarked
+                    onToggleBookmark(surah.number, activeLongPressedAyah.number)
+                    if (preferences.rememberLastReadQuran) {
+                        onSaveLastRead(surah.number, activeLongPressedAyah.number)
+                    }
+                    val toastMsg = if (willBookmark) {
+                        "آیت ${surah.number}:${activeLongPressedAyah.number} بک مارک ہو گئی"
+                    } else {
+                        "آیت ${surah.number}:${activeLongPressedAyah.number} بک مارک سے ہٹا دی گئی"
+                    }
+                    Toast.makeText(context, toastMsg, Toast.LENGTH_SHORT).show()
+                    longPressedAyah = null
+                },
+                onShareAyah = {
+                    shareQuranAyah(
+                        context = context,
+                        surah = surah,
+                        ayah = activeLongPressedAyah,
+                        includeUrdu = true,
+                        includeEnglish = preferences.showTranslation
+                    )
+                    longPressedAyah = null
+                },
+                onCopyAyah = {
+                    copyQuranAyahToClipboard(
+                        context = context,
+                        surah = surah,
+                        ayah = activeLongPressedAyah,
+                        includeUrdu = true,
+                        includeEnglish = preferences.showTranslation
+                    )
+                    longPressedAyah = null
+                }
+            )
         }
     }
 }
@@ -1255,7 +1451,8 @@ private fun ContinuousArabicMushafBlock(
     recitationState: RecitationWindowState = RecitationWindowState(),
     verseAudioState: VerseAudioState = VerseAudioState(),
     onTapToken: (String, List<ArabicWordToken>, Int) -> Unit = { _, _, _ -> },
-    onTapAyahPlay: (Int, Int) -> Unit = { _, _ -> }
+    onTapAyahPlay: (Int, Int) -> Unit = { _, _ -> },
+    onLongPressAyah: (Int, Int) -> Unit = { _, _ -> }
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val circleRingColor = if (isDark) Color(0xFFE0E0E0) else Color(0xFF000000)
@@ -1302,6 +1499,7 @@ private fun ContinuousArabicMushafBlock(
             showInlinePlayTriangles = false,
             verseAudioState = verseAudioState,
             onTapAyahPlay = onTapAyahPlay,
+            onLongPressAyah = onLongPressAyah,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("continuous_reading_block_${ayahs.first().number}")
@@ -1317,6 +1515,7 @@ private fun ContinuousArabicMushafBlock(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MushafAyahBlock(
     surah: Surah,
@@ -1339,7 +1538,8 @@ private fun MushafAyahBlock(
     onTapToken: (String, List<ArabicWordToken>, Int) -> Unit = { _, _, _ -> },
     onSelectQuranTafsir: (QuranTafsirSelection) -> Unit = {},
     onToggleBookmark: () -> Unit,
-    onToggleTafsir: () -> Unit
+    onToggleTafsir: () -> Unit,
+    onLongPressAyah: () -> Unit = {}
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val circleRingColor = if (isDark) Color(0xFFE0E0E0) else Color(0xFF000000)
@@ -1391,6 +1591,11 @@ private fun MushafAyahBlock(
                     else -> Modifier.padding(horizontal = 2.dp, vertical = 6.dp)
                 }
             )
+            .combinedClickable(
+                onClick = {},
+                onLongClick = onLongPressAyah
+            )
+            .testTag("quran_ayah_block_${ayah.number}")
     ) {
         MushafJustifiedArabicText(
             model = mushafModel,
@@ -1407,6 +1612,7 @@ private fun MushafAyahBlock(
             showInlinePlayTriangles = true,
             verseAudioState = verseAudioState,
             onTapAyahPlay = { _, _ -> onTogglePlayAyah() },
+            onLongPressAyah = { _, _ -> onLongPressAyah() },
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("quran_ayah_arabic_${ayah.number}")
@@ -1472,11 +1678,12 @@ private fun MushafAyahBlock(
             )
         }
 
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .offset(y = (-4).dp),
-            contentAlignment = Alignment.CenterStart
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = "تفسير (${selectedQuranTafsir.urduTitle})",
@@ -1489,6 +1696,25 @@ private fun MushafAyahBlock(
                     .padding(vertical = 2.dp, horizontal = 4.dp)
                     .testTag("tafsir_toggle_${ayah.number}")
             )
+
+            if (isBookmarked) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(onClick = onToggleBookmark)
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .testTag("ayah_bookmarked_badge_${ayah.number}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Bookmark,
+                        contentDescription = "Bookmarked Ayah",
+                        tint = Color(0xFFD4AF37),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
         }
 
         AnimatedVisibility(visible = isTafsirExpanded) {
@@ -1557,6 +1783,256 @@ private fun MushafAyahBlock(
                                 lineBreak = LineBreak.Simple
                             ),
                             modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AyahLongPressActionDialog(
+    surah: Surah,
+    ayah: Ayah,
+    isBookmarked: Boolean,
+    onDismiss: () -> Unit,
+    onToggleBookmark: () -> Unit,
+    onShareAyah: () -> Unit,
+    onCopyAyah: () -> Unit
+) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val goldAccent = Color(0xFFD4AF37)
+    val crimsonAccent = if (isDark) Color(0xFFEF5350) else Color(0xFF9E0B0F)
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, goldAccent.copy(alpha = 0.55f)),
+            tonalElevation = 6.dp,
+            shadowElevation = 10.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("ayah_long_press_dialog")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Header: Surah Name + Ayah Reference + Close button
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "${surah.arabicName} • آیت ${ayah.number}",
+                            fontFamily = JameelNooriNastaliqFontFamily,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = crimsonAccent
+                        )
+                        Text(
+                            text = "Surah ${surah.englishName} (${surah.number}:${ayah.number})",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .testTag("ayah_action_close_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                // Ayah Preview Box
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Text(
+                                text = ayah.arabic.trim(),
+                                fontFamily = ScheherazadeNewFontFamily,
+                                fontSize = 21.sp,
+                                lineHeight = 34.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (ayah.urduTranslation.isNotBlank()) {
+                                Text(
+                                    text = ayah.urduTranslation.trim(),
+                                    fontFamily = JameelNooriNastaliqFontFamily,
+                                    fontSize = 15.sp,
+                                    lineHeight = 25.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 1. Bookmark / Remove Bookmark Action Button
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isBookmarked) {
+                        goldAccent.copy(alpha = 0.18f)
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                    },
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (isBookmarked) goldAccent else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onToggleBookmark)
+                        .testTag("ayah_action_bookmark_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                contentDescription = if (isBookmarked) "Remove Bookmark" else "Bookmark Ayah",
+                                tint = if (isBookmarked) goldAccent else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Text(
+                                text = if (isBookmarked) "Remove Bookmark" else "Bookmark Ayah",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Text(
+                            text = if (isBookmarked) "بک مارک ہٹائیں" else "بک مارک کریں",
+                            fontFamily = JameelNooriNastaliqFontFamily,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isBookmarked) goldAccent else MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                // 2. Share Ayah Action Button
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onShareAyah)
+                        .testTag("ayah_action_share_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = "Share Ayah",
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(21.dp)
+                            )
+                            Text(
+                                text = "Share Ayah",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Text(
+                            text = "آیت شیئر کریں",
+                            fontFamily = JameelNooriNastaliqFontFamily,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+
+                // 3. Copy Ayah Action Button
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onCopyAyah)
+                        .testTag("ayah_action_copy_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = "Copy Ayah",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "Copy Ayah",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Text(
+                            text = "کاپی کریں",
+                            fontFamily = JameelNooriNastaliqFontFamily,
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

@@ -2599,22 +2599,38 @@
       "category": "Daily Ta'qibat",
       "title": "Tasbih-e-Fatimah (SA) & Post-Salah Ta'qibat",
       "arabicTitle": "تَسْبِيحُ الزَّهْرَاء وَالتَّعْقِيبَات",
+      "urduTitle": "تسبیح حضرت فاطمہ زہراؑ اور تعقیباتِ نماز",
       "timing": "After Every Obligatory Prayer & Before Sleep",
+      "urduTiming": "ہر واجب نماز کے فوراً بعد اور رات کو سونے سے پہلے",
       "description": "Gifted by the Holy Prophet (SAW) to Lady Fatima al-Zahra (SA): 34× Allahu Akbar, 33× Alhamdulillah, 33× Subhanallah, followed by Sajdah of Shukr.",
+      "urduDescription": "یہ عمل رسولِ خدا ﷺ کا اپنی لاڈلی بیٹی سیدہ فاطمہ زہراؑ کو عطا کردہ وہ عظیم روحانی تحفہ ہے جسے ہر واجب نماز کے سلام کے فوراً بعد اور سونے سے پہلے پڑھا جاتا ہے۔ اس کے ساتھ سجدۂ شکر اور تعقیباتِ نماز شامل ہیں۔",
+      "urduHowToPerform": "نماز کا سلام پھیرنے کے بعد قبلہ رخ بیٹھے رہیں، درمیان میں کسی سے بات کیے بغیر پہلے 34 مرتبہ ’اللّٰہ اکبر‘، پھر 33 مرتبہ ’الحمد للّٰہ‘ اور پھر 33 مرتبہ ’سبحان اللّٰہ‘ پڑھیں (کل 100 دانے)۔ اس کے بعد پیشانی سجدہ گاہ (خاکِ پاک) پر رکھ کر سجدۂ شکر ادا کریں۔",
+      "urduWhyPerform": "امام جعفر صادقؑ فرماتے ہیں: ’ہر روز واجب نماز کے بعد تسبیحِ حضرت زہراؑ پڑھنا میرے نزدیک روزانہ ہزار رکعت مستحب نماز پڑھنے سے زیادہ محبوب ہے۔‘ یہ عمل انسان کے نامۂ اعمال میں ذکرِ کثیر لکھتا ہے، گناہوں کی بخشش کا سبب بنتا ہے اور دل و جسم کی تھکن دور کرتا ہے۔",
+      "source": "Mafatih al-Jinan & Al-Kafi Vol. 3",
+      "completionStatus": "complete",
+      "verificationStatus": "verified",
       "items": [
         {
           "heading": "Tasbih al-Zahra (SA) — 100 Counts",
+          "urduHeading": "تسبیح حضرت فاطمہ زہراؑ (100 مرتبہ)",
           "instruction": "Recite 34 times Allahu Akbar, 33 times Alhamdulillah, and 33 times Subhanallah without speaking between them.",
-          "arabic": "اللَّهُ أَكْبَرُ (٣٤) ۝ الْحَمْدُ لِلَّهِ (٣٣) ۝ سُبْحَانَ اللَّهِ (٣٣)",
-          "transliteration": "Allāhu Akbar (34×) • Al-ḥamdu lillāh (33×) • Subḥānallāh (33×)",
-          "translation": "Allah is the Greatest (34×) • All praise is for Allah (33×) • Glory be to Allah (33×)"
+          "urduInstruction": "نماز ختم ہوتے ہی سکون کے ساتھ پہلے 34 مرتبہ اللّٰہ اکبر، پھر 33 مرتبہ الحمد للّٰہ اور آخر میں 33 مرتبہ سبحان اللّٰہ پڑھیں۔ تسبیح کے آخر میں ایک مرتبہ ’لا الٰہ الا اللّٰہ‘ کہنا مستحب ہے۔",
+          "urduWhyPerform": "تسبیحِ زہراؑ نماز کی قبولیت کی مہر ہے؛ امام محمد باقرؑ کے فرمان کے مطابق جو شخص تسبیحِ حضرت زہراؑ پڑھنے کے بعد استغفار کرے تو اللہ تعالیٰ اس کی مغفرت فرماتا ہے اور میزانِ اعمال میں اللّٰہ اکبر سے بڑھ کر کوئی چیز وزنی نہیں۔",
+          "arabic": "اللَّهُ أَكْبَرُ (٣٤) ۝ الْحَمْدُ لِلَّهِ (٣٣) ۝ سُبْحَانَ اللَّهِ (٣٣) ۝ لَا إِلَٰهَ إِلَّا اللَّهُ (١)",
+          "transliteration": "Allāhu Akbar (34×) • Al-ḥamdu lillāh (33×) • Subḥānallāh (33×) • Lā ilāha illallāh (1×)",
+          "translation": "Allah is the Greatest (34×) • All praise is for Allah (33×) • Glory be to Allah (33×) • There is no god except Allah (1×).",
+          "urduTranslation": "اللہ سب سے بڑا ہے (34 مرتبہ) ۝ تمام تعریفیں اللہ ہی کے لیے ہیں (33 مرتبہ) ۝ پاک و بے عیب ہے اللہ کی ذات (33 مرتبہ) ۝ اللہ کے سوا کوئی معبود نہیں (1 مرتبہ)۔"
         },
         {
           "heading": "Sajdah al-Shukr (Prostration of Gratitude)",
+          "urduHeading": "سجدۂ شکر (نماز کے بعد شکرانے کا سجدہ)",
           "instruction": "Rest your forehead on the earth/Turbah after Salah and thank Allah for His guidance.",
+          "urduInstruction": "تسبیحِ زہراؑ کے بعد اپنی پیشانی خاکِ شفا یا سجدہ گاہ پر رکھیں اور کم از کم تین مرتبہ (یا سو مرتبہ) ’شکراً للّٰہ‘ یا ’عفواً‘ کہیں اور اپنے مومن بھائیوں کے لیے دعا کریں۔",
+          "urduWhyPerform": "امام علی رضاؑ فرماتے ہیں کہ نماز کے بعد سجدۂ شکر ادا کرنا بندے کی طرف سے اللہ کا شکر ہے کہ اس نے اسے اپنا فرض ادا کرنے کی توفیق دی، اور اس سجدے سے اللہ تعالیٰ فرشتوں پر فخر فرماتا ہے اور بندے کے درجات بلند کرتا ہے۔",
           "arabic": "شُكْرًا لِلَّهِ، شُكْرًا لِلَّهِ، شُكْرًا لِلَّهِ",
           "transliteration": "Shukran lillāh (3× or 100×)",
-          "translation": "Thanks be to Allah."
+          "translation": "Thanks be to Allah (3 times or 100 times).",
+          "urduTranslation": "اللہ کا شکر ہے، اللہ کا شکر ہے، اللہ کا شکر ہے۔"
         }
       ]
     },
@@ -2623,22 +2639,38 @@
       "category": "Thursday Night & Friday",
       "title": "A'mal of Shab-e-Jumu'ah & Friday",
       "arabicTitle": "أَعْمَالُ لَيْلَةِ الْجُمُعَةِ وَيَوْمِهَا",
+      "urduTitle": "اعمالِ شبِ جمعہ اور روزِ جمعہ",
       "timing": "Thursday Sunset through Friday Sunset",
+      "urduTiming": "جمعرات کو غروبِ آفتاب (شبِ جمعہ) سے لے کر جمعہ کے غروبِ آفتاب تک",
       "description": "Friday is the Eid of believers in Shia tradition, dedicated to Salawat, Dua Kumayl, Dua Nudbah, Surah Al-Kahf, and Ghusl al-Jumu'ah.",
+      "urduDescription": "مفاتیح الجنان میں شبِ جمعہ اور روزِ جمعہ کو سید الایام اور مومنین کی عید قرار دیا گیا ہے۔ یہ وقت درود و صلوات، دعائے کمیل، غسلِ جمعہ، دعائے ندبہ اور امامِ زمانہ (عج) سے تجدیدِ عہد کے لیے مخصوص ہے۔",
+      "urduHowToPerform": "شبِ جمعہ (جمعرات کی رات) کثرت سے درود شریف اور دعائے کمیل پڑھیں۔ جمعہ کے دن صبح طلوعِ فجر سے زوال (ظہر) کے درمیان غسلِ جمعہ بجا لائیں، صبح کے وقت دعائے ندبہ اور زیارتِ امام زمانہ (عج) پڑھیں، اور عصرِ جمعہ کے بعد 100 مرتبہ صلوات و استغفار پڑھیں۔",
+      "urduWhyPerform": "امام محمد باقرؑ اور امام جعفر صادقؑ سے مروی ہے کہ شب و روزِ جمعہ میں نیکیوں کا ثواب کئی گنا بڑھا دیا جاتا ہے اور برائیاں مٹا دی جاتی ہیں۔ غسلِ جمعہ ایک جمعہ سے دوسرے جمعہ تک کے صغیرہ گناہوں کا کفارہ اور دل کی پاکیزگی کا ذریعہ ہے، جبکہ جمعہ کے دن درود بھیجنا سب سے افضل عمل ہے۔",
+      "source": "Mafatih al-Jinan (Sheikh Abbas Qummi)",
+      "completionStatus": "complete",
+      "verificationStatus": "verified",
       "items": [
         {
           "heading": "Abundant Salawat (Thursday Night & Friday)",
+          "urduHeading": "شب و روزِ جمعہ کثرت سے صلوات (درود شریف)",
           "instruction": "Recite Salawat frequently on Thursday night and Friday afternoon (especially 100 times after Asr).",
+          "urduInstruction": "شبِ جمعہ سے لے کر جمعہ کے غروب تک کم از کم 100 مرتبہ (اور ممکن ہو تو 1000 مرتبہ) محمد و آلِ محمدؑ پر درود بھیجیں اور ساتھ ’وعجل فرجھم‘ کا اضافہ کریں۔",
+          "urduWhyPerform": "امام جعفر صادقؑ فرماتے ہیں کہ جمعہ کے دن محمد و آلِ محمدؑ پر درود بھیجنے سے بڑھ کر کوئی عمل محبوب نہیں؛ یہ عمل چہرے کو قیامت کے دن نورانی بناتا ہے اور حاجات کی برآوری اور ظہورِ امامِ زمانہ (عج) میں تعجیل کا سبب بنتا ہے۔",
           "arabic": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَآلِ مُحَمَّدٍ وَعَجِّلْ فَرَجَهُمْ",
           "transliteration": "Allāhumma ṣalli 'alā Muḥammadin wa āli Muḥammad wa 'ajjil farajahum",
-          "translation": "O Allah, bless Muhammad and the family of Muhammad and hasten their relief."
+          "translation": "O Allah, bless Muhammad and the family of Muhammad and hasten their relief.",
+          "urduTranslation": "اے اللہ! حضرت محمدؐ اور آلِ محمدؑ پر رحمت و درود نازل فرما اور ان کے ظہور و کشائش میں تعجیل فرما۔"
         },
         {
-          "heading": "Ghusl al-Jumu'ah",
+          "heading": "Ghusl al-Jumu'ah (Friday Ritual Bath)",
+          "urduHeading": "غسلِ جمعہ (مستحبِ مؤکد)",
           "instruction": "Perform recommended Friday ritual bath between Fajr and Dhuhr with the intention of Ghusl al-Jumu'ah.",
-          "arabic": "أَغْتَسِلُ غُسْلَ الْجُمُعَةِ قُرْبَةً إِلَى اللَّهِ تَعَالَى",
-          "transliteration": "Aghtasilu ghuslal-jumu'ati qurbatan ilallāhi ta'ālā",
-          "translation": "I perform the Friday ritual bath to seek nearness to Allah, the Exalted."
+          "urduInstruction": "جمعہ کے دن اذانِ فجر سے ظہر (زوال) کے درمیان غسلِ جمعہ کی نیت قربةً الی اللہ کر کے پہلے سر و گردن، پھر جسم کا دایاں حصہ اور پھر بایاں حصہ دھوئیں اور غسل کے دوران یا بعد میں درج ذیل دعا پڑھیں۔",
+          "urduWhyPerform": "رسولِ اکرم ﷺ اور ائمہ اہلِ بیتؑ نے غسلِ جمعہ کی اتنی تاکید فرمائی ہے کہ اگر جمعہ کے دن زوال تک رہ جائے تو غروب تک یا ہفتے کے دن قضا کرنے کا حکم دیا ہے۔ اس سے ہفتہ بھر کے گناہ دھل جاتے ہیں اور روح و بدن کو طہارت ملتی ہے۔",
+          "arabic": "أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ وَأَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ، اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَآلِ مُحَمَّدٍ وَاجْعَلْنِي مِنَ التَّوَّابِينَ وَاجْعَلْنِي مِنَ الْمُتَطَهِّرِينَ",
+          "transliteration": "Ashhadu an lā ilāha illallāhu waḥdahū lā sharīka lah wa anna Muḥammadan 'abduhū wa rasūluh, Allāhumma ṣalli 'alā Muḥammadin wa āli Muḥammad waj'alnī minat-tawwābīna waj'alnī minal-mutaṭahhirīn.",
+          "translation": "I bear witness that there is no god except Allah, the One without partner, and that Muhammad is His servant and Messenger. O Allah, bless Muhammad and the family of Muhammad, and place me among the repentant and among the purified.",
+          "urduTranslation": "میں گواہی دیتا ہوں کہ اللہ کے سوا کوئی معبود نہیں، وہ یکتا ہے اس کا کوئی شریک نہیں اور محمدؐ اس کے بندے اور رسول ہیں۔ اے اللہ! محمد و آلِ محمدؑ پر درود بھیج اور مجھے توبہ کرنے والوں اور پاک رہنے والوں میں شامل فرما۔"
         }
       ]
     },
@@ -2647,22 +2679,38 @@
       "category": "Sacred Nights & Muharram",
       "title": "A'mal of Laylat al-Qadr (19th, 21st, 23rd Ramadan)",
       "arabicTitle": "أَعْمَالُ لَيَالِي الْقَدْر",
+      "urduTitle": "اعمالِ شبِ قدر (19، 21 اور 23 رمضان المبارک)",
       "timing": "Nights of 19, 21, and 23 Ramadan",
-      "description": "The blessed nights of divine decree and martyrdom of Imam Ali (AS): Ghusl, Quran on head, 100× Istighfar, Dua Jawshan Kabir, and Ziarat Imam Hussain (AS).",
+      "urduTiming": "ماہِ رمضان المبارک کی 19ویں، 21ویں اور 23ویں شب (مغرب سے طلوعِ فجر تک)",
+      "description": "The blessed nights of divine decree and martyrdom of Imam Ali (AS): Ghusl, 2-Rakat prayer, Quran on head, 100× Istighfar, Dua Jawshan Kabir, and Ziarat Imam Hussain (AS).",
+      "urduDescription": "شبِ قدر وہ عظیم الشان رات ہے جو قرآنِ مجید کے مطابق ہزار مہینوں سے افضل ہے اور جس میں فرشتے اور روح الامین تمام سال کے مقدرات لے کر امامِ زمانہ (عج) کی خدمت میں نازل ہوتے ہیں۔ انہیں راتوں میں امیر المومنین امام علیؑ کی ضربت اور شہادت کی یاد بھی منائی جاتی ہے۔",
+      "urduHowToPerform": "1) غروبِ آفتاب کے وقت غسلِ شبِ قدر کریں۔ 2) دو رکعت نمازِ شبِ قدر پڑھیں جس کی ہر رکعت میں سورہ فاتحہ کے بعد 7 مرتبہ سورہ اخلاص پڑھیں اور سلام کے بعد 70 مرتبہ ’أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ‘ کہیں۔ 3) قرآنِ مجید کھول کر سامنے رکھیں اور پھر سر پر رکھ کر اللہ اور چودہ معصومینؑ کا واسطہ دیں۔ 4) زیارتِ امام حسینؑ، دعائے جوشن کبیر اور 100 مرتبہ استغفار پڑھیں۔",
+      "urduWhyPerform": "شبِ قدر میں انسان کی پورے سال کی روزی، عمر، صحت اور تقدیر کے فیصلے لکھے جاتے ہیں۔ اس رات شب بیداری، استغفار اور قرآن و اہلِ بیتؑ کے توسل سے پچھلے تمام گناہ معاف ہوتے ہیں اور اگلے سال کے لیے خیر و برکت اور رحمتِ الٰہی مقدر ہوتی ہے۔",
+      "source": "Mafatih al-Jinan & Iqbal al-A'mal",
+      "completionStatus": "complete",
+      "verificationStatus": "verified",
       "items": [
         {
-          "heading": "Holding the Quran on the Head (Tawassul)",
-          "instruction": "Open the Holy Quran before you, place it gently upon your head, and invoke Allah by His Book and the Fourteen Masumeen (AS).",
-          "arabic": "اللَّهُمَّ إِنِّي أَسْأَلُكَ بِكِتَابِكَ الْمُنْزَلِ وَمَا فِيهِ وَفِيهِ اسْمُكَ الْأَكْبَرُ وَأَسْمَاؤُكَ الْحُسْنَى... بِكَ يَا اللَّهُ (١٠)",
-          "transliteration": "Allāhumma innī as'aluka bi-Kitābikal-munzali wa mā fīh... Bika yā Allāh (10×), Bi-Muḥammadin (10×), Bi-'Aliyyin (10×), Bi-Fāṭimata (10×)...",
-          "translation": "O Allah, I ask You by Your revealed Book and all that is within it... By You, O Allah (10×), by Muhammad (10×), by Ali (10×), by Fatima (10×)..."
+          "heading": "Holding the Quran on the Head (A'mal-e-Quran & Tawassul)",
+          "urduHeading": "قرآنِ مجید سر پر رکھ کر توسل کرنے کا عمل",
+          "instruction": "Open the Holy Quran before you, recite the opening supplication, then place the Quran gently upon your head and invoke Allah 10 times each by His Name and each of the Fourteen Masumeen (AS).",
+          "urduInstruction": "پہلے قرآنِ مجید کھول کر اپنے ہاتھوں میں سامنے رکھیں اور یہ دعا پڑھیں، پھر قرآن کو ادب کے ساتھ اپنے سر پر رکھیں اور دس دس مرتبہ ’بِكَ يَا اللّٰهُ‘، ’بِمُحَمَّدٍ‘، ’بِعَلِيٍّ‘، ’بِفَاطِمَةَ‘ اور تمام بارہ ائمہ معصومینؑ کے نام لے کر اپنی حاجات اور بخشش مانگیں۔",
+          "urduWhyPerform": "قرآن کو سر پر رکھنے کا مقصد اللہ کی کتاب اور اہلِ بیتِ اطہارؑ (ثقلین) کو شفیع بنانا اور یہ اقرار کرنا ہے کہ ہم قرآن و عترت کے حکم کو اپنے سر و آنکھوں پر رکھتے ہیں تاکہ اللہ ان کے صدقے ہماری گردن کو آتشِ جہنم سے آزاد فرمائے۔",
+          "arabic": "اللَّهُمَّ إِنِّي أَسْأَلُكَ بِكِتَابِكَ الْمُنْزَلِ وَمَا فِيهِ وَفِيهِ اسْمُكَ الْأَكْبَرُ وَأَسْمَاؤُكَ الْحُسْنَى وَمَا يُخَافُ وَيُرْجَى أَنْ تَجْعَلَنِي مِنْ عُتَقَائِكَ مِنَ النَّارِ — بِكَ يَا اللَّهُ (١٠) بِمُحَمَّدٍ (١٠) بِعَلِيٍّ (١٠) بِفَاطِمَةَ (١٠) بِالْحَسَنِ (١٠) بِالْحُسَيْنِ (١٠)",
+          "transliteration": "Allāhumma innī as'aluka bi-Kitābikal-munzali wa mā fīh wa fīhi ismukal-akbaru wa asmā'ukal-ḥusnā wa mā yukhāfu wa yurjā an taj'alanī min 'utaqā'ika minan-nār... Bika yā Allāh (10×), Bi-Muḥammadin (10×), Bi-'Aliyyin (10×), Bi-Fāṭimata (10×)...",
+          "translation": "O Allah, I ask You by Your revealed Book and all that is within it—wherein is Your Greatest Name and Your Most Beautiful Names, and what is feared and hoped for—that You place me among those freed by You from the Fire... By You, O Allah (10×), by Muhammad (10×), by Ali (10×), by Fatima (10×)...",
+          "urduTranslation": "اے اللہ! میں تجھ سے تیری نازل کردہ کتاب اور جو کچھ اس میں ہے اس کے واسطے سوال کرتا ہوں — اور اس میں تیرا اسمِ اعظم، تیرے اسمائے حسنیٰ اور خوف و امید کی تمام باتیں موجود ہیں — کہ تو مجھے جہنم کی آگ سے آزاد کیے گئے لوگوں میں شامل فرما۔ اے اللہ تیری ذات کے واسطے (10 بار)، بحقِ محمدؐ (10 بار)، بحقِ علیؑ (10 بار)، بحقِ فاطمہؑ (10 بار)، بحقِ حسنؑ (10 بار)، بحقِ حسینؑ (10 بار)..."
         },
         {
-          "heading": "100× Istighfar & Prayer for Repentance",
-          "instruction": "Recite Istighfar sincerely 100 times during the night vigil.",
-          "arabic": "أَسْتَغْفِرُ اللَّهَ رَبِّي وَأَتُوبُ إِلَيْهِ",
-          "transliteration": "Astaghfirullāha Rabbī wa atūbu ilayh (100×)",
-          "translation": "I seek forgiveness of Allah, my Lord, and I turn to Him in repentance."
+          "heading": "2-Rakat Prayer of Laylat al-Qadr & 70× Istighfar",
+          "urduHeading": "نمازِ شبِ قدر (2 رکعت) اور 70 مرتبہ استغفار",
+          "instruction": "Pray 2 Rakats: in each Rakat recite Surah Al-Fatiha once and Surah Al-Ikhlas 7 times. Immediately after Salam, recite 'Astaghfirullaha wa atubu ilayh' 70 times.",
+          "urduInstruction": "شبِ قدر کی نیت سے دو رکعت نماز پڑھیں: ہر رکعت میں سورہ فاتحہ کے بعد 7 مرتبہ سورہ اخلاص (قل ھو اللّٰہ احد) پڑھیں۔ نماز کا سلام پھیرنے کے بعد اپنی جگہ سے اٹھنے سے پہلے 70 مرتبہ ’أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ‘ پڑھیں۔",
+          "urduWhyPerform": "پیغمبرِ اکرم ﷺ سے روایت ہے کہ جو شخص شبِ قدر میں یہ دو رکعت نماز اور ستر مرتبہ استغفار پڑھے، وہ اپنی جگہ سے اٹھنے نہیں پاتا کہ اللہ تعالیٰ اس کی اور اس کے والدین کی مغفرت فرما دیتا ہے۔",
+          "arabic": "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ (٧٠ مَرَّةً) — أَسْتَغْفِرُ اللَّهَ رَبِّي وَأَتُوبُ إِلَيْهِ (١٠٠ مَرَّةً)",
+          "transliteration": "Astaghfirullāha wa atūbu ilayh (70× after prayer) • Astaghfirullāha Rabbī wa atūbu ilayh (100×)",
+          "translation": "I seek forgiveness of Allah and turn to Him in repentance (70×) • I seek forgiveness of Allah, my Lord, and I turn to Him in repentance (100×).",
+          "urduTranslation": "میں اللہ سے اپنے گناہوں کی بخشش مانگتا ہوں اور اسی کی بارگاہ میں توبہ کرتا ہوں (نماز کے بعد 70 مرتبہ اور شبِ قدر کے عمومی اعمال میں 100 مرتبہ)۔"
         }
       ]
     },
@@ -2671,15 +2719,38 @@
       "category": "Sacred Nights & Muharram",
       "title": "A'mal of Ashura (10th Muharram)",
       "arabicTitle": "أَعْمَالُ يَوْمِ عَاشُورَاء",
+      "urduTitle": "اعمالِ روزِ عاشورا (10 محرم الحرام)",
       "timing": "10th of Muharram",
+      "urduTiming": "دس محرم الحرام (یومِ عاشورا — صبح سے عصر و غروب تک)",
       "description": "Day of mourning for Aba Abdillah al-Hussain (AS): reciting Ziarat Ashura, offering condolences to fellow believers, fasting from desires until Asr (Faqah), and remembrance of Karbala.",
+      "urduDescription": "دس محرم الحرام نواسۂ رسولؐ سید الشہداء امام حسینؑ اور آپ کے باوفا اصحاب و اہلِ بیتؑ کی عظیم قربانی اور شہادت کا دن ہے۔ اس دن مومنین دنیاوی کام کاج ترک کر کے عزاداری، زیارتِ عاشورا، تعزیت اور فاقہ (افسردگی کی حالت میں عصر تک کھانے پینے سے پرہیز) بجا لاتے ہیں۔",
+      "urduHowToPerform": "1) روزِ عاشورا دنیاوی مشاغل اور ہنسی مذاق ترک کر کے غم و حزن کی کیفیت اختیار کریں۔ 2) زیارتِ عاشورا مکمل سو مرتبہ لعن اور سو مرتبہ سلام اور دو رکعت نمازِ زیارت کے ساتھ پڑھیں۔ 3) جب مومنین ایک دوسرے سے ملیں تو ماثورہ کلماتِ تعزیت کے ساتھ ایک دوسرے کو پرسہ دیں۔ 4) روزے کی نیت کیے بغیر عصر تک کھانے پینے سے ہاتھ روکے رکھیں (فاقہ) اور عصر کے بعد تھوڑا سا پانی یا سادہ غذا تناول کریں۔",
+      "urduWhyPerform": "امام محمد باقرؑ اور امام جعفر صادقؑ نے فرمایا کہ جو شخص یومِ عاشورا امام حسینؑ کے غم میں گزارے، گریہ کرے اور اہلِ بیتؑ کو پرسہ دے، اللہ تعالیٰ قیامت کے دن اس کے دل کو شاد کرے گا اور اسے سید الشہداءؑ اور امامِ زمانہ (عج) کے ساتھیوں میں شمار فرمائے گا۔",
+      "source": "Mafatih al-Jinan & Kamil al-Ziyarat",
+      "completionStatus": "complete",
+      "verificationStatus": "verified",
       "items": [
         {
           "heading": "Condolence Greeting Among Believers",
+          "urduHeading": "روزِ عاشورا مومنین کو پرسہ و تعزیت دینے کا عمل",
           "instruction": "When meeting fellow believers on Ashura, offer mutual condolence with this traditional formula.",
-          "arabic": "أَعْظَمَ اللَّهُ أُجُورَنَا بِمُصَابِنَا بِالْحُسَيْنِ عَلَيْهِ السَّلَامُ وَجَعَلَنَا وَإِيَّاكُمْ مِنَ الطَّالِبِينَ بِثَأْرِهِ مَعَ وَلِيِّهِ الْإِمَامِ الْمَهْدِيِّ مِنْ آلِ مُحَمَّدٍ",
+          "urduInstruction": "روزِ عاشورا جب بھی کسی مومن بھائی یا بہن سے ملاقات ہو تو مصافحہ یا سلام کے ساتھ یہ مسنون جملہ پڑھ کر امام حسینؑ کی شہادت کا پرسہ دیں۔",
+          "urduWhyPerform": "امام محمد باقرؑ فرماتے ہیں کہ روزِ عاشورا مومنین کا ایک دوسرے کو ان الفاظ میں تعزیت پیش کرنا اہلِ بیتِ رسولؐ کے غم میں عملی شرکت اور امامِ زمانہ (عج) کی نصرت کے عہد کی تجدید ہے، جس پر اللہ تعالیٰ عظیم اجر عطا فرماتا ہے۔",
+          "arabic": "أَعْظَمَ اللَّهُ أُجُورَنَا بِمُصَابِنَا بِالْحُسَيْنِ عَلَيْهِ السَّلَامُ وَجَعَلَنَا وَإِيَّاكُمْ مِنَ الطَّالِبِينَ بِثَأْرِهِ مَعَ وَلِيِّهِ الْإِمَامِ الْمَهْدِيِّ مِنْ آلِ مُحَمَّدٍ عَلَيْهِمُ السَّلَامُ",
           "transliteration": "A'ẓamallāhu ujūranā bi-muṣābinā bil-Ḥusayni 'alayhis-salām wa ja'alanā wa iyyākum minaṭ-ṭālibīna bi-tha'rihī ma'a waliyyihil-Imāmil-Mahdī min Āli Muḥammad.",
-          "translation": "May Allah magnify our rewards for our mourning over al-Hussain (AS), and place us and you among those seeking justice for him alongside his avenger, Imam al-Mahdi of the family of Muhammad."
+          "translation": "May Allah magnify our rewards for our mourning over al-Hussain (AS), and place us and you among those seeking justice for him alongside his avenger, Imam al-Mahdi of the family of Muhammad.",
+          "urduTranslation": "اللہ تعالیٰ امام حسین علیہ السلام کے مصائب پر ہمارے اجر کو عظیم فرمائے اور ہمیں اور آپ کو اپنے ولی امام مہدیؑ (جو آلِ محمدؑ میں سے ہیں) کے ہمراہ آپؑ کے خونِ ناحق کا بدلہ اور انصاف طلب کرنے والوں میں قرار دے۔"
+        },
+        {
+          "heading": "1000× Surah Al-Ikhlas & Cursing the Oppressors of Karbala",
+          "urduHeading": "ہزار مرتبہ سورہ اخلاص اور قاتلانِ امام حسینؑ پر تبرا",
+          "instruction": "Recite Surah Al-Ikhlas as much as possible (up to 1000 times) and invoke Allah's curse 1000 times upon the killers of Imam Hussain (AS).",
+          "urduInstruction": "یومِ عاشورا زیارتِ عاشورا پڑھنے کے ساتھ ساتھ ممکن ہو تو 1000 مرتبہ (یا جتنی توفیق ہو) سورہ توحید پڑھیں اور قاتلانِ کربلا پر لعنت بھیجیں۔",
+          "urduWhyPerform": "روایات میں ہے کہ روزِ عاشورا سورہ اخلاص پڑھنے والے پر اللہ تعالیٰ نظرِ رحمت فرماتا ہے اور ظالموں سے بیزاری کا اظہار ایمان کے رکن ’تبرا‘ کی تکمیل اور مظلومِ کربلا سے وفاداری کی علامت ہے۔",
+          "arabic": "اللَّهُمَّ الْعَنْ قَتَلَةَ الْحُسَيْنِ وَأَصْحَابِهِ",
+          "transliteration": "Allāhummal-'an qatalatal-Ḥusayni wa aṣḥābih.",
+          "translation": "O Allah, curse the killers of al-Hussain and his companions.",
+          "urduTranslation": "اے اللہ! امام حسینؑ اور آپ کے اصحاب کے قاتلوں پر لعنت فرما۔"
         }
       ]
     },
@@ -2690,8 +2761,11 @@
       "arabicTitle": "أَعْمَالُ شَهْرِ رَجَبٍ الأَصَبِّ",
       "urduTitle": "ماہِ رجب المرجب کے مخصوص اعمال و اذکار",
       "timing": "Throughout the month of Rajab (1st Night, 13–15 Ayyam al-Beed & 27th Mab'ath)",
+      "urduTiming": "پورا ماہِ رجب المرجب (ہر واجب نماز کے بعد، شبِ اول، ایامِ بیض 13 تا 15 رجب اور 27 رجب عیدِ بعثت)",
       "description": "Authentic supplications and acts of worship for the month of Rajab from Mafatih al-Jinan and Iqbal al-A'mal, including the daily Dua 'Ya Man arjuhu li-kulli khayr' taught by Imam Ja'far al-Sadiq (AS) and Istighfar.",
-      "urduDescription": "مفاتیح الجنان اور اقبال الاعمال کے مطابق ماہِ رجب المرجب کے مستند اعمال، روزانہ کی دعا یا من ارجوہ لکل خیر اور استغفار۔",
+      "urduDescription": "ماہِ رجب المرجب کو ’رجب الاصب‘ کہا جاتا ہے کیونکہ اس مہینے میں اللہ تعالیٰ کی رحمت اپنے بندوں پر تیزی سے نازل ہوتی ہے۔ یہ امیر المومنین امام علیؑ کی ولادت (13 رجب) اور رسولِ خدا ﷺ کی بعثت (27 رجب) کا بابرکت مہینہ ہے جس کے لیے امام جعفر صادقؑ نے ہر نماز کے بعد کی مخصوص دعا اور استغفار تعلیم فرمایا ہے۔",
+      "urduHowToPerform": "ماہِ رجب کی پہلی تاریخ سے آخر تک ہر واجب نماز (فجر، ظہر، عصر، مغرب، عشاء) کے بعد دعائے ’یا من ارجوہ لکل خیر‘ پڑھیں اور آخری جملے ’یا ذا الجلال والاکرام...‘ پر اپنا دایاں ہاتھ داڑھی/ٹھوڑی پر رکھ کر شہادت کی انگلی کو حرکت دیتے ہوئے تضرع کے ساتھ دعا مانگیں۔ اس کے علاوہ روزانہ استغفار اور لا الٰہ الا اللّٰہ کا ورد کریں۔",
+      "urduWhyPerform": "پیغمبرِ اکرم ﷺ نے فرمایا کہ رجب اللہ تعالیٰ کا مہینہ اور’’شہرُ الاستغفار‘‘ (مغفرت مانگنے کا مہینہ) ہے۔ اس مہینے میں ہر نماز کے بعد یہ دعا پڑھنے سے انسان پر آتشِ جہنم حرام ہوتی ہے، دنیا و آخرت کی بھلائیاں نصیب ہوتی ہیں اور قلب کو ماہِ شعبان و رمضان کے استقبال کے لیے پاکیزگی ملتی ہے۔",
       "source": "Mafatih al-Jinan & Iqbal al-A'mal",
       "completionStatus": "complete",
       "verificationStatus": "verified",
@@ -2700,11 +2774,12 @@
           "heading": "Daily Supplication of Rajab (Ya Man Arjuhu li-Kulli Khayr)",
           "urduHeading": "ماہِ رجب کی روزانہ کی دعا (یا من ارجوہ لکل خیر)",
           "instruction": "Recite after every daily prayer throughout the month of Rajab as narrated from Imam Ja'far al-Sadiq (AS).",
-          "urduInstruction": "امام جعفر صادقؑ سے منقول ہے کہ ماہِ رجب میں ہر نماز کے بعد یہ دعا پڑھیں۔",
+          "urduInstruction": "ماہِ رجب میں ہر روز پانچوں واجب نمازوں کے بعد یہ دعا پڑھیں۔ جب جملہ ’يَا ذَا الْجَلَالِ وَالْإِكْرَامِ‘ پر پہنچیں تو امام جعفر صادقؑ کی سنت کے مطابق بائیں ہاتھ سے اپنی ریش (یا ٹھوڑی) پکڑیں اور دائیں ہاتھ کی شہادت کی انگلی ہلاتے ہوئے عاجزی سے آخری جملہ پڑھیں۔",
+          "urduWhyPerform": "یہ دعا امام جعفر صادقؑ سے براہِ راست منقول ہے؛ اس کے ذریعے بندہ اللہ کے بے پایاں فضل و کرم کا واسطہ دے کر دنیا و آخرت کی تمام بھلائیاں مانگتا ہے اور بڑھاپے و سفید بالوں کو جہنم کی آگ سے محفوظ رکھنے کی التجاء کرتا ہے۔",
           "arabic": "يَا مَنْ أَرْجُوهُ لِكُلِّ خَيْرٍ، وَآمَنُ سَخَطَهُ عِنْدَ كُلِّ شَرٍّ، يَا مَنْ يُعْطِي الْكَثِيرَ بِالْقَلِيلِ، يَا مَنْ يُعْطِي مَنْ سَأَلَهُ، يَا مَنْ يُعْطِي مَنْ لَمْ يَسْأَلْهُ وَمَنْ لَمْ يَعْرِفْهُ تَحَنُّناً مِنْهُ وَرَحْمَةً، أَعْطِنِي بِمَسْأَلَتِي إِيَّاكَ جَمِيعَ خَيْرِ الدُّنْيَا وَجَمِيعَ خَيْرِ الْآخِرَةِ، وَاصْرِفْ عَنِّي بِمَسْأَلَتِي إِيَّاكَ جَمِيعَ شَرِّ الدُّنْيَا وَشَرِّ الْآخِرَةِ، فَإِنَّهُ غَيْرُ مَنْقُوصٍ مَا أَعْطَيْتَ، وَزِدْنِي مِنْ فَضْلِكَ يَا كَرِيمُ — يَا ذَا الْجَلَالِ وَالْإِكْرَامِ، يَا ذَا النَّعْمَاءِ وَالْجُودِ، يَا ذَا الْمَنِّ وَالطَّوْلِ، حَرِّمْ شَيْبَتِي عَلَى النَّارِ",
           "transliteration": "Ya Man arjuhu li-kulli khayr, wa amanu sakhatahu 'inda kulli sharr, Ya Man yu'til-kathira bil-qalil, Ya Man yu'ti man sa'alah, Ya Man yu'ti man lam yas'alhu wa man lam ya'rifhu tahannunan minhu wa rahmah, a'tini bi-mas'alati iyyaka jami'a khayrid-dunya wa jami'a khayril-akhirah... Ya Dhal-jalali wal-ikram, Ya Dhan-na'ma'i wal-jud, Ya Dhal-manni wat-tawl, harrim shaybati 'alan-nar.",
           "translation": "O He from Whom I hope for all goodness and from Whose displeasure I seek safety at every evil! O He Who grants much in return for little! O He Who gives to one who asks Him, and gives to one who does not ask Him and does not even know Him out of His compassion and mercy! Grant me, for my asking of You, all the good of this world and all the good of the Hereafter... O Lord of Majesty and Honor, O Lord of Bounties and Generosity, O Lord of Grace and Favor, forbid my gray hairs from the Fire!",
-          "urduTranslation": "اے وہ ذات جس سے میں ہر بھلائی کی امید رکھتا ہوں اور ہر برائی کے وقت اس کے غضب سے امان چاہتا ہوں، اے تھوڑے عمل کے بدلے بہت عطا کرنے والے... میرے سوال پر مجھے دنیا اور آخرت کی تمام بھلائیاں عطا فرما اور میرے سفید بالوں کو آتشِ جہنم پر حرام فرما۔"
+          "urduTranslation": "اے وہ ذات جس سے میں ہر بھلائی کی امید رکھتا ہوں اور ہر برائی و خطا کے وقت جس کے غضب سے امن کا طالب ہوں! اے تھوڑے عمل کے بدلے بہت زیادہ عطا کرنے والے! اے مانگنے والے کو دینے والے، اور اے نہ مانگنے والے اور نہ پہچاننے والے کو بھی اپنی مہر و رحمت سے عطا کرنے والے! میرے تجھ سے سوال کرنے کے صدقے مجھے دنیا کی تمام بھلائیاں اور آخرت کی تمام بھلائیاں عطا فرما، اور مجھ سے دنیا کے تمام شر اور آخرت کے تمام شر کو دور فرما، کیونکہ تو جو بھی عطا کرے اس سے تیرے خزانوں میں کوئی کمی نہیں آتی، اور اے کریم اپنے فضل سے مجھ پر مزید کرم فرما — اے جلال و بزرگی کے مالک، اے نعمتوں اور سخاوت کے مالک، اے احسان اور بخشش کے مالک! میرے سفید بالوں کو آتشِ جہنم پر حرام فرما۔"
         }
       ]
     },
@@ -2715,21 +2790,25 @@
       "arabicTitle": "أَعْمَالُ شَهْرِ شَعْبَانَ وَلَيْلَةِ النِّصْفِ مِنْهُ",
       "urduTitle": "ماہِ شعبان المعظم اور شبِ نیمہ شعبان کے اعمال",
       "timing": "Throughout Sha'ban and the Night of 15th Sha'ban",
+      "urduTiming": "پورا ماہِ شعبان المعظم اور خصوصاً 15 شعبان کی بابرکت رات (شبِ ولادتِ امامِ زمانہ عج)",
       "description": "Includes the daily Salawat of Imam Zain ul Abideen (AS) at noon in Sha'ban, Istighfar, and the A'mal of the blessed Night of 15th Sha'ban (Wiladat of Imam al-Mahdi AJTF).",
-      "urduDescription": "ماہِ شعبان کے روزانہ کے اذکار، صلواتِ شعبانیہ اور پندرہ شعبان کی رات (ولادتِ امام زمانہ عج) کے اعمال۔",
+      "urduDescription": "ماہِ شعبان رسولِ خدا ﷺ کا مہینہ اور انوارِ کربلا (امام حسینؑ، حضرت عباسؑ، امام زین العابدینؑ، حضرت علی اکبرؑ) اور منجیِ عالم حضرت امام مہدی صاحب الزمان (عج) کی ولادتوں کا مہینہ ہے۔ پندرہ شعبان کی رات شبِ قدر کے بعد سال کی سب سے افضل اور بابرکت رات ہے۔",
+      "urduHowToPerform": "1) پورے ماہِ شعبان میں روزانہ 70 مرتبہ استغفار کا مخصوص ورد کریں۔ 2) روزانہ زوال (ظہر) کے وقت امام زین العابدینؑ کی تعلیم کردہ صلواتِ شعبانیہ پڑھیں۔ 3) پندرہ شعبان کی رات غسل کریں، زیارتِ امام حسینؑ، دعائے کمیل اور عریضۂ حاجات پڑھ کر امامِ زمانہ (عج) کے ظہور کی دعا کریں۔",
+      "urduWhyPerform": "امام جعفر صادقؑ سے مروی ہے کہ جو شخص ماہِ شعبان میں روزانہ ستر مرتبہ استغفار کرے، قیامت کے دن رسولِ خدا ﷺ کے جوار میں محشور ہوگا اور اس کے گناہ بخش دیے جائیں گے۔ نیز 15 شعبان کی شب بیداری سے دل مردہ نہیں ہوتا اور رزق و عمر میں برکت لکھ دی جاتی ہے۔",
       "source": "Mafatih al-Jinan & Misbah al-Mutahajjid",
       "completionStatus": "complete",
       "verificationStatus": "verified",
       "items": [
         {
           "heading": "Daily Istighfar & Salawat of Sha'ban",
-          "urduHeading": "ماہِ شعبان کا روزانہ کا استغفار اور درود",
+          "urduHeading": "ماہِ شعبان کا روزانہ کا استغفار (70 مرتبہ)",
           "instruction": "Recite 70 times daily throughout the month of Sha'ban.",
-          "urduInstruction": "ماہِ شعبان میں روزانہ ستر مرتبہ یہ استغفار پڑھیں۔",
+          "urduInstruction": "ماہِ شعبان کے دوران ہر روز کسی بھی وقت (بہتر ہے نماز کے بعد یا عصر کے وقت) ستر (70) مرتبہ یہ استغفار دل کی توجہ کے ساتھ پڑھیں۔",
+          "urduWhyPerform": "امام علی رضاؑ اور امام جعفر صادقؑ فرماتے ہیں کہ ماہِ شعبان میں روزانہ 70 مرتبہ یہ استغفار پڑھنا دوسرے مہینوں میں ستر ہزار مرتبہ استغفار کرنے کے برابر ثواب رکھتا ہے اور نامۂ اعمال کو گناہوں سے پاک کر دیتا ہے۔",
           "arabic": "أَسْتَغْفِرُ اللَّهَ وَأَسْأَلُهُ التَّوْبَةَ (70 مَرَّةً) — أَسْتَغْفِرُ اللَّهَ الَّذِي لَا إِلَهَ إِلَّا هُوَ الرَّحْمَنُ الرَّحِيمُ الْحَيُّ الْقَيُّومُ وَأَتُوبُ إِلَيْهِ",
           "transliteration": "Astaghfirullaha wa as'aluhut-tawbah (70x) — Astaghfirullahal-ladhi la ilaha illa Huwar-Rahmanur-Rahimul-Hayyul-Qayyumu wa atubu ilayh.",
           "translation": "I seek forgiveness from Allah and ask Him for repentance (70 times) — I seek forgiveness from Allah, besides Whom there is no god, the Compassionate, the Merciful, the Ever-Living, the Self-Subsisting, and I turn to Him in repentance.",
-          "urduTranslation": "میں اللہ سے بخشش مانگتا ہوں اور اس سے توبہ کا سوال کرتا ہوں (70 مرتبہ)۔"
+          "urduTranslation": "میں اللہ سے بخشش طلب کرتا ہوں اور اس سے توبہ کی توفیق مانگتا ہوں (70 مرتبہ) — میں اس اللہ سے مغفرت چاہتا ہوں جس کے سوا کوئی معبود نہیں، جو بڑا مہربان، نہایت رحم والا، ہمیشہ زندہ اور کائنات کو قائم رکھنے والا ہے، اور میں اسی کی طرف توبہ کرتا ہوں۔"
         }
       ]
     },
@@ -2740,21 +2819,25 @@
       "arabicTitle": "أَعْمَالُ شَهْرِ رَمَضَانَ الْمُبَارَكِ وَأَعْمَالُ الْعِيدِ",
       "urduTitle": "ماہِ رمضان المبارک اور شب و روزِ عید کے اعمال",
       "timing": "Throughout Ramadan (After Daily Prayers, Dawn & Iftar) and Eid",
+      "urduTiming": "پورا ماہِ رمضان المبارک (ہر واجب نماز کے بعد، سحری اور افطار کے وقت) اور شب و روزِ عید الفطر",
       "description": "Daily supplications after obligatory prayers in Ramadan ('Ya Aliyyu Ya Azim' and 'Allahumma adkhil ala ahlil-qubur al-surur'), Dua at Iftar, and Takbirat of Eid.",
-      "urduDescription": "ماہِ رمضان میں ہر واجب نماز کے بعد کی دعائیں (یا علی یا عظیم اور اللھم ادخل علی اہل القبور السرور)، افطار کی دعا اور تکبیراتِ عید۔",
+      "urduDescription": "ماہِ رمضان المبارک اللہ کی ضیافت (مہمانی) کا مہینہ ہے جس میں سانس لینا تسبیح، سونا عبادت اور ایک آیت کی تلاوت پورے قرآن کے ختم کے برابر ثواب رکھتی ہے۔ اس مہینے میں ہر واجب نماز کے بعد کی مخصوص دعائیں مومنین کے لیے بے حساب مغفرت اور حاجت روائی کا ذریعہ ہیں۔",
+      "urduHowToPerform": "ماہِ رمضان میں ہر واجب نماز (فجر، ظہر، عصر، مغرب، عشاء) کے بعد بلا ناغہ دعائے ’یا علی یا عظیم‘ اور دعائے ’اللھم ادخل علی اہل القبور السرور‘ پڑھیں۔ افطار کے وقت پہلا لقمہ لینے سے پہلے دعائے افطار (اللھم لک صمت...) پڑھیں اور روزانہ کم از کم ایک پارہ قرآن مجید کی تلاوت کریں۔",
+      "urduWhyPerform": "پیغمبرِ اکرم ﷺ سے روایت ہے کہ جو شخص ماہِ رمضان میں ہر واجب نماز کے بعد یہ دعا پڑھے، اللہ تعالیٰ قیامت کے دن تک کے اس کے گناہ معاف فرما دیتا ہے اور اسے مرحومین، فقراء، مقروضین، بیماروں اور تمام مسلمانوں کے حق میں دعا کرنے کے بدلے ان سب کی تعداد کے برابر ثواب عطا فرماتا ہے۔",
       "source": "Mafatih al-Jinan & Al-Kafi",
       "completionStatus": "complete",
       "verificationStatus": "verified",
       "items": [
         {
           "heading": "Supplication After Every Prayer in Ramadan",
-          "urduHeading": "رمضان المبارک میں ہر نماز کے بعد کی دعا",
+          "urduHeading": "ماہِ رمضان میں ہر واجب نماز کے بعد کی جامع دعا",
           "instruction": "Recite after every obligatory prayer throughout the Holy Month of Ramadan.",
-          "urduInstruction": "ماہِ رمضان میں ہر واجب نماز کے بعد پڑھیں۔",
+          "urduInstruction": "رمضان المبارک کے پورے مہینے میں پانچوں فرض نمازوں کے سلام اور تسبیحِ زہراؑ کے بعد یہ دونوں دعائیں (’یا علی یا عظیم‘ اور ’اللھم ادخل علی اہل القبور السرور‘) ایک ساتھ پڑھیں۔",
+          "urduWhyPerform": "اس دعا کی خاصیت یہ ہے کہ اس میں انسان پہلے اپنی بخشش اور جہنم سے آزادی مانگتا ہے، اور پھر تمام اہلِ قبور کی خوشحالی، فقیروں کی تونگری، بھوکوں کی سیری، مقروضوں کی قرض ادائیگی، قیدیوں کی رہائی اور مریضوں کی شفا کے لیے دعا کرتا ہے — جس سے انسان کی اپنی دعائیں تیزی سے قبول ہوتی ہیں۔",
           "arabic": "يَا عَلِيُّ يَا عَظِيمُ يَا غَفُورُ يَا رَحِيمُ أَنْتَ الرَّبُّ الْعَظِيمُ الَّذِي لَيْسَ كَمِثْلِهِ شَيْءٌ وَهُوَ السَّمِيعُ الْبَصِيرُ، وَهَذَا شَهْرٌ عَظَّمْتَهُ وَكَرَّمْتَهُ وَشَرَّفْتَهُ وَفَضَّلْتَهُ عَلَى الشُّهُورِ... اللَّهُمَّ أَدْخِلْ عَلَى أَهْلِ الْقُبُورِ السُّرُورَ، اللَّهُمَّ أَغْنِ كُلَّ فَقِيرٍ، اللَّهُمَّ أَشْبِعْ كُلَّ جَائِعٍ، اللَّهُمَّ اكْسُ كُلَّ عُرْيَانٍ، اللَّهُمَّ اقْضِ دَيْنَ كُلِّ مَدِينٍ، اللَّهُمَّ فَرِّجْ عَنْ كُلِّ مَكْرُوبٍ، اللَّهُمَّ رُدَّ كُلَّ غَرِيبٍ، اللَّهُمَّ فُكَّ كُلَّ أَسِيرٍ، اللَّهُمَّ أَصْلِحْ كُلَّ فَاسِدٍ مِنْ أُمُورِ الْمُسْلِمِينَ، اللَّهُمَّ اشْفِ كُلَّ مَرِيضٍ",
           "transliteration": "Ya 'Aliyyu Ya 'Azimu Ya Ghafuru Ya Rahim, Antar-Rabbul-'Azimul-ladhi laysa kamithlihi shay'un wa Huwas-Sami'ul-Basir... Allahumma adkhil 'ala ahlil-quburis-surur, Allahumma aghni kulla faqir, Allahumma ashbi' kulla ja'i'...",
           "translation": "O Most High, O All-Great, O All-Forgiving, O Most Merciful! You are the Great Lord like unto Whom there is nothing, and He is the All-Hearing, the All-Seeing... O Allah, bring joy to the inhabitants of the graves; O Allah, enrich every poor person; O Allah, satisfy every hungry person; O Allah, clothe every unclothed person; O Allah, pay the debt of every debtor; O Allah, relieve every distressed person; O Allah, heal every sick person!",
-          "urduTranslation": "اے بلند و عظیم، اے بخشنے والے اور مہربان!... اے اللہ! اہلِ قبور کو خوشحالی عطا فرما، ہر فقیر کو غنی فرما، ہر بھوکے کو سیر فرما، ہر مقروض کا قرض ادا فرما، ہر غمزدہ کی مشکل کشائی فرما اور ہر مریض کو شفا عطا فرما۔"
+          "urduTranslation": "اے بلند مرتبہ، اے عظمت والے، اے بخشنے والے، اے بے حد رحم کرنے والے! تو ہی وہ پروردگارِ عظیم ہے جس کی مثل کوئی چیز نہیں اور وہ سب کچھ سننے والا اور دیکھنے والا ہے، اور یہ وہ مہینہ ہے جسے تو نے عظمت، کرامت، شرف اور تمام مہینوں پر فضیلت بخشی ہے... اے اللہ! تمام اہلِ قبور (مرحومین) کو خوشی اور راحت عطا فرما، اے اللہ! ہر فقیر کو بے نیاز اور غنی فرما، اے اللہ! ہر بھوکے کو سیر فرما، اے اللہ! ہر بے لباس کو لباس عطا فرما، اے اللہ! ہر مقروض کا قرض ادا فرما، اے اللہ! ہر غمزدہ و پریشان حال کی مشکل کشائی فرما، اے اللہ! ہر مسافر کو بخیریت وطن واپس لوٹا، اے اللہ! ہر اسیر و قیدی کو رہائی عطا فرما، اے اللہ! مسلمانوں کے تمام بگڑے ہوئے امور کی اصلاح فرما، اے اللہ! ہر مریض کو شفا عطا فرما۔"
         }
       ]
     },
@@ -2765,21 +2848,25 @@
       "arabicTitle": "أَعْمَالُ مُحَرَّمٍ وَعَاشُورَاءَ وَالْأَرْبَعِينَ",
       "urduTitle": "یکم محرم، شب و روزِ عاشورا اور اربعینِ حسینیؑ کے اعمال",
       "timing": "1st to 10th Muharram & 20th Safar (Arbaeen)",
+      "urduTiming": "یکم تا دس محرم الحرام اور بیس (20) صفر المظفر (یومِ اربعین / چہلمِ امام حسینؑ)",
       "description": "Authentic A'mal for the mourning season of Sayyid al-Shuhada Imam Hussain (AS): 2-Rakat prayer on 1st Muharram night, condolence formula among believers ('A'zamallahu ujurana...'), Ziyarat Ashura, and the 5 signs of a believer on Arbaeen (20 Safar).",
-      "urduDescription": "یکم محرم، شب و روزِ عاشورا اور چہلم (اربعینِ حسینیؑ — 20 صفر) کے مستند اعمال اور تعزیت کے کلمات۔",
+      "urduDescription": "محرم الحرام اور صفر المظفر کے ایامِ عزا سید الشہداء امام حسینؑ اور شہدائے کربلا کی یاد، مجالسِ عزا اور زیارت کے ایام ہیں۔ خصوصاً 20 صفر (اربعینِ حسینیؑ) کے دن زیارتِ اربعین پڑھنا امام حسن عسکریؑ کے فرمان کے مطابق مومن کی پانچ علامتوں میں سے ایک ہے۔",
+      "urduHowToPerform": "1) یکم محرم کی شب دو رکعت نماز پڑھیں اور سال بھر کی عافیت کی دعا مانگیں۔ 2) عشرۂ محرم میں روزانہ زیارتِ عاشورا اور مجالسِ امام حسینؑ میں شرکت کریں۔ 3) روزِ عاشورا مومنین کو تعزیت کے ماثورہ کلمات سے پرسہ دیں۔ 4) 20 صفر (چہلم / اربعین) کے دن زوال سے پہلے یا دن کے کسی بھی حصے میں زیارتِ اربعین (’السلام علی ولی اللّٰہ وحبیبہ...‘) اور اس کے بعد دو رکعت نمازِ زیارت پڑھیں۔",
+      "urduWhyPerform": "امام حسن عسکریؑ فرماتے ہیں: ’مومن کی پانچ علامتیں ہیں: شب و روز میں اکاون رکعت نماز (واجب و نافلہ) پڑھنا، زیارتِ اربعین پڑھنا، دائیں ہاتھ میں انگوٹھی پہننا، سجدے میں پیشانی خاک پر رکھنا اور بسم اللّٰہ الرحمٰن الرحیم بلند آواز سے پڑھنا۔‘ ان اعمال سے انسان کا تعلقِ ولایت امام حسینؑ اور امامِ زمانہ (عج) کے ساتھ مضبوط ہوتا ہے۔",
       "source": "Kamil al-Ziyarat, Iqbal al-A'mal & Mafatih al-Jinan",
       "completionStatus": "complete",
       "verificationStatus": "verified",
       "items": [
         {
           "heading": "Condolence Formula on Ashura & Recitation of Ziyarat Arbaeen",
-          "urduHeading": "روزِ عاشورا تعزیت کے کلمات اور زیارتِ اربعین",
+          "urduHeading": "روزِ عاشورا تعزیت کے کلمات اور 20 صفر زیارتِ اربعین",
           "instruction": "On the Day of Ashura, offer condolences to fellow believers with this narrated sentence, and on 20 Safar recite Ziyarat Arbaeen.",
-          "urduInstruction": "روزِ عاشورا مومنین کو ان کلمات کے ساتھ پرسہ دیں اور 20 صفر کو زیارتِ اربعین پڑھیں۔",
-          "arabic": "أَعْظَمَ اللَّهُ أُجُورَنَا بِمُصَابِنَا بِالْحُسَيْنِ (ع) وَجَعَلَنَا وَإِيَّاكُمْ مِنَ الطَّالِبِينَ بِثَأْرِهِ مَعَ وَلِيِّهِ الْإِمَامِ الْمَهْدِيِّ مِنْ آلِ مُحَمَّدٍ (ع)",
-          "transliteration": "A'zamallahu ujurana bi-musabina bil-Hussain (AS) wa ja'alana wa iyyakum minat-talibina bi-tha'rihi ma'a Waliyyihil-Imamil-Mahdi min Aali Muhammad (AS).",
-          "translation": "May Allah magnify our rewards for our bereavement over Hussain (AS), and place us and you among those who seek vengeance for his blood alongside His Proof, the Imam al-Mahdi from the Household of Muhammad (AS).",
-          "urduTranslation": "اللہ تعالیٰ مصائبِ امام حسینؑ پر ہمارے اجر کو عظیم فرمائے اور ہمیں اور آپ کو اپنے ولی امام مہدی آلِ محمدؑ کے ہمراہ ان کے خون کا بدلہ لینے والوں میں قرار دے۔"
+          "urduInstruction": "روزِ عاشورا مومنین سے ملاقات کے وقت یہ کلماتِ تعزیت کہیں، اور 20 صفر (اربعین) کے دن قبلہ رخ یا کربلائے معلیٰ کی جانب رخ کر کے زیارتِ اربعین پڑھیں۔",
+          "urduWhyPerform": "اس عمل کے ذریعے مومن بارگاہِ الٰہی میں گواہی دیتا ہے کہ امام حسینؑ نے بندگانِ خدا کو جہالت و گمراہی سے نکالنے کے لیے اپنا خونِ پاک قربان کیا، اور ہم آپؑ کے مشن اور امام مہدی (عج) کی نصرت پر ثابت قدم ہیں۔",
+          "arabic": "أَعْظَمَ اللَّهُ أُجُورَنَا بِمُصَابِنَا بِالْحُسَيْنِ (ع) وَجَعَلَنَا وَإِيَّاكُمْ مِنَ الطَّالِبِينَ بِثَأْرِهِ مَعَ وَلِيِّهِ الْإِمَامِ الْمَهْدِيِّ مِنْ آلِ مُحَمَّدٍ (ع) — السَّلَامُ عَلَى وَلِيِّ اللَّهِ وَحَبِيبِهِ، السَّلَامُ عَلَى خَلِيلِ اللَّهِ وَنَجِيبِهِ، السَّلَامُ عَلَى صَفِيِّ اللَّهِ وَابْنِ صَفِيِّهِ، السَّلَامُ عَلَى الْحُسَيْنِ الْمَظْلُومِ الشَّهِيدِ",
+          "transliteration": "A'zamallahu ujurana bi-musabina bil-Hussain (AS) wa ja'alana wa iyyakum minat-talibina bi-tha'rihi ma'a Waliyyihil-Imamil-Mahdi min Aali Muhammad (AS) — As-salamu 'ala Waliyyillahi wa habibih, as-salamu 'ala Khalilillahi wa najibih, as-salamu 'ala Safiyyillahi wabni safiyyih, as-salamu 'alal-Hussaynil-mazlumish-shahid.",
+          "translation": "May Allah magnify our rewards for our bereavement over Hussain (AS), and place us and you among those who seek vengeance for his blood alongside His Proof, the Imam al-Mahdi from the Household of Muhammad (AS) — Peace be upon the Guardian of Allah and His beloved; peace be upon the Friend of Allah and His noble one; peace be upon the Chosen of Allah and the son of His chosen one; peace be upon al-Hussain, the oppressed martyr.",
+          "urduTranslation": "اللہ تعالیٰ مصائبِ امام حسینؑ پر ہمارے اجر کو عظیم فرمائے اور ہمیں اور آپ کو اپنے ولی امام مہدی آلِ محمدؑ کے ہمراہ ان کے خون کا بدلہ لینے والوں میں قرار دے — سلام ہو اللہ کے ولی اور اس کے حبیب پر، سلام ہو اللہ کے خلیل اور اس کے برگزیدہ بندے پر، سلام ہو اللہ کے منتخب اور اس کے منتخب کے فرزند پر، سلام ہو حسینِ مظلوم و شہید پر۔"
         }
       ]
     }

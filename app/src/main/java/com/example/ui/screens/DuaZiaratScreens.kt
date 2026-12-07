@@ -122,7 +122,21 @@ private val DUA_PRIORITY_ORDER = listOf(
     "dua_jawshan_kabeer",
     "dua_asharat",
     "dua_yastashir",
-    "dua_baha"
+    "dua_baha",
+    "dua_nazar_bad_quran_qalam",
+    "dua_nazar_bad_imam_sadiq",
+    "dua_nazar_bad_hasan_hussain",
+    "dua_nazar_bad_ruqyah_jibrail",
+    "dua_nazar_bad_mashallah",
+    "dua_nazar_bad_barakat",
+    "dua_nazar_bad_har_bard",
+    "dua-nazar-taweez",
+    "dua-surah-nas",
+    "dua_protection",
+    "dua_kalimat_tammah_protection",
+    "dua_bismillah_la_yadurru",
+    "dua_hifazat_shash_jihat",
+    "dua_hifazat_nafs_shaytan"
 )
 
 private val ZIARAT_PRIORITY_ORDER = listOf(
@@ -240,7 +254,8 @@ fun SacredLibraryPagerScreen(
     onBack: (() -> Unit)? = null,
     onSelectSurah: (Int) -> Unit,
     onSelectDuaZiarat: (String) -> Unit,
-    onOpenSearch: (() -> Unit)? = null
+    onOpenSearch: (() -> Unit)? = null,
+    onSelectSurahAyah: ((Int, Int) -> Unit)? = null
 ) {
     if (onBack != null) {
         BackHandler(onBack = onBack)
@@ -322,7 +337,8 @@ fun SacredLibraryPagerScreen(
                                 onSelectSurah = onSelectSurah,
                                 preferences = preferences,
                                 onBack = onBack,
-                                onOpenSearch = null
+                                onOpenSearch = null,
+                                onSelectSurahAyah = onSelectSurahAyah
                             )
                         }
                     }
@@ -506,8 +522,11 @@ private fun DuaZiaratListRow(
     arrowColor: Color,
     onClick: () -> Unit
 ) {
-    val urduTitle = remember(entry.id, entry.arabicTitle) { urduDisplayTitleFor(entry) }
+    val urduTitle = remember(entry.id, entry.urduTitle, entry.arabicTitle) { urduDisplayTitleFor(entry) }
     val englishTitle = remember(entry.id, entry.title) { englishDisplayTitleFor(entry) }
+    val urduRef = remember(entry.id, entry.urduSource, entry.source) {
+        entry.urduSource.ifBlank { entry.source }.trim()
+    }
 
     Row(
         modifier = Modifier
@@ -536,12 +555,26 @@ private fun DuaZiaratListRow(
             Text(
                 text = englishTitle,
                 fontFamily = FontFamily.Serif,
-                fontSize = 17.sp,
+                fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (urduRef.isNotBlank()) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(
+                        text = "حوالہ: $urduRef",
+                        fontFamily = JameelNooriNastaliqFontFamily,
+                        fontSize = 15.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
         }
 
         Icon(
@@ -1149,6 +1182,87 @@ fun DuaZiaratDetailScreen(
                             color = MaterialTheme.colorScheme.onBackground,
                             textAlign = TextAlign.Center
                         )
+
+                        val urduRefText = remember(entry.id, entry.urduSource, entry.source) {
+                            entry.urduSource.ifBlank { entry.source }.trim()
+                        }
+                        val urduOccasionText = remember(entry.id, entry.urduOccasion, entry.occasion) {
+                            entry.urduOccasion.ifBlank {
+                                if (containsUrduScript(entry.occasion)) entry.occasion else ""
+                            }.trim()
+                        }
+                        val urduDescText = remember(entry.id, entry.urduDescription, entry.description) {
+                            entry.urduDescription.ifBlank {
+                                if (containsUrduScript(entry.description)) entry.description else ""
+                            }.trim()
+                        }
+
+                        if (urduRefText.isNotBlank() || urduOccasionText.isNotBlank() || urduDescText.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("dua_urdu_reference_card"),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isDark) Color(0xFF1A2420) else Color(0xFFF9F4EC),
+                                    tonalElevation = 1.dp
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        if (urduRefText.isNotBlank()) {
+                                            Text(
+                                                text = "حوالہ و ماخذ: $urduRefText",
+                                                style = LocalTextStyle.current.copy(
+                                                    fontFamily = JameelNooriNastaliqFontFamily,
+                                                    fontSize = (preferences.urduFontSizeSp - 1f).coerceAtLeast(16f).sp,
+                                                    lineHeight = ((preferences.urduFontSizeSp - 1f).coerceAtLeast(16f) * 1.55f).sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = crimsonColor,
+                                                    textAlign = TextAlign.Right,
+                                                    lineBreak = LineBreak.Simple
+                                                ),
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                        if (urduOccasionText.isNotBlank()) {
+                                            Text(
+                                                text = "کب اور کیوں پڑھیں: $urduOccasionText",
+                                                style = LocalTextStyle.current.copy(
+                                                    fontFamily = JameelNooriNastaliqFontFamily,
+                                                    fontSize = (preferences.urduFontSizeSp - 1.5f).coerceAtLeast(15.5f).sp,
+                                                    lineHeight = ((preferences.urduFontSizeSp - 1.5f).coerceAtLeast(15.5f) * 1.55f).sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.onBackground,
+                                                    textAlign = TextAlign.Right,
+                                                    lineBreak = LineBreak.Simple
+                                                ),
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                        if (urduDescText.isNotBlank() && urduDescText != urduOccasionText) {
+                                            Text(
+                                                text = "فضیلت و تفصیل: $urduDescText",
+                                                style = LocalTextStyle.current.copy(
+                                                    fontFamily = JameelNooriNastaliqFontFamily,
+                                                    fontSize = (preferences.urduFontSizeSp - 2f).coerceAtLeast(15f).sp,
+                                                    lineHeight = ((preferences.urduFontSizeSp - 2f).coerceAtLeast(15f) * 1.6f).sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    textAlign = TextAlign.Right,
+                                                    lineBreak = LineBreak.Simple
+                                                ),
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         Spacer(modifier = Modifier.height(14.dp))
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Row(

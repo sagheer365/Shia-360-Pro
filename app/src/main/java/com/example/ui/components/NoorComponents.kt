@@ -448,18 +448,21 @@ fun rememberSmoothBorderPhase(
     cycleDurationSeconds: Float = 6.5f
 ): State<Float> {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val phaseState = remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(enabled, cycleDurationSeconds) {
+    LaunchedEffect(enabled, cycleDurationSeconds, lifecycleOwner) {
         if (!enabled) return@LaunchedEffect
         if (shouldPauseAmbientBorderAnimation(context)) return@LaunchedEffect
         val cycleDurationMs = (cycleDurationSeconds * 1000f).coerceAtLeast(1000f)
-        val startMs = android.os.SystemClock.uptimeMillis()
-        val initialPhase = phaseState.floatValue
-        while (true) {
-            val elapsedMs = (android.os.SystemClock.uptimeMillis() - startMs).coerceAtLeast(0L)
-            phaseState.floatValue = (initialPhase + (elapsedMs.toFloat() / cycleDurationMs)) % 1000f
-            kotlinx.coroutines.delay(32L)
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val startMs = android.os.SystemClock.uptimeMillis()
+            val initialPhase = phaseState.floatValue
+            while (true) {
+                val elapsedMs = (android.os.SystemClock.uptimeMillis() - startMs).coerceAtLeast(0L)
+                phaseState.floatValue = (initialPhase + (elapsedMs.toFloat() / cycleDurationMs)) % 1000f
+                kotlinx.coroutines.delay(42L)
+            }
         }
     }
     return phaseState

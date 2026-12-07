@@ -264,9 +264,10 @@ fun AmalNamazHubScreen(
                     ) {
                         items(amalList, key = { it.id }) { amal ->
                             val urduTitle = remember(amal.id, amal.urduTitle) { urduAmalTitle(amal) }
+                            val subtitleText = amal.urduTiming.ifBlank { amal.title }
                             CleanCenterListRow(
                                 urduTitle = urduTitle,
-                                englishSubtitle = amal.title,
+                                englishSubtitle = subtitleText,
                                 crimsonColor = crimsonColor,
                                 arrowColor = arrowColor,
                                 showArrow = true,
@@ -391,10 +392,11 @@ private fun CleanCenterListRow(
                 overflow = TextOverflow.Ellipsis
             )
             if (englishSubtitle.isNotBlank()) {
+                val isUrduSub = com.example.ui.theme.containsUrduScript(englishSubtitle)
                 Text(
                     text = englishSubtitle,
-                    fontFamily = FontFamily.Serif,
-                    fontSize = 17.sp,
+                    fontFamily = if (isUrduSub) JameelNooriNastaliqFontFamily else FontFamily.Serif,
+                    fontSize = if (isUrduSub) 19.sp else 17.sp,
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
@@ -775,6 +777,12 @@ fun NamazDetailScreen(
     }
 }
 
+private enum class AmalReaderLang {
+    URDU_BILINGUAL,
+    URDU_ARABIC,
+    ARABIC_ONLY
+}
+
 @Composable
 fun AmalDetailScreen(
     amal: AmalEntry,
@@ -786,10 +794,20 @@ fun AmalDetailScreen(
     onToggleTranslation: (Boolean) -> Unit
 ) {
     BackHandler(onBack = onBack)
+    val context = LocalContext.current
+    var readerLang by remember { mutableStateOf(AmalReaderLang.URDU_BILINGUAL) }
+    val displayUrduTitle = remember(amal.id, amal.urduTitle) { urduAmalTitle(amal) }
     val listState = rememberLazyListState()
     var highlightedItemIdx by remember(amal.id, initialItemIndex) {
         mutableStateOf(if (initialItemIndex >= 0) initialItemIndex else null)
     }
+
+    val urduDesc = amal.urduDescription.takeIf {
+        it.isNotBlank() && !it.equals("Coming Soon", ignoreCase = true)
+    }.orEmpty()
+    val urduTiming = amal.urduTiming.ifBlank { amal.timing }
+    val urduHow = amal.urduHowToPerform
+    val urduWhy = amal.urduWhyPerform
 
     LaunchedEffect(amal.id, initialItemIndex) {
         if (initialItemIndex >= 0 && amal.items.isNotEmpty()) {
@@ -804,8 +822,8 @@ fun AmalDetailScreen(
     Scaffold(
         topBar = {
             NoorDetailTopBar(
-                title = amal.title,
-                arabicSubtitle = amal.arabicTitle,
+                title = displayUrduTitle,
+                arabicSubtitle = "${amal.arabicTitle} • ${amal.title}",
                 onBack = onBack,
                 scrollProgress = listState.rememberScrollProgress()
             )
@@ -819,54 +837,286 @@ fun AmalDetailScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Language Mode Switcher + Font Size + Share Button
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterChip(
+                        selected = readerLang == AmalReaderLang.URDU_BILINGUAL,
+                        onClick = { readerLang = AmalReaderLang.URDU_BILINGUAL },
+                        label = { Text("اردو + English", fontFamily = JameelNooriNastaliqFontFamily) },
+                        modifier = Modifier.testTag("amal_lang_bilingual")
+                    )
+                    FilterChip(
+                        selected = readerLang == AmalReaderLang.URDU_ARABIC,
+                        onClick = { readerLang = AmalReaderLang.URDU_ARABIC },
+                        label = { Text("اردو + عربی", fontFamily = JameelNooriNastaliqFontFamily) },
+                        modifier = Modifier.testTag("amal_lang_urdu")
+                    )
+                    FilterChip(
+                        selected = readerLang == AmalReaderLang.ARABIC_ONLY,
+                        onClick = { readerLang = AmalReaderLang.ARABIC_ONLY },
+                        label = { Text("عربي فقط", fontFamily = ScheherazadeNewFontFamily) },
+                        modifier = Modifier.testTag("amal_lang_arabic")
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    IconButton(
+                        onClick = { onAdjustFont(-2f) },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(Icons.Default.Remove, contentDescription = "Decrease Font", modifier = Modifier.size(18.dp))
+                    }
+                    Text(
+                        text = "${preferences.arabicFontSizeSp.toInt()}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    IconButton(
+                        onClick = { onAdjustFont(2f) },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Increase Font", modifier = Modifier.size(18.dp))
+                    }
+                    IconButton(
+                        onClick = {
+                            val shareText = buildString {
+                                appendLine("$displayUrduTitle (${amal.title})")
+                                appendLine(amal.arabicTitle)
+                                appendLine("وقت: $urduTiming")
+                                if (urduDesc.isNotBlank()) {
+                                    appendLine("\nیہ عمل کیا ہے؟\n$urduDesc")
+                                }
+                                if (urduHow.isNotBlank()) {
+                                    appendLine("\nکیسے کرنا ہے؟\n$urduHow")
+                                }
+                                if (urduWhy.isNotBlank()) {
+                                    appendLine("\nکیوں کرنا ہے؟ (فضیلت و مقصد)\n$urduWhy")
+                                }
+                                appendLine()
+                                amal.items.forEachIndexed { i, item ->
+                                    appendLine("عمل ${i + 1}: ${item.urduHeading.ifBlank { item.heading }}")
+                                    if (item.urduInstruction.isNotBlank() && !item.urduInstruction.equals("Coming Soon", true)) {
+                                        appendLine("طریقہ: ${item.urduInstruction}")
+                                    }
+                                    if (item.urduWhyPerform.isNotBlank()) {
+                                        appendLine("فضیلت: ${item.urduWhyPerform}")
+                                    }
+                                    appendLine(item.arabic)
+                                    if (item.urduTranslation.isNotBlank() && !item.urduTranslation.equals("Coming Soon", true)) {
+                                        appendLine("ترجمہ: ${item.urduTranslation}")
+                                    }
+                                    appendLine()
+                                }
+                            }
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, displayUrduTitle)
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            context.startActivity(Intent.createChooser(intent, displayUrduTitle))
+                        },
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(Icons.Default.Share, contentDescription = "Share Amal", modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+
+            // Comprehensive Urdu + Bilingual Guide Card: What is this Amal, When, How to Perform, and Why to Perform
             item {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text(
-                            text = amal.timing,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = amal.description,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = displayUrduTitle,
+                                    fontFamily = JameelNooriNastaliqFontFamily,
+                                    fontSize = 26.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+
+                                // کب کرنا ہے (Timing in Urdu)
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+                                ) {
+                                    Text(
+                                        text = "وقت / کب کرنا ہے: $urduTiming",
+                                        fontFamily = JameelNooriNastaliqFontFamily,
+                                        fontSize = 18.sp,
+                                        lineHeight = 28.sp,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                }
+
+                                if (readerLang != AmalReaderLang.ARABIC_ONLY) {
+                                    // 1. یہ عمل کیا ہے؟ (What is this Amal?)
+                                    if (urduDesc.isNotBlank()) {
+                                        AmalUrduExplainSection(
+                                            badgeTitle = "یہ عمل کیا ہے؟ (تعارف)",
+                                            bodyUrdu = urduDesc,
+                                            accentColor = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+
+                                    // 2. کیسے کرنا ہے؟ (How to perform?)
+                                    if (urduHow.isNotBlank()) {
+                                        AmalUrduExplainSection(
+                                            badgeTitle = "کیسے کرنا ہے؟ (طریقہ کار)",
+                                            bodyUrdu = urduHow,
+                                            accentColor = MaterialTheme.colorScheme.secondary
+                                        )
+                                    }
+
+                                    // 3. کیوں کرنا ہے؟ (Why to perform / Fazilat?)
+                                    if (urduWhy.isNotBlank()) {
+                                        AmalUrduExplainSection(
+                                            badgeTitle = "کیوں کرنا ہے؟ (فضیلت و مقصد)",
+                                            bodyUrdu = urduWhy,
+                                            accentColor = MaterialTheme.colorScheme.tertiary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (readerLang == AmalReaderLang.URDU_BILINGUAL) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
+                            Text(
+                                text = "Timing: ${amal.timing}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                            Text(
+                                text = amal.description,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
 
-            item {
-                ReadingControlsBar(
-                    arabicFontSizeSp = preferences.arabicFontSizeSp,
-                    showTransliteration = preferences.showTransliteration,
-                    showTranslation = preferences.showTranslation,
-                    onAdjustFont = onAdjustFont,
-                    onToggleTransliteration = onToggleTransliteration,
-                    onToggleTranslation = onToggleTranslation
-                )
-            }
-
             items(amal.items.indices.toList(), key = { it }) { idx ->
                 val item = amal.items[idx]
+                val uHeading = item.urduHeading.takeIf { it.isNotBlank() }.orEmpty()
+                val uInst = item.urduInstruction.takeIf {
+                    it.isNotBlank() && !it.equals("Coming Soon", ignoreCase = true)
+                }.orEmpty()
+                val uWhy = item.urduWhyPerform.takeIf { it.isNotBlank() }.orEmpty()
+                val uTrans = item.urduTranslation.takeIf {
+                    it.isNotBlank() && !it.equals("Coming Soon", ignoreCase = true)
+                }.orEmpty()
+
+                val sectionTitleDisplay = when (readerLang) {
+                    AmalReaderLang.URDU_ARABIC -> uHeading.ifBlank { item.heading }
+                    AmalReaderLang.URDU_BILINGUAL -> if (uHeading.isNotBlank()) "$uHeading\n${item.heading}" else item.heading
+                    AmalReaderLang.ARABIC_ONLY -> uHeading.ifBlank { item.heading }
+                }
+
+                val combinedTranslation = when (readerLang) {
+                    AmalReaderLang.ARABIC_ONLY -> ""
+                    AmalReaderLang.URDU_ARABIC -> buildString {
+                        if (uInst.isNotBlank()) {
+                            append("کیسے کرنا ہے (طریقہ کار):\n$uInst")
+                        }
+                        if (uWhy.isNotBlank()) {
+                            if (isNotEmpty()) append("\n\n")
+                            append("کیوں کرنا ہے (فضیلت و مقصد):\n$uWhy")
+                        }
+                        if (uTrans.isNotBlank()) {
+                            if (isNotEmpty()) append("\n\n")
+                            append("اردو ترجمہ:\n$uTrans")
+                        }
+                    }
+                    AmalReaderLang.URDU_BILINGUAL -> buildString {
+                        if (uInst.isNotBlank()) {
+                            append("کیسے کرنا ہے (طریقہ کار):\n$uInst")
+                        }
+                        if (uWhy.isNotBlank()) {
+                            if (isNotEmpty()) append("\n\n")
+                            append("کیوں کرنا ہے (فضیلت و مقصد):\n$uWhy")
+                        }
+                        if (uTrans.isNotBlank()) {
+                            if (isNotEmpty()) append("\n\n")
+                            append("اردو ترجمہ:\n$uTrans")
+                        }
+                        if (item.translation.isNotBlank() || item.instruction.isNotBlank()) {
+                            if (isNotEmpty()) append("\n\n──────────\n")
+                            if (item.instruction.isNotBlank()) {
+                                append("How to perform: ${item.instruction}\n\n")
+                            }
+                            if (item.translation.isNotBlank()) {
+                                append("Translation: ${item.translation}")
+                            }
+                        }
+                    }
+                }
+
                 BilingualSacredCard(
-                    badgeLabel = "Amal ${idx + 1}",
-                    sectionTitle = item.heading,
+                    badgeLabel = "عمل ${idx + 1} • Amal ${idx + 1}",
+                    sectionTitle = sectionTitleDisplay,
                     arabicText = item.arabic,
                     transliteration = item.transliteration,
-                    translation = "${item.translation}\n\nHow to perform: ${item.instruction}",
+                    translation = combinedTranslation,
                     arabicFontSizeSp = preferences.arabicFontSizeSp,
-                    translationFontSizeSp = preferences.urduFontSizeSp,
-                    showTransliteration = preferences.showTransliteration,
-                    showTranslation = true,
+                    translationFontSizeSp = preferences.urduFontSizeSp.coerceAtLeast(18f),
+                    showTransliteration = readerLang == AmalReaderLang.URDU_BILINGUAL && preferences.showTransliteration,
+                    showTranslation = readerLang != AmalReaderLang.ARABIC_ONLY && combinedTranslation.isNotBlank(),
                     isHighlighted = highlightedItemIdx == idx
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun AmalUrduExplainSection(
+    badgeTitle: String,
+    bodyUrdu: String,
+    accentColor: Color
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+        border = BorderStroke(0.8.dp, accentColor.copy(alpha = 0.35f))
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = badgeTitle,
+                fontFamily = JameelNooriNastaliqFontFamily,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = accentColor,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                text = bodyUrdu,
+                fontFamily = JameelNooriNastaliqFontFamily,
+                fontSize = 19.sp,
+                lineHeight = 32.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

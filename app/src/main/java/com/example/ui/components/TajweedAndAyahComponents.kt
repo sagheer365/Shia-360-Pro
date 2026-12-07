@@ -651,23 +651,7 @@ private fun findExactTappedTokenIndex(
     val lineTokens = tokens.filter { it.startOffset < lineEnd && it.endOffset > lineStart }
     if (lineTokens.isEmpty()) return null
 
-    val layoutWidth = layout.width.toFloat().coerceAtLeast(1f)
-    val lineWidth = layout.getLineWidth(line).coerceAtLeast(1f)
-    val lineEndsWithNewline = lineEnd > lineStart &&
-        lineEnd <= textView.text.length &&
-        textView.text[lineEnd - 1] == '\n'
-    val applyJustificationCompensation = isJustified &&
-        line < layout.lineCount - 1 &&
-        !lineEndsWithNewline &&
-        lineWidth < layoutWidth * 0.995f
-
-    // Map visual tapX into the line's unjustified RTL coordinate space
-    val lookupX = if (applyJustificationCompensation) {
-        val distFromRight = (layoutWidth - localX).coerceAtLeast(0f)
-        (layoutWidth - distFromRight * (lineWidth / layoutWidth)).coerceIn(0f, layoutWidth)
-    } else {
-        localX
-    }
+    val lookupX = localX
 
     // Check Android Layout's native character offset first when within line bounds
     val nativeCharOffset = runCatching { layout.getOffsetForHorizontal(line, lookupX) }.getOrNull()
@@ -704,6 +688,76 @@ private fun findExactTappedTokenIndex(
 }
 
 /**
+ * Resolves the exact (surahNumber, ayahNumber) pair for a long-press gesture inside [MushafJustifiedArabicText],
+ * supporting both single-Ayah blocks (Translation Mode) and multi-Ayah continuous chunks (Reading Mode).
+ */
+private fun findLongPressedAyah(
+    textView: TextView,
+    model: MushafTextModel,
+    tapX: Float,
+    tapY: Float,
+    isJustified: Boolean
+): Pair<Int, Int>? {
+    if (model.segmentSpans.size == 1) {
+        val only = model.segmentSpans[0]
+        if (only.surahNumber > 0 && only.ayahNumber > 0) {
+            return only.surahNumber to only.ayahNumber
+        }
+    }
+
+    val hitMarker = findTappedMarker(
+        textView = textView,
+        markers = model.markers,
+        tapX = tapX,
+        tapY = tapY,
+        isJustified = isJustified
+    )
+    if (hitMarker != null && hitMarker.surahNumber > 0 && hitMarker.ayahNumber > 0) {
+        return hitMarker.surahNumber to hitMarker.ayahNumber
+    }
+
+    val hitTokenIdx = findExactTappedTokenIndex(
+        textView = textView,
+        tokens = model.tokens,
+        tapX = tapX,
+        tapY = tapY,
+        isJustified = isJustified
+    )
+    if (hitTokenIdx != null) {
+        val tok = model.tokens.getOrNull(hitTokenIdx)
+        if (tok != null && tok.surahNumber > 0 && tok.ayahNumber > 0) {
+            return tok.surahNumber to tok.ayahNumber
+        }
+    }
+
+    val layout = textView.layout ?: return null
+    if (layout.lineCount <= 0 || model.segmentSpans.isEmpty()) return null
+    val localX = (tapX - textView.totalPaddingLeft + textView.scrollX)
+        .coerceIn(0f, layout.width.toFloat())
+    val localY = (tapY - textView.totalPaddingTop + textView.scrollY)
+        .toInt()
+        .coerceIn(0, (layout.height - 1).coerceAtLeast(0))
+    val line = layout.getLineForVertical(localY)
+    val charOffset = runCatching { layout.getOffsetForHorizontal(line, localX) }
+        .getOrDefault(layout.getLineStart(line))
+
+    val matchingSpan = model.segmentSpans.firstOrNull {
+        it.surahNumber > 0 && it.ayahNumber > 0 && charOffset in it.startOffset..it.endOffset
+    } ?: model.segmentSpans.minByOrNull { span ->
+        when {
+            charOffset < span.startOffset -> span.startOffset - charOffset
+            charOffset > span.endOffset -> charOffset - span.endOffset
+            else -> 0
+        }
+    }
+    return if (matchingSpan != null && matchingSpan.surahNumber > 0 && matchingSpan.ayahNumber > 0) {
+        matchingSpan.surahNumber to matchingSpan.ayahNumber
+    } else {
+        null
+    }
+}
+
+/**
  * High-precision native Android Mushaf Arabic Text renderer with:
  * - Zero-overlap horizontally stretched oval Ayah/Dua badges rendered inside `TextLine.draw()`
  * - Optional inline `▶`/`⏸` controls beside every Ayah badge in continuous Quran Reading Mode
@@ -727,6 +781,7 @@ fun MushafJustifiedArabicText(
     showInlinePlayTriangles: Boolean = false,
     verseAudioState: VerseAudioState = VerseAudioState(),
     onTapAyahPlay: ((surahNumber: Int, ayahNumber: Int) -> Unit)? = null,
+    onLongPressAyah: ((surahNumber: Int, ayahNumber: Int) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current.density
@@ -927,36 +982,55 @@ fun MushafJustifiedArabicText(
         modifier = modifier
             .fillMaxWidth()
             .then(
-                if (onTapToken != null || onTapAyahPlay != null) {
-                    Modifier.pointerInput(model, sourceKey, isCentered, showInlinePlayTriangles) {
-                        detectTapGestures { tapOffset ->
-                            val tv = textViewRef ?: return@detectTapGestures
-                            if (showInlinePlayTriangles && onTapAyahPlay != null) {
-                                val hitMarker = findTappedMarker(
-                                    textView = tv,
-                                    markers = model.markers,
-                                    tapX = tapOffset.x,
-                                    tapY = tapOffset.y,
-                                    isJustified = !isCentered
-                                )
-                                if (hitMarker != null) {
-                                    onTapAyahPlay(hitMarker.surahNumber, hitMarker.ayahNumber)
-                                    return@detectTapGestures
+                if (onTapToken != null || onTapAyahPlay != null || onLongPressAyah != null) {
+                    Modifier.pointerInput(model, sourceKey, isCentered, showInlinePlayTriangles, onLongPressAyah != null) {
+                        detectTapGestures(
+                            onLongPress = if (onLongPressAyah != null) {
+                                { tapOffset ->
+                                    val tv = textViewRef ?: return@detectTapGestures
+                                    val hitAyah = findLongPressedAyah(
+                                        textView = tv,
+                                        model = model,
+                                        tapX = tapOffset.x,
+                                        tapY = tapOffset.y,
+                                        isJustified = !isCentered
+                                    )
+                                    if (hitAyah != null) {
+                                        onLongPressAyah(hitAyah.first, hitAyah.second)
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                            onTap = { tapOffset ->
+                                val tv = textViewRef ?: return@detectTapGestures
+                                if (showInlinePlayTriangles && onTapAyahPlay != null) {
+                                    val hitMarker = findTappedMarker(
+                                        textView = tv,
+                                        markers = model.markers,
+                                        tapX = tapOffset.x,
+                                        tapY = tapOffset.y,
+                                        isJustified = !isCentered
+                                    )
+                                    if (hitMarker != null) {
+                                        onTapAyahPlay(hitMarker.surahNumber, hitMarker.ayahNumber)
+                                        return@detectTapGestures
+                                    }
+                                }
+                                if (onTapToken != null) {
+                                    val hitIdx = findExactTappedTokenIndex(
+                                        textView = tv,
+                                        tokens = model.tokens,
+                                        tapX = tapOffset.x,
+                                        tapY = tapOffset.y,
+                                        isJustified = !isCentered
+                                    )
+                                    if (hitIdx != null) {
+                                        onTapToken(hitIdx)
+                                    }
                                 }
                             }
-                            if (onTapToken != null) {
-                                val hitIdx = findExactTappedTokenIndex(
-                                    textView = tv,
-                                    tokens = model.tokens,
-                                    tapX = tapOffset.x,
-                                    tapY = tapOffset.y,
-                                    isJustified = !isCentered
-                                )
-                                if (hitIdx != null) {
-                                    onTapToken(hitIdx)
-                                }
-                            }
-                        }
+                        )
                     }
                 } else {
                     Modifier

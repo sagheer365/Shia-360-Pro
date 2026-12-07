@@ -175,6 +175,44 @@ object SearchTextNormalizer {
         "mubahila" to "mubahala",
         "wilayat" to "wilayah",
         "ashaab" to "ashab",
+        "meraj" to "miraj",
+        "mairaj" to "miraj",
+        "meraaj" to "miraj",
+        "badar" to "badr",
+        "badr" to "badr",
+        "ohad" to "uhud",
+        "ohud" to "uhud",
+        "khandak" to "khandaq",
+        "ahzaab" to "ahzab",
+        "hunain" to "hunayn",
+        "hudaibiya" to "hudaybiyyah",
+        "hudaybiya" to "hudaybiyyah",
+        "hudaibiyah" to "hudaybiyyah",
+        "khizr" to "khidr",
+        "khizar" to "khidr",
+        "samri" to "samiri",
+        "saamri" to "samiri",
+        "taloot" to "talut",
+        "jaloot" to "jalut",
+        "habeel" to "habil",
+        "qabeel" to "qabil",
+        "kabeel" to "qabil",
+        "hood" to "hud",
+        "saleh" to "salih",
+        "samood" to "thamud",
+        "samud" to "thamud",
+        "shoaib" to "shuaib",
+        "shoeb" to "shuaib",
+        "zakaria" to "zakariya",
+        "zakariyya" to "zakariya",
+        "lukman" to "luqman",
+        "ukhdud" to "ukhdood",
+        "abrahaa" to "abraha",
+        "ababeel" to "ababil",
+        "tufan" to "flood",
+        "toofan" to "flood",
+        "kashti" to "ark",
+        "kishti" to "ark",
         // Duas / Ziyarat / Quran / Namaz / Amaal
         "ziarat" to "ziyarat",
         "ziyarah" to "ziyarat",
@@ -397,20 +435,70 @@ object SearchTextNormalizer {
         setOf("yusuf", "yousuf", "joseph", "يوسف"),
         setOf("sulaiman", "suleman", "solomon", "سليمان", "سلیمان"),
         setOf("dawood", "david", "داود", "داؤد", "داوود"),
-        setOf("nuh", "nooh", "noah", "نوح"),
+        setOf("nuh", "nooh", "noah", "ark", "flood", "نوح", "طوفان", "كشتي", "کشتی", "سفينه", "جودي"),
         setOf("isa", "eesa", "jesus", "عيسي", "عیسی", "مسيح"),
         setOf("maryam", "mary", "مريم", "مریم"),
-        setOf("yunus", "jonah", "يونس"),
+        setOf("yunus", "jonah", "whale", "يونس", "حوت", "مچھلی", "ذوالنون"),
         setOf("ayyub", "job", "ايوب", "ایوب"),
         setOf("lut", "lot", "لوط"),
-        setOf("ismail", "ishmael", "اسماعيل", "اسماعیل"),
+        setOf("ismail", "ishmael", "اسماعيل", "اسماعیل", "ذبح", "قرباني", "قربانی"),
         setOf("yaqub", "jacob", "يعقوب"),
         setOf("harun", "haroon", "aaron", "هارون", "ہارون"),
         setOf("yajooj", "majooj", "gog", "magog", "ياجوج", "ماجوج"),
-        setOf("abraha", "ababil", "elephant", "فيل", "فیل", "ابابيل", "ابابیل"),
-        setOf("ghadir", "ghadeer", "wilayah", "غدير", "غدیر", "ولايت", "ولایت"),
-        setOf("mubahala", "mubahila", "مباهله", "مباہلہ")
+        setOf("abraha", "ababil", "elephant", "feel", "فيل", "فیل", "ابابيل", "ابابیل", "ابرهه", "ابرہہ"),
+        setOf("ghadir", "ghadeer", "wilayah", "tabligh", "غدير", "غدیر", "ولايت", "ولایت", "تبليغ", "تبلیغ"),
+        setOf("mubahala", "mubahila", "مباهله", "مباہلہ"),
+        setOf("badr", "badar", "بدر"),
+        setOf("uhud", "ohad", "احد", "أحد"),
+        setOf("khandaq", "ahzab", "trench", "خندق", "احزاب"),
+        setOf("hunayn", "hunain", "حنين", "حنین"),
+        setOf("tabuk", "تبوك", "تبوک"),
+        setOf("hudaybiyyah", "hudaibiya", "ridwan", "fath", "حديبيه", "حدیبیہ", "رضوان", "فتح"),
+        setOf("miraj", "meraj", "isra", "معراج", "اسراء", "اسرا", "سدره"),
+        setOf("hijrat", "hijrah", "migration", "mabit", "هجرت", "ہجرت", "مبيت", "مبیت", "غار"),
+        setOf("ifk", "slander", "افك", "افک"),
+        setOf("khidr", "khizr", "خضر", "مجمع البحرين"),
+        setOf("samiri", "calf", "سامري", "سامری", "عجل", "بچھڑا"),
+        setOf("talut", "jalut", "saul", "goliath", "طالوت", "جالوت"),
+        setOf("adam", "iblis", "satan", "آدم", "ادم", "ابليس", "ابلیس", "شيطان", "شیطان"),
+        setOf("habil", "qabil", "abel", "cain", "هابيل", "قابيل", "ہابیل", "قابیل"),
+        setOf("hud", "aad", "هود", "ہود", "عاد", "ارم"),
+        setOf("salih", "thamud", "naqah", "صالح", "ثمود", "ناقه", "اونٹنی"),
+        setOf("shuaib", "madyan", "شعيب", "شعیب", "مدين", "مدین", "ايكه"),
+        setOf("zakariya", "yahya", "zechariah", "john", "زكريا", "زکریا", "يحيي", "یحیی"),
+        setOf("luqman", "لقمان"),
+        setOf("ukhdood", "ukhdud", "اخدود", "أخدود"),
+        setOf("sabt", "sabbath", "سبت", "اصحاب السبت"),
+        setOf("uzair", "ezra", "عزير", "عزیر"),
+        setOf("qamar", "moon", "شق القمر", "قمر", "چاند"),
+        setOf("kursi", "آيت الكرسي", "ایت الکرسی", "كرسي", "کرسی"),
+        setOf("tatheer", "purification", "تطهير", "تطہیر"),
+        setOf("mawaddat", "kinship", "مودت", "مودة", "قربي", "قربی")
     )
+
+    private val GENERIC_QUERY_MODIFIER_WORDS: Set<String> = setOf(
+        "waqia", "waqiya", "waqiah", "waqea", "waqiat", "واقعه", "واقعہ", "واقعات",
+        "qissa", "qissah", "قصه", "قصہ", "قصص",
+        "zikr", "ziker", "zikar", "ذكر", "ذکر", "تذكره", "تذکرہ",
+        "story", "stories", "incident", "event", "mention", "mentioned", "history", "account",
+        "hazrat", "hazrath", "حضرت", "janab", "جناب",
+        "ghazwa", "ghazwah", "jang", "battle", "غزوه", "غزوہ", "جنگ",
+        "qaum", "qawm", "people", "nation", "قوم"
+    )
+
+    /**
+     * Strips generic query framing words (like "waqia", "zikr", "qissa", "story", "hazrat", "ghazwa")
+     * when the query also contains specific subject words (e.g. "waqia karbala" -> ["karbala"],
+     * "waqia badr" -> ["badr"], "musa ka zikr" -> ["musa"]), preventing "waqia <X>" from
+     * falsely matching all 96 verses of Surah Al-Waqi'ah.
+     */
+    fun filterGenericQueryModifiers(tokens: List<String>): List<String> {
+        if (tokens.size <= 1) return tokens
+        val hasSurahKeyword = tokens.any { it == "surah" || it == "sura" || it == "سوره" || it == "سورہ" }
+        if (hasSurahKeyword) return tokens
+        val filtered = tokens.filterNot { GENERIC_QUERY_MODIFIER_WORDS.contains(it) }
+        return filtered.ifEmpty { tokens }
+    }
 
     private val TOKEN_TO_EQUIVALENTS: Map<String, Set<String>> = buildMap {
         for (group in MULTILINGUAL_EQUIVALENCE_GROUPS) {

@@ -16,8 +16,11 @@ data class DuaZiaratEntry(
     val arabicTitle: String,
     val urduTitle: String = "",
     val occasion: String,
+    val urduOccasion: String = "",
     val description: String,
+    val urduDescription: String = "",
     val source: String = "Mafatih al-Jinan (Sheikh Abbas Qummi)",
+    val urduSource: String = "",
     val completionStatus: String = "complete",
     val verificationStatus: String = "verified",
     val verses: List<DuaZiaratVerse>
@@ -29,7 +32,8 @@ data class DuaZiaratVerse(
     val arabic: String,
     val transliteration: String,
     val translation: String,
-    val urduTranslation: String = "Coming Soon"
+    val urduTranslation: String = "Coming Soon",
+    val urduReference: String? = null
 )
 
 @JsonClass(generateAdapter = true)

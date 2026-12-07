@@ -71,7 +71,8 @@ class AstronomicalRepository(
             nowMillis = nowMs
         ).map { cachedEntities ->
             val byDate = cachedEntities.associateBy { it.dateIso }
-            (0 until 7).map { offset ->
+            val missingEntitiesToPersist = ArrayList<DailyAstronomicalEntity>(7)
+            val resultDays = (0 until 7).map { offset ->
                 val targetDate = today.plusDays(offset.toLong())
                 val cached = byDate[targetDate.toString()]
                 if (cached != null) {
@@ -91,22 +92,68 @@ class AstronomicalRepository(
                         hijriDateEnglish = "$hd ${ShiaPrayerTimeCalculator.englishHijriMonthName(hm)} $hy AH"
                     )
                 } else {
-                    AstronomicalCalculator.calculateDay(
+                    val calculated = AstronomicalCalculator.calculateDay(
                         city = city,
                         date = targetDate,
                         referenceMillis = if (offset == 0) nowMs else targetDate.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(),
                         hijriAdjustmentDays = hijriAdjustmentDays
                     )
+                    missingEntitiesToPersist.add(DailyAstronomicalEntity.fromDomain(calculated))
+                    calculated.copy(isFromOfflineCache = true)
                 }
             }
+            if (missingEntitiesToPersist.isNotEmpty()) {
+                runCatching { dao.upsertForecasts(missingEntitiesToPersist) }
+            }
+            resultDays
         }
     }
 
-    suspend fun getCachedSevenDayForecast(city: CityCoordinate): List<DailyAstronomicalData> {
+    private suspend fun ensureSevenDayLocalFallbackPersisted(
+        city: CityCoordinate,
+        today: LocalDate,
+        nowMs: Long,
+        hijriAdjustmentDays: Int
+    ): List<DailyAstronomicalEntity> {
         val locKey = AstronomicalCalculator.buildLocationKey(city)
-        val todayIso = LocalDate.now(AstronomicalCalculator.zoneIdOrDefault(city.timeZoneId)).toString()
+        val zone = AstronomicalCalculator.zoneIdOrDefault(city.timeZoneId)
+        val todayIso = today.toString()
+        val existing = dao.getValidForecasts(locKey, todayIso, nowMs)
+        if (existing.size >= 7) return existing
+
+        val existingByDate = existing.associateBy { it.dateIso }
+        val missingEntities = (0 until 7).mapNotNull { offset ->
+            val date = today.plusDays(offset.toLong())
+            val dateIso = date.toString()
+            if (existingByDate.containsKey(dateIso)) {
+                null
+            } else {
+                val calc = AstronomicalCalculator.calculateDay(
+                    city = city,
+                    date = date,
+                    referenceMillis = if (offset == 0) nowMs else date.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(),
+                    hijriAdjustmentDays = hijriAdjustmentDays
+                )
+                DailyAstronomicalEntity.fromDomain(calc)
+            }
+        }
+        if (missingEntities.isNotEmpty()) {
+            dao.upsertForecasts(missingEntities)
+        }
+        return dao.getValidForecasts(locKey, todayIso, nowMs)
+    }
+
+    suspend fun getCachedSevenDayForecast(city: CityCoordinate): List<DailyAstronomicalData> {
+        val prefs = prefsRepo.userPreferencesFlow.first().prayerSettings
+        val zone = AstronomicalCalculator.zoneIdOrDefault(city.timeZoneId)
+        val today = LocalDate.now(zone)
         val nowMs = System.currentTimeMillis()
-        return dao.getValidForecasts(locKey, todayIso, nowMs).map { it.toDomain(isFromCache = true) }
+        return ensureSevenDayLocalFallbackPersisted(
+            city = city,
+            today = today,
+            nowMs = nowMs,
+            hijriAdjustmentDays = prefs.hijriDateAdjustmentDays
+        ).map { it.toDomain(isFromCache = true) }
     }
 
     suspend fun getTodayCachedOrCalculated(
@@ -129,8 +176,15 @@ class AstronomicalRepository(
     suspend fun getCacheStatus(city: CityCoordinate): AstronomicalCacheStatus {
         val prefs = prefsRepo.userPreferencesFlow.first().prayerSettings
         val locKey = AstronomicalCalculator.buildLocationKey(city)
-        val todayIso = LocalDate.now(AstronomicalCalculator.zoneIdOrDefault(city.timeZoneId)).toString()
-        val cached = dao.getValidForecasts(locKey, todayIso, System.currentTimeMillis())
+        val zone = AstronomicalCalculator.zoneIdOrDefault(city.timeZoneId)
+        val today = LocalDate.now(zone)
+        val nowMs = System.currentTimeMillis()
+        val cached = ensureSevenDayLocalFallbackPersisted(
+            city = city,
+            today = today,
+            nowMs = nowMs,
+            hijriAdjustmentDays = prefs.hijriDateAdjustmentDays
+        )
         return AstronomicalCacheStatus(
             locationKey = locKey,
             cachedDaysCount = cached.size,
@@ -147,7 +201,8 @@ class AstronomicalRepository(
 
     /**
      * Synchronizes next 7 days when internet is available, avoiding duplicate requests when
-     * valid 7-day data for the exact same location & timezone was already synced recently.
+     * valid 7-day data for the exact same location & timezone was already synced recently,
+     * and ALWAYS guaranteeing a complete 7-day offline Room store even without internet.
      */
     suspend fun syncSevenDayForecast(
         force: Boolean = false
@@ -164,18 +219,22 @@ class AstronomicalRepository(
         dao.deleteExpired(minDateIso = todayIso, nowMillis = nowMs)
 
         if (!force && !prefs.autoAstronomicalSyncEnabled) {
-            val count = dao.getValidForecasts(locKey, todayIso, nowMs).size
+            val persisted = ensureSevenDayLocalFallbackPersisted(
+                city = city,
+                today = today,
+                nowMs = nowMs,
+                hijriAdjustmentDays = prefs.hijriDateAdjustmentDays
+            )
             return@withLock AstronomicalSyncReport(
                 outcome = AstronomicalSyncOutcome.SKIPPED_DISABLED,
-                cachedDaysAvailable = count,
+                cachedDaysAvailable = persisted.size,
                 dataSource = prefs.lastAstronomicalSyncSource.ifBlank { AstronomicalCalculator.SOURCE_LOCAL_SUNCALC },
-                message = "Automatic sync is disabled."
+                message = "7-day offline solar & prayer data stored locally."
             )
         }
 
         val existing = dao.getValidForecasts(locKey, todayIso, nowMs)
         val recentlySyncedSameLocation = existing.size >= 7 &&
-            existing.all { it.isExternallyRetrieved } &&
             prefs.lastAstronomicalSyncLocationKey == locKey &&
             (nowMs - prefs.lastAstronomicalSyncMillis) < STALE_REFRESH_INTERVAL_MS
 
@@ -189,15 +248,17 @@ class AstronomicalRepository(
         }
 
         if (!isNetworkAvailable()) {
+            val persisted = ensureSevenDayLocalFallbackPersisted(
+                city = city,
+                today = today,
+                nowMs = nowMs,
+                hijriAdjustmentDays = prefs.hijriDateAdjustmentDays
+            )
             return@withLock AstronomicalSyncReport(
                 outcome = AstronomicalSyncOutcome.SKIPPED_OFFLINE_USING_CACHE_OR_FALLBACK,
-                cachedDaysAvailable = existing.size,
-                dataSource = existing.firstOrNull()?.dataSource ?: AstronomicalCalculator.SOURCE_LOCAL_SUNCALC,
-                message = if (existing.isNotEmpty()) {
-                    "Offline: using ${existing.size}-day saved Room cache."
-                } else {
-                    "Offline: using verified local SunCalc astronomical calculation."
-                }
+                cachedDaysAvailable = persisted.size,
+                dataSource = persisted.firstOrNull()?.dataSource ?: AstronomicalCalculator.SOURCE_LOCAL_SUNCALC,
+                message = "Offline: 7-day solar & namaz schedule automatically stored and ready."
             )
         }
 
@@ -226,21 +287,39 @@ class AstronomicalRepository(
             )
         }
 
-        // If external API temporarily fails while online, seed local verified 7-day ephemeris if no cache exists
-        // clearly flagged as isExternallyRetrieved = false (never falsely marked as online data).
-        if (existing.isEmpty()) {
-            val calculatedDays = AstronomicalCalculator.calculateSevenDays(
-                city = city,
-                startDate = today,
-                referenceMillis = nowMs,
-                hijriAdjustmentDays = prefs.hijriDateAdjustmentDays
+        // If external API temporarily fails while online, fill any missing days in the 7-day rolling window
+        // clearly flagged as isExternallyRetrieved = false and record cooldown timestamp so we don't retry every launch.
+        if (existing.size < 7) {
+            val existingByDate = existing.associateBy { it.dateIso }
+            val missingEntities = (0 until 7).mapNotNull { offset ->
+                val date = today.plusDays(offset.toLong())
+                val dateIso = date.toString()
+                if (existingByDate.containsKey(dateIso)) {
+                    null
+                } else {
+                    val calc = AstronomicalCalculator.calculateDay(
+                        city = city,
+                        date = date,
+                        referenceMillis = if (offset == 0) nowMs else date.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(),
+                        hijriAdjustmentDays = prefs.hijriDateAdjustmentDays
+                    )
+                    DailyAstronomicalEntity.fromDomain(calc)
+                }
+            }
+            if (missingEntities.isNotEmpty()) {
+                dao.upsertForecasts(missingEntities)
+            }
+            prefsRepo.setLastAstronomicalSyncMetadata(
+                timestampMillis = nowMs,
+                source = existing.firstOrNull()?.dataSource ?: AstronomicalCalculator.SOURCE_LOCAL_SUNCALC,
+                locationKey = locKey
             )
-            dao.upsertForecasts(calculatedDays.map { DailyAstronomicalEntity.fromDomain(it) })
+            val totalDays = existing.size + missingEntities.size
             return@withLock AstronomicalSyncReport(
                 outcome = AstronomicalSyncOutcome.FAILED_REMOTE_USING_FALLBACK,
-                cachedDaysAvailable = calculatedDays.size,
-                dataSource = AstronomicalCalculator.SOURCE_LOCAL_SUNCALC,
-                message = "Remote API unavailable; stored 7-day local astronomical calculation."
+                cachedDaysAvailable = totalDays,
+                dataSource = existing.firstOrNull()?.dataSource ?: AstronomicalCalculator.SOURCE_LOCAL_SUNCALC,
+                message = "Remote API unavailable; stored $totalDays-day local astronomical calculation."
             )
         }
 

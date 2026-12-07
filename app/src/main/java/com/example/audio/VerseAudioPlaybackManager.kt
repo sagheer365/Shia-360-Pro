@@ -396,6 +396,7 @@ object VerseAudioPlaybackManager {
         val player = getOrCreatePlayer(app)
         player.stop()
         player.clearMediaItems()
+        player.playbackParameters = androidx.media3.common.PlaybackParameters(1.0f, 1.0f)
         player.setMediaItems(attempt.mediaItems, /* resetPosition = */ true)
         player.prepare()
         player.playWhenReady = true
@@ -684,11 +685,14 @@ object VerseAudioPlaybackManager {
             is DuaAudioPlan.ExactParagraphTajweed -> {
                 val wavCacheDir = File(app.filesDir, "dua_paragraph_wav_cache").apply {
                     if (!exists()) mkdirs()
+                    listFiles()?.forEach { f ->
+                        if (!f.name.startsWith("p_v10_")) runCatching { f.delete() }
+                    }
                 }
                 val hash = sha256Short("${entryId}_${paragraphIdx}_${plan.arabicText}")
-                val cachedWav = File(wavCacheDir, "p_$hash.wav")
+                val cachedWav = File(wavCacheDir, "p_v10_$hash.wav")
                 if (!cachedWav.exists() || cachedWav.length() < 1500L) {
-                    val tmp = File(wavCacheDir, "p_${hash}.tmp.wav")
+                    val tmp = File(wavCacheDir, "p_v10_${hash}.tmp.wav")
                     val ok = OfflineMisharyReciter.synthesizeParagraphMaleBaritoneWav(
                         context = app,
                         arabicParagraph = plan.arabicText,
@@ -717,13 +721,16 @@ object VerseAudioPlaybackManager {
             is DuaAudioPlan.ExactMultiParagraphTajweed -> {
                 val wavCacheDir = File(app.filesDir, "dua_paragraph_wav_cache").apply {
                     if (!exists()) mkdirs()
+                    listFiles()?.forEach { f ->
+                        if (!f.name.startsWith("p_v7_")) runCatching { f.delete() }
+                    }
                 }
                 val items = mutableListOf<MediaItem>()
                 plan.paragraphs.forEachIndexed { idx, paraText ->
                     val hash = sha256Short("${entryId}_${idx}_$paraText")
-                    val cachedWav = File(wavCacheDir, "p_$hash.wav")
+                    val cachedWav = File(wavCacheDir, "p_v7_$hash.wav")
                     if (!cachedWav.exists() || cachedWav.length() < 1500L) {
-                        val tmp = File(wavCacheDir, "p_${hash}.tmp.wav")
+                        val tmp = File(wavCacheDir, "p_v7_${hash}.tmp.wav")
                         val ok = OfflineMisharyReciter.synthesizeParagraphMaleBaritoneWav(
                             context = app,
                             arabicParagraph = paraText,

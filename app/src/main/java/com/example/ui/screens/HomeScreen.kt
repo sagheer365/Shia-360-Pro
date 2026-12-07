@@ -41,8 +41,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Check
@@ -52,6 +54,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -573,16 +576,16 @@ fun HomeScreen(
                         text = summary.gregorianDateFormatted,
                         fontFamily = FontFamily.SansSerif,
                         fontWeight = FontWeight.Normal,
-                        fontSize = if (isClassicLayout) 21.sp else 17.sp,
+                        fontSize = 13.sp,
                         letterSpacing = 0.2.sp,
                         color = gregorianColor,
                         maxLines = 1
                     )
-                    Spacer(modifier = Modifier.height(if (isClassicLayout) 5.dp else 3.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(if (isClassicLayout) 0.72f else 0.58f)
-                            .height(1.8.dp)
+                            .height(1.2.dp)
                             .background(Color(0xFFFF1717))
                     )
                 }
@@ -598,16 +601,16 @@ fun HomeScreen(
                         text = summary.hijriDateUrdu,
                         fontFamily = JameelNooriNastaliqFontFamily,
                         fontWeight = FontWeight.Medium,
-                        fontSize = if (isClassicLayout) 22.sp else 17.sp,
+                        fontSize = 14.sp,
                         color = hijriColor,
                         textAlign = TextAlign.End,
                         maxLines = 1
                     )
-                    Spacer(modifier = Modifier.height(if (isClassicLayout) 5.dp else 3.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(if (isClassicLayout) 0.72f else 0.58f)
-                            .height(1.8.dp)
+                            .height(1.2.dp)
                             .background(Color(0xFFFF1717))
                     )
                 }
@@ -1165,12 +1168,19 @@ fun HomeScreen(
     }
 
     if (showPrayerTimetableDialog) {
+        var showSevenDayTab by remember { mutableStateOf(false) }
+        val sevenDaySchedule = remember(prefs.prayerSettings, uiState.sevenDayForecast) {
+            ShiaPrayerTimeCalculator.calculateSevenDaySchedule(
+                settings = prefs.prayerSettings,
+                sevenDayForecast = uiState.sevenDayForecast
+            )
+        }
         AlertDialog(
             onDismissRequest = { showPrayerTimetableDialog = false },
             title = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "${summary.city.name} • Ja'fari Prayer Times",
+                        text = "${summary.city.name} • Ja'fari Prayer & Solar Times",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -1180,61 +1190,191 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
                     )
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "✓ 7-Day Solar & Namaz Data Stored Offline (${sevenDaySchedule.size}/7 Days Ready)",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = !showSevenDayTab,
+                            onClick = { showSevenDayTab = false },
+                            label = { Text("Today's Times") },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("prayer_dialog_today_tab")
+                        )
+                        FilterChip(
+                            selected = showSevenDayTab,
+                            onClick = { showSevenDayTab = true },
+                            label = { Text("7-Day Schedule (7 دن)") },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("prayer_dialog_7day_tab")
+                        )
+                    }
                 }
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    summary.allScheduleItems.forEach { item ->
-                        val isNext = item.key == summary.nextPrayer.key
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isNext) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                if (!showSevenDayTab) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        summary.allScheduleItems.forEach { item ->
+                            val isNext = item.key == summary.nextPrayer.key
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isNext) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                },
+                                modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = item.key.displayName,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                        Text(
+                                            text = item.key.arabicName,
+                                            fontFamily = JameelNooriNastaliqFontFamily,
+                                            fontSize = 17.sp,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                     Text(
-                                        text = item.key.displayName,
+                                        text = item.formattedTime,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal
-                                    )
-                                    Text(
-                                        text = item.key.arabicName,
-                                        fontFamily = JameelNooriNastaliqFontFamily,
-                                        fontSize = 17.sp,
-                                        color = MaterialTheme.colorScheme.primary
+                                        fontWeight = FontWeight.Bold
                                     )
                                 }
-                                Text(
-                                    text = item.formattedTime,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
+                            }
+                        }
+                        HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
+                        Text(
+                            text = "Local Time: ${summary.currentLocalTimeFormatted} • Solar Noon: ${summary.solarNoonFormatted}\n" +
+                                "Civil Twilight: ${summary.civilTwilightBeginFormatted} – ${summary.civilTwilightEndFormatted} • Day Length: ${summary.dayLengthFormatted}\n" +
+                                "Method: ${prefs.prayerSettings.jafariMethod.title}\n" +
+                                (summary.astronomicalData?.sourceStatusBadge ?: ""),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 380.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        sevenDaySchedule.forEach { dayItem ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (dayItem.isToday) {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                },
+                                border = if (dayItem.isToday) {
+                                    BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                                } else {
+                                    null
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = if (dayItem.isToday) "Today • ${dayItem.gregorianDateDisplay}" else dayItem.gregorianDateDisplay,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = dayItem.hijriDateUrdu,
+                                            fontFamily = JameelNooriNastaliqFontFamily,
+                                            fontSize = 15.sp,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "Fajr: ${dayItem.fajrFormatted}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = "Sunrise: ${dayItem.sunriseFormatted}",
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                        Text(
+                                            text = "Dhuhr: ${dayItem.dhuhrFormatted}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "Sunset: ${dayItem.sunsetFormatted}",
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                        Text(
+                                            text = "Maghrib: ${dayItem.maghribFormatted}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Text(
+                                            text = "Isha: ${dayItem.ishaFormatted}",
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                    Text(
+                                        text = "Asr: ${dayItem.asrFormatted} • Midnight: ${dayItem.midnightFormatted} • Day: ${dayItem.dayLengthFormatted}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }
-                    HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
-                    Text(
-                        text = "Local Time: ${summary.currentLocalTimeFormatted} • Solar Noon: ${summary.solarNoonFormatted}\n" +
-                            "Civil Twilight: ${summary.civilTwilightBeginFormatted} – ${summary.civilTwilightEndFormatted} • Day Length: ${summary.dayLengthFormatted}\n" +
-                            "Method: ${prefs.prayerSettings.jafariMethod.title}\n" +
-                            (summary.astronomicalData?.sourceStatusBadge ?: ""),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             },
             confirmButton = {
@@ -1867,5 +2007,6 @@ private fun ClassicIslamicMenuCard(
         }
     }
 }
+
 
 

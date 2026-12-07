@@ -211,8 +211,8 @@ object AstronomicalCalculator {
         } else {
             date.atTime(12, 0).atZone(zone)
         }
-        val momentEpochSec = momentZdt.toInstant().epochSecond
-        val fullCacheKey = "$locKey|$date|${city.elevationMeters}|$momentEpochSec|$hijriAdjustmentDays"
+        val momentEpochMin = momentZdt.toInstant().epochSecond / 60L
+        val fullCacheKey = "$locKey|$date|${city.elevationMeters}|$momentEpochMin|$hijriAdjustmentDays"
         secondResolutionDayCache[fullCacheKey]?.let { return it }
 
         val staticKey = "$locKey|$date|${city.elevationMeters}"

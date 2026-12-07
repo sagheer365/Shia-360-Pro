@@ -615,7 +615,10 @@ fun NoorAlHudaApp(
                                         onSelectDuaZiarat = { id ->
                                             navController.navigate("dua_ziarat/$id")
                                         },
-                                        onOpenSearch = { navigateTop("universal_search") }
+                                        onOpenSearch = { navigateTop("universal_search") },
+                                        onSelectSurahAyah = { surahNum, ayahNum ->
+                                            navController.navigate("surah/$surahNum?ayah=$ayahNum")
+                                        }
                                     )
                                 }
                             }

@@ -227,7 +227,7 @@ object ShiaPrayerTimeCalculator {
             maghribOffset = settings.maghribOffsetMinutes,
             ishaOffset = settings.ishaOffsetMinutes,
             timeZoneOverride = timeZoneOverride,
-            epochSecondBucket = nowMillis / 1_000L,
+            epochSecondBucket = nowMillis / 60_000L,
             cachedTodaySunriseMs = cachedToday?.sunriseEpochMillis,
             cachedTodaySunsetMs = cachedToday?.sunsetEpochMillis,
             cachedTomorrowSunriseMs = cachedTomorrow?.sunriseEpochMillis
@@ -575,6 +575,112 @@ object ShiaPrayerTimeCalculator {
         }
     }
 
+
+    data class DailySevenDayNamazSchedule(
+        val dateIso: String,
+        val gregorianDateDisplay: String,
+        val hijriDateUrdu: String,
+        val hijriDateEnglish: String,
+        val isToday: Boolean,
+        val fajrFormatted: String,
+        val sunriseFormatted: String,
+        val dhuhrFormatted: String,
+        val asrFormatted: String,
+        val sunsetFormatted: String,
+        val maghribFormatted: String,
+        val ishaFormatted: String,
+        val midnightFormatted: String,
+        val dayLengthFormatted: String,
+        val dataSource: String,
+        val isFromOfflineCache: Boolean
+    )
+
+    /**
+     * Computes a complete 7-day Shia Ja'fari Namaz & Solar timetable directly from the
+     * 7-day offline Room-stored astronomical forecast (with zero internet dependency).
+     */
+    fun calculateSevenDaySchedule(
+        settings: PrayerNotificationSettings,
+        sevenDayForecast: List<DailyAstronomicalData>
+    ): List<DailySevenDayNamazSchedule> {
+        val city = resolveActiveCity(settings)
+        val zone = AstronomicalCalculator.zoneIdOrDefault(city.timeZoneId)
+        val today = java.time.LocalDate.now(zone)
+        val tz = TimeZone.getTimeZone(city.timeZoneId)
+        val method = settings.jafariMethod
+        val shadowFactor = settings.asrShadowFactor.coerceIn(1, 2).toDouble()
+        val byDate = sevenDayForecast.associateBy { it.dateIso }
+
+        return (0 until 7).map { offset ->
+            val targetDate = today.plusDays(offset.toLong())
+            val dateIso = targetDate.toString()
+            val refMs = targetDate.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+            val astro = byDate[dateIso] ?: AstronomicalCalculator.calculateDay(
+                city = city,
+                date = targetDate,
+                referenceMillis = refMs,
+                hijriAdjustmentDays = settings.hijriDateAdjustmentDays
+            )
+            val tzHours = tz.getOffset(refMs) / 3_600_000.0
+            val jd = julianDate(targetDate.year, targetDate.monthValue, targetDate.dayOfMonth) - city.longitude / (15.0 * 24.0)
+            val (declination, eqTime) = sunPosition(jd + 0.5)
+            val dhuhrDecimal = fixHour(12.0 + tzHours - city.longitude / 15.0 - eqTime)
+
+            val sunriseZdt = Instant.ofEpochMilli(astro.sunriseEpochMillis).atZone(zone)
+            val sunsetZdt = Instant.ofEpochMilli(astro.sunsetEpochMillis).atZone(zone)
+            val sunriseDecimal = sunriseZdt.hour + sunriseZdt.minute / 60.0 + sunriseZdt.second / 3600.0
+            val sunsetDecimal = sunsetZdt.hour + sunsetZdt.minute / 60.0 + sunsetZdt.second / 3600.0
+
+            val fajrDecimal = addOffset(
+                dhuhrDecimal - hourAngle(city.latitude, declination, method.fajrAngle) / 15.0,
+                settings.fajrOffsetMinutes
+            )
+            val sunriseAdjDecimal = addOffset(sunriseDecimal, settings.sunriseOffsetMinutes)
+            val dhuhrAdjDecimal = addOffset(dhuhrDecimal + 2.0 / 60.0, settings.dhuhrOffsetMinutes)
+            val asrAdjDecimal = addOffset(
+                dhuhrDecimal + asrHourAngle(city.latitude, declination, shadowFactor) / 15.0,
+                settings.asrOffsetMinutes
+            )
+            val maghribAdjDecimal = addOffset(
+                dhuhrDecimal + hourAngle(city.latitude, declination, method.maghribAngle) / 15.0,
+                settings.maghribOffsetMinutes
+            )
+            val ishaAdjDecimal = addOffset(
+                dhuhrDecimal + hourAngle(city.latitude, declination, method.ishaAngle) / 15.0,
+                settings.ishaOffsetMinutes
+            )
+            val nightDuration = fixHour(fajrDecimal - sunsetDecimal)
+            val midnightDecimal = fixHour(sunsetDecimal + nightDuration / 2.0)
+
+            fun fmtDec(dec: Double): String {
+                val (h, m) = decimalToHourMinute(dec)
+                return AstronomicalCalculator.formatHourMinute(h, m, settings.use24HourFormat)
+            }
+
+            DailySevenDayNamazSchedule(
+                dateIso = dateIso,
+                gregorianDateDisplay = astro.gregorianDateDisplay,
+                hijriDateUrdu = astro.hijriDateUrdu,
+                hijriDateEnglish = astro.hijriDateEnglish,
+                isToday = offset == 0,
+                fajrFormatted = fmtDec(fajrDecimal),
+                sunriseFormatted = fmtDec(sunriseAdjDecimal),
+                dhuhrFormatted = fmtDec(dhuhrAdjDecimal),
+                asrFormatted = fmtDec(asrAdjDecimal),
+                sunsetFormatted = AstronomicalCalculator.formatClockTime(
+                    astro.sunsetEpochMillis,
+                    city.timeZoneId,
+                    settings.use24HourFormat
+                ),
+                maghribFormatted = fmtDec(maghribAdjDecimal),
+                ishaFormatted = fmtDec(ishaAdjDecimal),
+                midnightFormatted = fmtDec(midnightDecimal),
+                dayLengthFormatted = AstronomicalCalculator.formatDurationSeconds(astro.dayLengthSeconds),
+                dataSource = astro.dataSource,
+                isFromOfflineCache = astro.isFromOfflineCache
+            )
+        }
+    }
 
     private fun addOffset(decimalHour: Double, offsetMinutes: Int): Double =
         fixHour(decimalHour + offsetMinutes / 60.0)

@@ -266,7 +266,7 @@ class UniversalSearchRepository(
         val existingMeta = searchDao.getMeta()
         val existingCount = searchDao.countDocuments()
         if (existingMeta != null && existingCount > 6400 &&
-            existingMeta.contentHash.startsWith("v4_114_6236_")
+            existingMeta.contentHash.startsWith("v5_114_6236_")
         ) {
             verifiedIndexedHash = existingMeta.contentHash
             verifiedIndexedCount = existingCount
@@ -380,11 +380,13 @@ class UniversalSearchRepository(
 
             for (ayah in surah.ayahs) {
                 val specificTafsir = MohsinAliNajafiTafsirProvider.getAllSpecificTafasirForSearch(surah.number, ayah.number)
-                val combinedBody = buildString(ayah.arabic.length + ayah.translation.length + ayah.urduTranslation.length + 32) {
+                val topicKeywords = QuranTopicKnowledgeBase.verseTopicSearchKeywords["${surah.number}_${ayah.number}"].orEmpty()
+                val combinedBody = buildString(ayah.arabic.length + ayah.translation.length + ayah.urduTranslation.length + topicKeywords.length + 32) {
                     append(ayah.arabic)
                     if (ayah.translation.isNotBlank()) append(" — ").append(ayah.translation)
                     if (ayah.urduTranslation.isNotBlank()) append(" — ").append(ayah.urduTranslation)
                     if (ayah.transliteration.isNotBlank()) append(" (").append(ayah.transliteration).append(")")
+                    if (topicKeywords.isNotBlank()) append(" — ").append(topicKeywords)
                     if (specificTafsir.isNotBlank()) append(" — ").append(specificTafsir)
                 }
                 addDoc(
@@ -416,6 +418,10 @@ class UniversalSearchRepository(
             } else {
                 SearchCategory.DUAS
             }
+            val urduRef = entry.urduSource.ifBlank { entry.source }
+            val urduSummary = listOf(entry.urduTitle, entry.urduOccasion, entry.urduDescription, urduRef)
+                .filter { it.isNotBlank() }
+                .joinToString(" • ")
             addDoc(
                 buildDoc(
                     docKey = "dz_summary_${entry.id}",
@@ -423,11 +429,11 @@ class UniversalSearchRepository(
                     titleEn = entry.title,
                     titleAr = entry.arabicTitle,
                     titleUr = entry.urduTitle,
-                    bodyText = "${entry.title} ${entry.urduTitle} ${entry.arabicTitle} • ${entry.occasion} • Source: ${entry.source}",
+                    bodyText = "${entry.title} ${entry.urduTitle} ${entry.arabicTitle} • ${entry.occasion} • ${entry.description} • $urduSummary",
                     arabicText = entry.arabicTitle,
-                    urduTranslation = entry.urduTitle,
+                    urduTranslation = urduSummary.ifBlank { entry.urduTitle },
                     englishTranslation = "${entry.occasion} • ${entry.source}".trim(' ', '•'),
-                    referenceLabel = entry.source.ifBlank { entry.occasion },
+                    referenceLabel = urduRef.ifBlank { entry.occasion },
                     targetType = "DUA_ZIARAT",
                     targetId = entry.id,
                     targetSubIndex = 0,
@@ -555,6 +561,13 @@ class UniversalSearchRepository(
 
         // 5. All Amaal (overview + items)
         for (amal in amalNamaz.amalList) {
+            val overviewUrdu = listOf(
+                amal.urduTiming,
+                amal.urduDescription,
+                amal.urduHowToPerform,
+                amal.urduWhyPerform
+            ).filter { it.isNotBlank() && !it.equals("Coming Soon", true) }.joinToString(" — ")
+
             addDoc(
                 buildDoc(
                     docKey = "amal_summary_${amal.id}",
@@ -562,11 +575,11 @@ class UniversalSearchRepository(
                     titleEn = amal.title,
                     titleAr = amal.arabicTitle,
                     titleUr = amal.urduTitle,
-                    bodyText = "${amal.title} • ${amal.timing} • ${amal.description} • ${amal.urduDescription} • ${amal.source}",
+                    bodyText = "${amal.title} • ${amal.timing} • ${amal.description} • $overviewUrdu • ${amal.source}",
                     arabicText = amal.arabicTitle,
-                    urduTranslation = amal.urduDescription,
+                    urduTranslation = overviewUrdu,
                     englishTranslation = amal.description,
-                    referenceLabel = "${amal.category} • ${amal.timing}",
+                    referenceLabel = "${amal.category} • ${amal.urduTiming.ifBlank { amal.timing }}",
                     targetType = "AMAAL",
                     targetId = amal.id,
                     targetSubIndex = -1,
@@ -581,6 +594,7 @@ class UniversalSearchRepository(
                     item.urduHeading,
                     item.instruction,
                     item.urduInstruction,
+                    item.urduWhyPerform,
                     item.arabic,
                     item.transliteration,
                     cleanEn,
@@ -596,9 +610,9 @@ class UniversalSearchRepository(
                         titleUr = "${amal.urduTitle.ifBlank { amal.title }} • ${item.urduHeading}",
                         bodyText = itemBody,
                         arabicText = item.arabic,
-                        urduTranslation = listOf(item.urduInstruction, cleanUr).filter { it.isNotBlank() }.joinToString(" — "),
+                        urduTranslation = listOf(item.urduInstruction, item.urduWhyPerform, cleanUr).filter { it.isNotBlank() }.joinToString(" — "),
                         englishTranslation = listOf(item.instruction, cleanEn).filter { it.isNotBlank() }.joinToString(" — "),
-                        referenceLabel = "${amal.title} • Amal ${idx + 1} (${amal.source})",
+                        referenceLabel = "${amal.urduTitle.ifBlank { amal.title }} • عمل ${idx + 1} (${amal.source})",
                         targetType = "AMAAL",
                         targetId = amal.id,
                         targetSubIndex = idx,
@@ -1002,13 +1016,15 @@ class UniversalSearchRepository(
 
             val normQuery = SearchTextNormalizer.normalizeForSearch(trimmed)
             val allRawTokens = SearchTextNormalizer.tokenizeRawNormalized(trimmed)
-            val meaningfulRawTokens = allRawTokens.filterNot { SearchTextNormalizer.isStopWord(it) }
+            val nonStopTokens = allRawTokens.filterNot { SearchTextNormalizer.isStopWord(it) }
                 .ifEmpty { allRawTokens }
+            val meaningfulRawTokens = SearchTextNormalizer.filterGenericQueryModifiers(nonStopTokens)
+            val effectiveNormQuery = meaningfulRawTokens.joinToString(" ").ifBlank { normQuery }
 
             val expandedForConcepts = SearchTextNormalizer.expandMultilingualTokens(meaningfulRawTokens)
             val concepts = SearchSemanticEngine.resolveQueryConcepts(
                 queryTokens = expandedForConcepts.toList(),
-                normalizedQuery = normQuery
+                normalizedQuery = effectiveNormQuery
             )
             val expandedSignals = SearchSemanticEngine.buildExpandedSignalTokens(concepts)
 
@@ -1144,7 +1160,7 @@ class UniversalSearchRepository(
                             val localTafsir = MohsinAliNajafiTafsirProvider.getAllSpecificTafasirForSearch(surah.number, ayah.number)
                                 .ifBlank { topic.tafseerSummaryUr.ifBlank { topic.tafseerSummaryEn } }
                             val matchType = if (vRef.isDirectMention) MatchType.EXACT_PHRASE else MatchType.SEMANTIC_CONCEPT
-                            val relScore = if (vRef.isDirectMention) 4_800 else 4_400
+                            val relScore = if (vRef.isDirectMention) 8_800 else 8_400
                             val ready = UniversalSearchResult(
                                 docKey = key,
                                 category = SearchCategory.QURAN_AYAT,
@@ -1181,7 +1197,8 @@ class UniversalSearchRepository(
                                     subIndex = ayah.number,
                                     sectionKey = "AYAH",
                                     isSummaryDoc = false,
-                                    isDirectQuranTier = vRef.isDirectMention,
+                                    isDirectQuranTier = true,
+                                    isTopicPrimaryVerse = true,
                                     preBuiltResult = ready
                                 )
                             )
@@ -1290,7 +1307,7 @@ class UniversalSearchRepository(
                 if (seenDocKeys.contains(idxDoc.docKey)) continue
                 val light = scoreIndexedDocumentLightweight(
                     idxDoc = idxDoc,
-                    normQuery = normQuery,
+                    normQuery = effectiveNormQuery,
                     resolvedTokens = resolvedPerToken,
                     concepts = concepts,
                     expandedSignals = expandedSignals
@@ -1738,12 +1755,14 @@ class UniversalSearchRepository(
                         compareBy<RankedSearchCandidate> { cand ->
                             when {
                                 cand.matchType == MatchType.QURAN_REFERENCE -> 0
-                                cand.sectionKey == "SURAH_META" && cand.matchType.rankWeight >= MatchType.TOKEN_MATCH.rankWeight -> 1
-                                cand.isDirectQuranTier && cand.sectionKey != "SURAH_META" -> 2
-                                cand.sectionKey != "SURAH_META" -> 3
-                                else -> 4
+                                cand.isTopicPrimaryVerse -> 1
+                                cand.sectionKey == "SURAH_META" && cand.matchType.rankWeight >= MatchType.TOKEN_MATCH.rankWeight -> 2
+                                cand.isDirectQuranTier && cand.sectionKey != "SURAH_META" -> 3
+                                cand.sectionKey != "SURAH_META" -> 4
+                                else -> 5
                             }
                         }
+                            .thenByDescending { it.relevanceScore / 200 }
                             .thenBy { it.surahNumber ?: Int.MAX_VALUE }
                             .thenBy { it.ayahNumber ?: Int.MAX_VALUE }
                             .thenByDescending { it.relevanceScore }
@@ -2188,7 +2207,7 @@ class UniversalSearchRepository(
         val totalSteps = namazGuides.sumOf { it.steps.size }
         val totalAmalItems = amalList.sumOf { it.items.size }
         val totalHadith = biographies.sumOf { it.famous_hadith.size }
-        return "v4_${surahs.size}_${totalAyahs}_${duaZiarat.size}_${totalVerses}_${namazGuides.size}_${totalSteps}_${amalList.size}_${totalAmalItems}_${biographies.size}_${totalHadith}_${eventsCount}_$occasionsCount"
+        return "v5_${surahs.size}_${totalAyahs}_${duaZiarat.size}_${totalVerses}_${namazGuides.size}_${totalSteps}_${amalList.size}_${totalAmalItems}_${biographies.size}_${totalHadith}_${eventsCount}_$occasionsCount"
     }
 
     private class ResolvedTokenBuckets(
@@ -2265,6 +2284,7 @@ class UniversalSearchRepository(
         val sectionKey: String,
         val isSummaryDoc: Boolean,
         val isDirectQuranTier: Boolean,
+        val isTopicPrimaryVerse: Boolean = false,
         val idxDoc: IndexedDoc? = null,
         val matchedTerms: List<String> = emptyList(),
         val preBuiltResult: UniversalSearchResult? = null

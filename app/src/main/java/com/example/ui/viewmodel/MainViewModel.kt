@@ -437,31 +437,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        // Check SQLite metadata quickly; only build index on first install (fastCount == 0).
-        // When already indexed, prewarm lazily when UniversalSearchScreen opens so cold launch stays lightweight.
-        viewModelScope.launch(Dispatchers.IO) {
-            delay(450L)
-            var existingCount = 0
-            try {
-                existingCount = runCatching { searchRepo.getExistingIndexCountFast() }.getOrDefault(0)
-                if (existingCount > 0) {
-                    _searchMeta.value = _searchMeta.value.copy(first = false, second = existingCount)
-                }
-            } finally {
-                if (_searchMeta.value.first) {
-                    _searchMeta.value = _searchMeta.value.copy(first = false)
-                }
-            }
-            if (existingCount == 0) {
-                delay(1_850L)
-                prewarmSearchEngine()
-            }
+        // Prewarm the in-memory search index quietly in the background after Frame 1 settles
+        // so the very first search query executes instantaneously (< 10 ms).
+        _searchMeta.value = _searchMeta.value.copy(first = false)
+        viewModelScope.launch(Dispatchers.Default) {
+            delay(1_100L)
+            prewarmSearchEngine()
         }
 
         // Ultra-responsive debounced offline search — zero SQLite reads on keystrokes, instant cancellation
         viewModelScope.launch {
             _searchQuery
-                .debounce(100L)
+                .debounce(35L)
                 .distinctUntilChanged()
                 .collectLatest { q ->
                     val suggs = runCatching {
@@ -662,7 +649,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshLiveClockNow() {
-        _liveNowMillis.value = System.currentTimeMillis()
+        val nowMs = System.currentTimeMillis()
+        if (nowMs / 60_000L != _liveNowMillis.value / 60_000L) {
+            _liveNowMillis.value = nowMs
+        }
     }
 
     private fun registerTimeAndTimezoneReceiver() {
@@ -676,7 +666,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
-                    refreshLiveClockNow()
+                    val action = intent?.action
+                    if (action == Intent.ACTION_TIMEZONE_CHANGED ||
+                        action == Intent.ACTION_DATE_CHANGED ||
+                        action == Intent.ACTION_TIME_CHANGED
+                    ) {
+                        _liveNowMillis.value = System.currentTimeMillis()
+                    } else {
+                        refreshLiveClockNow()
+                    }
                     val currentState = uiState.value
                     PrayerNotificationHelper.checkAndDeliverDuePrayerForCurrentMinute(
                         context = app,
@@ -684,7 +682,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         summary = currentState.prayerSummary,
                         nowMillis = System.currentTimeMillis()
                     )
-                    val action = intent?.action
                     if (action == Intent.ACTION_TIMEZONE_CHANGED ||
                         action == Intent.ACTION_DATE_CHANGED ||
                         action == Intent.ACTION_TIME_CHANGED
@@ -709,7 +706,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             var lastTimeZoneId: String = TimeZone.getDefault().id
             while (true) {
                 val nowMs = System.currentTimeMillis()
-                _liveNowMillis.value = nowMs
+                if (nowMs / 60_000L != _liveNowMillis.value / 60_000L) {
+                    _liveNowMillis.value = nowMs
+                }
                 val prefs = runCatching { prefsRepo.userPreferencesFlow.first() }.getOrNull()
                 var nextBoundaryMs = Long.MAX_VALUE
                 if (prefs != null) {
@@ -720,6 +719,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     val systemTz = TimeZone.getDefault().id
                     if ((lastDateIso != null && dateIso != lastDateIso) || systemTz != lastTimeZoneId) {
                         lastTimeZoneId = systemTz
+                        _liveNowMillis.value = nowMs
                         syncAstronomyInternal(force = false)
                         refreshCacheStatus()
                         rescheduleAndCheckNotificationsInternal()
@@ -797,6 +797,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             // Yield briefly so Frame-1 UI render and touch responsiveness have 100% CPU priority
             delay(550L)
+            runPeriodicStorageMaintenance()
             val prefs = prefsRepo.userPreferencesFlow.first()
             if (prefs.prayerSettings.autoAstronomicalSyncEnabled) {
                 AstronomicalSyncScheduler.scheduleDailyPeriodicSync(getApplication())
@@ -827,6 +828,48 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 prefsRepo,
                 latest.prayerSettings
             )
+        }
+    }
+
+    /**
+     * Cleans up transient synthesized TTS WAV files and trims oversized paragraph caches
+     * so long-term installations never accumulate disk bloat over weeks of use.
+     */
+    private fun runPeriodicStorageMaintenance() {
+        runCatching {
+            val app = getApplication<Application>()
+            val nowMs = System.currentTimeMillis()
+            // 1. Clean temporary DSP-synthesized TTS WAV files older than 30 minutes
+            val ttsTempDir = java.io.File(app.cacheDir, "mishary_tts_dsp")
+            if (ttsTempDir.exists()) {
+                ttsTempDir.listFiles()?.forEach { file ->
+                    if (nowMs - file.lastModified() > 30L * 60_000L) {
+                        runCatching { file.delete() }
+                    }
+                }
+            }
+            // 2. Cap temporary Dua/Ziarat paragraph WAV cache at 35 MB and remove legacy pre-v4 WAV files
+            val duaWavDir = java.io.File(app.filesDir, "dua_paragraph_wav_cache")
+            if (duaWavDir.exists()) {
+                duaWavDir.listFiles()?.forEach { file ->
+                    if (file.isFile && !file.name.startsWith("p_v4_")) {
+                        runCatching { file.delete() }
+                    }
+                }
+                val files = duaWavDir.listFiles()?.filter { it.isFile } ?: emptyList()
+                var totalBytes = files.sumOf { it.length() }
+                val maxBytes = 35L * 1024L * 1024L
+                if (totalBytes > maxBytes) {
+                    files.sortedBy { it.lastModified() }.forEach { file ->
+                        if (totalBytes > maxBytes) {
+                            val len = file.length()
+                            if (runCatching { file.delete() }.getOrDefault(false)) {
+                                totalBytes -= len
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
