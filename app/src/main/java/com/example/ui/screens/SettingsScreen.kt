@@ -116,7 +116,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.astronomy.AstronomicalCalculator
+import com.example.audio.OfflineMisharyReciter
+import com.example.audio.TtsVoiceGender
 import com.example.data.model.HomepageLayoutStyle
 import com.example.data.model.JafariCalculationMethod
 import com.example.data.model.PageTransitionStyle
@@ -285,7 +288,10 @@ fun SettingsScreen(
     var cacheBytes by remember { mutableLongStateOf(0L) }
     var cacheClearedBanner by remember { mutableStateOf(false) }
 
+    val ttsVoiceGender by OfflineMisharyReciter.voiceGenderState.collectAsStateWithLifecycle()
+
     LaunchedEffect(Unit) {
+        OfflineMisharyReciter.ensureInitialized(context)
         cacheBytes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             calculateCacheBytes(context.cacheDir)
         }
@@ -565,6 +571,127 @@ fun SettingsScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // =========================================================================
+            // 0. TTS SPEECH VOICE (MALE / FEMALE MODEL SELECTOR) - AT TOP OF SETTINGS
+            // =========================================================================
+            item(key = "section_tts_voice") {
+                SettingsCategoryCard(
+                    icon = Icons.Default.MusicNote,
+                    titleEn = "TTS Speech Voice",
+                    titleUr = "تلاوت و دُعا آواز (TTS Speech)",
+                    crimsonColor = crimsonHeaderColor,
+                    cardBgColor = cardBgColor,
+                    cardBorderColor = cardBorderColor
+                ) {
+                    Text(
+                        text = if (isUrduUi) {
+                            "الفاظ پر کلک یا تلاوت کے لیے اپنی پسندیدہ TTS آواز اور ماڈل منتخب کریں:"
+                        } else {
+                            "Choose TTS Speech Voice Model for Quran & Dua word/phrase recitation:"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        val isMaleSelected = ttsVoiceGender == TtsVoiceGender.MALE
+                        val isFemaleSelected = ttsVoiceGender == TtsVoiceGender.FEMALE
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isMaleSelected) crimsonHeaderColor else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (isMaleSelected) crimsonHeaderColor else cardBorderColor
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    OfflineMisharyReciter.setVoiceGender(context, TtsVoiceGender.MALE)
+                                }
+                                .testTag("settings_tts_male_button")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "♂",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isMaleSelected) Color.White else crimsonHeaderColor
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Column {
+                                    Text(
+                                        text = if (isUrduUi) "مردانہ آواز (Male)" else "Male Voice",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isMaleSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = if (isUrduUi) "تجوید ترتیل ماڈل" else "Tajweed Tartil Model",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isMaleSelected) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isFemaleSelected) crimsonHeaderColor else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (isFemaleSelected) crimsonHeaderColor else cardBorderColor
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    OfflineMisharyReciter.setVoiceGender(context, TtsVoiceGender.FEMALE)
+                                }
+                                .testTag("settings_tts_female_button")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "♀",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isFemaleSelected) Color.White else crimsonHeaderColor
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Column {
+                                    Text(
+                                        text = if (isUrduUi) "زنانہ آواز (Female)" else "Female Voice",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isFemaleSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = if (isUrduUi) "مد اسپیڈ کنٹرول ماڈل" else "Dynamic Madd Speed",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isFemaleSelected) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // =========================================================================
             // A. APPEARANCE & PAGE TRANSITION ANIMATION
             // =========================================================================

@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -87,6 +88,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.audio.DuaAudioCatalog
 import com.example.audio.OfflineMisharyReciter
 import com.example.audio.QuranGlobalAyahMapper
+import com.example.audio.TtsVoiceGender
 import com.example.audio.VerseAudioPlaybackManager
 import com.example.audio.VersePlayStatus
 import com.example.ui.components.CompactVersePlayButton
@@ -974,6 +976,8 @@ fun DuaZiaratDetailScreen(
                             .width(300.dp)
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
+                        val ttsVoiceGender by OfflineMisharyReciter.voiceGenderState.collectAsStateWithLifecycle()
+
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -985,6 +989,92 @@ fun DuaZiaratDetailScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "TTS Speech",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val isMale = ttsVoiceGender == TtsVoiceGender.MALE
+                                    val isFemale = ttsVoiceGender == TtsVoiceGender.FEMALE
+
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = if (isMale) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                                        border = BorderStroke(
+                                            width = 1.dp,
+                                            color = if (isMale) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                                        ),
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(50))
+                                            .clickable {
+                                                OfflineMisharyReciter.setVoiceGender(context, TtsVoiceGender.MALE)
+                                            }
+                                            .testTag("dua_menu_tts_male_button")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = "♂",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isMale) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
+                                            )
+                                            Text(
+                                                text = "Male",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isMale) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = if (isFemale) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                                        border = BorderStroke(
+                                            width = 1.dp,
+                                            color = if (isFemale) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                                        ),
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(50))
+                                            .clickable {
+                                                OfflineMisharyReciter.setVoiceGender(context, TtsVoiceGender.FEMALE)
+                                            }
+                                            .testTag("dua_menu_tts_female_button")
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = "♀",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isFemale) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
+                                            )
+                                            Text(
+                                                text = "Female",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isFemale) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()

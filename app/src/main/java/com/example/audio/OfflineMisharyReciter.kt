@@ -3,10 +3,13 @@ package com.example.audio
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.media.MediaPlayer
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
+import android.media.PlaybackParams
 import android.os.Build
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -16,6 +19,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,9 +33,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
+import java.net.URLEncoder
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
@@ -39,16 +44,28 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.pow
+import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sin
-import kotlin.math.sqrt
-import kotlin.math.tanh
 
 /**
- * Single Arabic word token with its exact character span inside a Mushaf plainText block
- * and optional Surah/Ayah metadata for authentic Sheikh Mishary Rashid Alafasy recitation.
+ * Selectable TTS Speech Voice Model:
+ * - [MALE]: Our custom-coded locked Male Arabic Tajweed TTS model (`pitch = 1.0f`, `speed = 0.67f`).
+ * - [FEMALE]: Grok's `speak-arabic.ts` + `tajweed-speech.ts` model with dynamic Madd speed (`0.58f` / `0.70f` / `0.86f`).
+ */
+enum class TtsVoiceGender {
+    MALE,
+    FEMALE;
+
+    companion object {
+        fun fromKey(key: String?): TtsVoiceGender {
+            return if (key.equals("FEMALE", ignoreCase = true)) FEMALE else MALE
+        }
+    }
+}
+
+/**
+ * Single Arabic word token with its exact character span inside a Mushaf/Dua block
+ * and optional Surah/Ayah/word metadata for fluent word-by-word Quran recitation.
  */
 data class ArabicWordToken(
     val index: Int,
@@ -63,7 +80,17 @@ data class ArabicWordToken(
 )
 
 /**
- * Live state for inline Arabic word highlighting (without any bottom preview bar).
+ * Spoken word descriptor (ported from speak-arabic.ts `SpokenWord`).
+ */
+data class SpokenWord(
+    val text: String,
+    val surah: Int? = null,
+    val ayah: Int? = null,
+    val word: Int? = null
+)
+
+/**
+ * Live state for inline Arabic word highlighting across the active window.
  */
 data class RecitationWindowState(
     val sourceKey: String = "",
@@ -74,35 +101,67 @@ data class RecitationWindowState(
 )
 
 /**
- * Continuous Tajweed-aware Reciter featuring Sheikh Mishary Rashid Alafasy's real voice
- * (with permanent offline caching for Quran) and smooth single-utterance connected Arabic
- * Tajweed synthesis (for offline uncached Quran, Duas, and Ziyarats).
- *
- * Design guarantees:
- * 1. Continuous ("musalsal") recitation — never speaks word-by-word with artificial pauses.
- * 2. Authentic Sheikh Mishary Rashid Alafasy audio for Quran (cached offline per Ayah).
- * 3. Tajweed-aware Arabic phonetic normalization (Hamzat al-Wasl elision, Dagger Alif,
- *    Madda lengthening, Harakaat preservation) for connected offline speech.
- * 4. Zero floating preview bar — only subtle inline golden word tracking directly in the text.
+ * Dual-Engine Arabic Reciter supporting both:
+ * 1. **MALE Mode** (`TtsVoiceGender.MALE`):
+ *    Our custom-coded locked Male Arabic Tajweed TTS model (`ar-xa-x-are` / `ar-xa-x-arz`,
+ *    comprehensive Classical Arabic + Indo-Pak Tajweed normalization, `pitch = 1.0f`, `speed = 0.67f`).
+ * 2. **FEMALE Mode** (`TtsVoiceGender.FEMALE`):
+ *    Grok's `speak-arabic.ts` + `tajweed-speech.ts` model (`TajweedSpeechShaper.shapeTajweedPhrase`
+ *    with dynamic Madd speed `0.58f` / `0.70f` / `0.86f`, QuranCDN WBW silence-trimmed 18ms crossfade,
+ *    Google Translate female Arabic TTS MP3, and female Arabic Android TTS offline fallback).
  */
 object OfflineMisharyReciter {
 
-    private data class WordTiming(val startMs: Int, val endMs: Int)
-    private data class PhraseWordSpan(val posInWindow: Int, val startOffset: Int, val endOffset: Int)
+    private data class DecodedPcmClip(
+        val samples: FloatArray,
+        val sampleRate: Int
+    )
+
+    private data class JoinedPcmPhrase(
+        val samples: FloatArray,
+        val sampleRate: Int,
+        val wordEndMs: IntArray
+    )
+
+    private data class PhraseWordSpan(
+        val posInWindow: Int,
+        val startOffset: Int,
+        val endOffset: Int
+    )
+
+    private data class OrderedClauseBatch(
+        val globalStartIdx: Int,
+        val tokens: List<ArabicWordToken>,
+        val phraseText: String,
+        val wordSpans: List<PhraseWordSpan>
+    )
+
+    private const val PREFS_NAME = "noor_tts_voice_prefs"
+    private const val KEY_VOICE_GENDER = "tts_voice_gender"
 
     private val _state = MutableStateFlow(RecitationWindowState())
     val state: StateFlow<RecitationWindowState> = _state.asStateFlow()
 
+    private val _voiceGenderState = MutableStateFlow(TtsVoiceGender.MALE)
+    val voiceGenderState: StateFlow<TtsVoiceGender> = _voiceGenderState.asStateFlow()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val sessionCounter = AtomicInteger(0)
+    private val seqCounter = AtomicInteger(0)
 
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(3, TimeUnit.SECONDS)
-            .readTimeout(6, TimeUnit.SECONDS)
-            .callTimeout(8, TimeUnit.SECONDS)
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .callTimeout(12, TimeUnit.SECONDS)
             .followRedirects(true)
             .build()
+    }
+
+    private val clipCacheLock = Any()
+    private val clipCache = object : LinkedHashMap<String, DecodedPcmClip>(96, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, DecodedPcmClip>?): Boolean {
+            return size > 120
+        }
     }
 
     @Volatile
@@ -112,7 +171,7 @@ object OfflineMisharyReciter {
     private var tts: TextToSpeech? = null
 
     @Volatile
-    private var isTtsReady: Boolean = false
+    private var voicesReady: Boolean = false
 
     @Volatile
     private var isTtsInitializing: Boolean = false
@@ -121,10 +180,10 @@ object OfflineMisharyReciter {
     private var hasArabicTtsVoice: Boolean = false
 
     @Volatile
-    private var selectedVoiceIsConfirmedMale: Boolean = false
+    private var lockedMaleVoice: Voice? = null
 
     @Volatile
-    private var selectedVoiceIsConfirmedFemale: Boolean = false
+    private var lockedFemaleVoice: Voice? = null
 
     @Volatile
     private var audioFocusRequest: AudioFocusRequest? = null
@@ -135,24 +194,32 @@ object OfflineMisharyReciter {
     @Volatile
     private var onExternalAudioStopCallback: (() -> Unit)? = null
 
-    private var activeRecitationJob: Job? = null
+    private var activeJob: Job? = null
     private var fallbackCadenceJob: Job? = null
-    private var pendingInvocation: (() -> Unit)? = null
+    private var pendingMaleInvocation: (() -> Unit)? = null
 
     private var lastSourceKey: String = ""
     private var lastHitIndex: Int = -1
-    private val BISMILLAH_CORE_TOKENS = listOf("بسم", "الله", "الرحمن", "الرحيم")
-    private val ARABIC_DIACRITICS_REGEX = Regex("[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640\\u200C-\\u200F\\u2060]")
 
-    // Measured Tartil recitation cadence (0.67f speed) with lighter, higher-pitched clear male tenor tone
-    private const val TARTIL_SPEECH_RATE = 0.67f
-    private const val CLEAR_MALE_PITCH = 1.24f
-    private const val CLEAR_DEFAULT_PITCH = 1.18f
+    // MALE Model parameters (our custom-coded locked Male Arabic Tajweed TTS)
+    private const val MALE_TARTIL_SPEECH_RATE = 0.67f
+    private const val MALE_CLEAR_PITCH = 1.0f
 
-    // Quranic meta-ornaments & silent marks (preserves Harakaat, Shaddah, Sukoon \u06E1/\u0652, Iqlab \u06E2, Tanween, Madda)
-    private val WAQF_PAUSE_MARKS_REGEX = Regex("[\\u06D6\\u06D7\\u06D8\\u06DA]") // ۖ ۗ ۘ ۚ
-    private val SILENT_UTHMANI_MARKS_REGEX = Regex("[\\u06D9\\u06DB\\u06DD\\u06DE\\u06E4\\u06E7-\\u06ED\\u06E9\\uFD3E\\uFD3F\\uFFFC\\u2060\\u200E\\u200F\\u0640]")
-    private val PURE_NON_LETTER_REGEX = Regex("^[\\s\\p{Punct}\\d٠-٩۰-۹\\u06D6-\\u06ED\\u06DD\\u06DE\\u06E9\\uFD3E\\uFD3F\\uFFFC\\u2060\\u200E\\u200F،؛؟]+$")
+    // FEMALE Model parameters (Grok's speak-arabic.ts + tajweed-speech.ts)
+    private const val FEMALE_FALLBACK_TTS_RATE = 0.68f
+    private const val FEMALE_FALLBACK_TTS_PITCH = 1.0f
+
+    private const val BROWSER_USER_AGENT =
+        "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+
+    private val BISMILLAH_SKELETON = listOf("بسم", "الله", "الرحمن", "الرحيم")
+    private val ARABIC_DIACRITICS_REGEX =
+        Regex("[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640\\u200C-\\u200F\\u2060]")
+    private val WAQF_PAUSE_MARKS_REGEX = Regex("[\\u06D6\\u06D7\\u06D8\\u06DA]")
+    private val SILENT_UTHMANI_MARKS_REGEX =
+        Regex("[\\u06D9\\u06DB\\u06DD\\u06DE\\u06E4\\u06E7-\\u06ED\\u06E9\\uFD3E\\uFD3F\\uFFFC\\u2060\\u200E\\u200F\\u0640]")
+    private val PURE_NON_LETTER_REGEX =
+        Regex("^[\\s\\p{Punct}\\d٠-٩۰-۹\\u06D6-\\u06ED\\u06DD\\u06DE\\u06E9\\uFD3E\\uFD3F\\uFFFC\\u2060\\u200E\\u200F،؛؟]+$")
     private val HAMZAT_WASL_NOMINAL_KASRA = listOf("ٱبْن", "ٱبْنَت", "ٱثْن", "ٱمْر", "ٱسْم")
     private val INDO_PAK_WASL_PREFIXES = listOf(
         "اِسْتَ", "اِنْك", "اِنْف", "اِنْق", "اِنْص", "اِنْت", "اِنْش", "اِنْه",
@@ -161,7 +228,6 @@ object OfflineMisharyReciter {
         "اِعْصِم", "اِحْفَظ", "اِفْتَح", "اِصْرِف", "اِرزُق", "اِرْزُق",
         "اِسْمُ", "اِسْمِ", "اِسْمَ", "اِبْنُ", "اِبْنِ", "اِبْنَ"
     )
-    // Only match when an explicit Alif + Lam with explicit Sukoon (الْ) precedes a solar letter
     private val LAM_SHAMSIYYAH_ERRONEOUS_SUKOON_REGEX =
         Regex("(^|[وفبكل][\\u064E\\u0650]?)ا\\u064E?ل\\u0652([تثدذرزسشصضطظلن])\\u0651?")
     private val PROCLITIC_AL_FATHA_REGEX =
@@ -181,9 +247,6 @@ object OfflineMisharyReciter {
     private val UNVOWELED_MEDIAL_NOON_IKHFA_REGEX =
         Regex("([\\u064E\\u064F\\u0650])ن(?=[تثجدذزسشصضطظفقكخغعه])")
     private val DOTLESS_YA_WITH_VOWEL_REGEX = Regex("\\u0649([\\u064B-\\u0655])")
-    private val TRAILING_TAA_MARBUTAH_WAQF_REGEX = Regex("ة[\\u064B-\\u0652]*$")
-    private val TRAILING_TANWEEN_FATH_ALIF_REGEX = Regex("\\u064B([اى])$")
-    private val TRAILING_ALIF_TANWEEN_FATH_REGEX = Regex("ا\\u064B$")
     private val HURUF_MUQATTAAT_MAP = mapOf(
         "الم" to "أَلِفْ لَامْ مِيمْ",
         "المص" to "أَلِفْ لَامْ مِيمْ صَادْ",
@@ -206,10 +269,50 @@ object OfflineMisharyReciter {
     }
 
     /**
-     * Tokenizes Mushaf/Dua/Ziyarat Arabic text into genuine Arabic words while skipping embedded oval
-     * Ayah/Dua marker placeholders (`\uFFFC`), standalone waqf marks, and digits, and recording
-     * `hasTrailingPause = true` whenever a word is followed by a comma, period, semicolon, question mark,
-     * newline, or Quranic Waqf sign so clause separation (Waqf) vs word joining (Wasl) is exact.
+     * Updates the active TTS voice model ([TtsVoiceGender.MALE] vs [TtsVoiceGender.FEMALE]),
+     * persists it immediately, stops any active recitation, and re-locks the Android TTS voice.
+     */
+    fun setVoiceGender(context: Context, gender: TtsVoiceGender) {
+        val app = context.applicationContext
+        appContext = app
+        val changed = _voiceGenderState.value != gender
+        _voiceGenderState.value = gender
+        runCatching {
+            app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_VOICE_GENDER, gender.name)
+                .apply()
+        }
+        if (changed) {
+            stopAndDismiss()
+            onExternalAudioStopCallback?.invoke()
+            tts?.let { applyVoiceForActiveGender(it) }
+        }
+    }
+
+    fun setVoiceGenderByKey(context: Context, key: String) {
+        setVoiceGender(context, TtsVoiceGender.fromKey(key))
+    }
+
+    fun syncVoiceGenderFromPreferences(context: Context, key: String) {
+        val app = context.applicationContext
+        appContext = app
+        val target = TtsVoiceGender.fromKey(key)
+        if (_voiceGenderState.value != target) {
+            _voiceGenderState.value = target
+            runCatching {
+                app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_VOICE_GENDER, target.name)
+                    .apply()
+            }
+            tts?.let { applyVoiceForActiveGender(it) }
+        }
+    }
+
+    /**
+     * Tokenizes Mushaf/Dua/Ziyarat Arabic text into genuine Arabic word tokens while skipping
+     * embedded oval Ayah/Dua marker placeholders (`\uFFFC`), standalone waqf signs, and digits.
      */
     fun tokenizeArabicWords(plainText: String): List<ArabicWordToken> {
         if (plainText.isEmpty()) return emptyList()
@@ -263,8 +366,6 @@ object OfflineMisharyReciter {
 
         if (rawTokens.isEmpty()) return emptyList()
 
-        // Mark hasTrailingPause on any token whose text contains a Waqf sign or whose trailing
-        // gap before the next token contains a clause boundary (، ؛ ؟ . ! \n ۝ etc.)
         return List(rawTokens.size) { idx ->
             val tok = rawTokens[idx]
             val gapStart = tok.endOffset
@@ -284,73 +385,55 @@ object OfflineMisharyReciter {
 
     private fun isClausePauseChar(ch: Char): Boolean {
         val code = ch.code
-        return ch == '،' ||
-            ch == '؛' ||
-            ch == '؟' ||
-            ch == '.' ||
-            ch == ',' ||
-            ch == ';' ||
-            ch == '?' ||
-            ch == '!' ||
-            ch == ':' ||
-            ch == '\n' ||
-            ch == '\r' ||
-            ch == '—' ||
-            ch == '–' ||
-            ch == '\uFFFC' ||
-            code == 0x06DD ||
-            code == 0x06DE ||
+        return ch == '،' || ch == '؛' || ch == '؟' ||
+            ch == '.' || ch == ',' || ch == ';' ||
+            ch == '?' || ch == '!' || ch == ':' ||
+            ch == '\n' || ch == '\r' || ch == '—' || ch == '–' ||
+            ch == '\uFFFC' || code == 0x06DD || code == 0x06DE ||
             (code in 0x06D6..0x06DA)
     }
 
     private fun isSkippableBoundaryChar(ch: Char): Boolean {
         val code = ch.code
         return ch.isWhitespace() ||
-            ch == '\u00A0' ||
-            ch == '\u2060' ||
-            ch == '\u200C' ||
-            ch == '\u200D' ||
-            ch == '\u200E' ||
-            ch == '\u200F' ||
-            ch == '\uFFFC' ||
-            ch == '\uFD3E' ||
-            ch == '\uFD3F' ||
-            ch == '،' ||
-            ch == '؛' ||
-            ch == '؟' ||
-            ch == '.' ||
-            ch == ',' ||
-            ch == ';' ||
-            ch == ':' ||
-            ch == '!' ||
-            ch == '?' ||
-            ch == '—' ||
-            ch == '–' ||
-            ch == '(' ||
-            ch == ')' ||
-            ch == '[' ||
-            ch == ']' ||
-            ch == '«' ||
-            ch == '»' ||
-            ch == '"' ||
-            code == 0x06DD ||
-            code == 0x06DE
+            ch == '\u00A0' || ch == '\u2060' ||
+            ch == '\u200C' || ch == '\u200D' ||
+            ch == '\u200E' || ch == '\u200F' ||
+            ch == '\uFFFC' || ch == '\uFD3E' || ch == '\uFD3F' ||
+            ch == '،' || ch == '؛' || ch == '؟' ||
+            ch == '.' || ch == ',' || ch == ';' || ch == ':' ||
+            ch == '!' || ch == '?' || ch == '—' || ch == '–' ||
+            ch == '(' || ch == ')' || ch == '[' || ch == ']' ||
+            ch == '«' || ch == '»' || ch == '"' ||
+            code == 0x06DD || code == 0x06DE
     }
 
     private fun isArabicCoreLetter(ch: Char): Boolean {
         val c = ch.code
         return (c in 0x0621..0x063A) ||
             (c in 0x0641..0x064A) ||
-            c == 0x0671 || // Alef Wasla
-            c == 0x0672 || // Alef with wavy hamza
+            c == 0x0671 ||
+            c == 0x0672 ||
             (c in 0x067E..0x06D3) ||
             c == 0xFDF2
     }
 
+    /**
+     * Warms Android TTS Arabic voices and loads persisted Male/Female voice preference.
+     */
     fun ensureInitialized(context: Context) {
         val app = context.applicationContext
         appContext = app
-        if (isTtsReady && tts != null) return
+
+        runCatching {
+            val saved = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_VOICE_GENDER, null)
+            if (saved != null) {
+                _voiceGenderState.value = TtsVoiceGender.fromKey(saved)
+            }
+        }
+
+        if (voicesReady && tts != null) return
         if (isTtsInitializing) return
 
         isTtsInitializing = true
@@ -361,68 +444,194 @@ object OfflineMisharyReciter {
                 val activeEngine = engineRef
                 if (status == TextToSpeech.SUCCESS && activeEngine != null) {
                     tts = activeEngine
-                    configureMisharyStyleVoice(activeEngine)
-                    isTtsReady = true
-                    val queued = pendingInvocation
-                    pendingInvocation = null
+                    configureArabicTtsVoices(activeEngine)
+                    voicesReady = true
+                    val queued = pendingMaleInvocation
+                    pendingMaleInvocation = null
                     queued?.invoke()
                 } else {
-                    isTtsReady = false
+                    voicesReady = false
                     hasArabicTtsVoice = false
-                    val queued = pendingInvocation
-                    pendingInvocation = null
+                    val queued = pendingMaleInvocation
+                    pendingMaleInvocation = null
                     queued?.invoke()
                 }
             }
         }.onFailure {
             isTtsInitializing = false
-            isTtsReady = false
+            voicesReady = false
         }
     }
 
-    private fun configureMisharyStyleVoice(engine: TextToSpeech) {
+    fun stopAndDismiss() {
+        seqCounter.incrementAndGet()
+        pendingMaleInvocation = null
+        cancelOngoingAudioInternals()
+        abandonAudioFocus()
+        _state.value = RecitationWindowState()
+    }
+
+    private fun cancelOngoingAudioInternals() {
+        activeJob?.cancel()
+        activeJob = null
+        fallbackCadenceJob?.cancel()
+        fallbackCadenceJob = null
+        releaseActiveMediaPlayer()
+        runCatching { tts?.stop() }
+    }
+
+    private fun releaseActiveMediaPlayer() {
+        val mp = activeMediaPlayer
+        activeMediaPlayer = null
+        if (mp != null) {
+            runCatching { if (mp.isPlaying) mp.stop() }
+            runCatching { mp.release() }
+        }
+    }
+
+    /**
+     * Recites the 5-word RTL window (`2 right -> selected -> 2 left`) around the tapped word:
+     * - When [TtsVoiceGender.MALE] is active: uses our custom-coded locked Male Arabic Tajweed TTS model
+     *   (`pitch = 1.0f`, `speed = 0.67f`).
+     * - When [TtsVoiceGender.FEMALE] is active: uses Grok's `speak-arabic.ts` + `tajweed-speech.ts` model
+     *   (`TajweedSpeechShaper.shapeTajweedPhrase` with dynamic Madd speed `0.58f` / `0.70f` / `0.86f`).
+     */
+    fun reciteWordByIndex(
+        context: Context,
+        sourceKey: String,
+        tokens: List<ArabicWordToken>,
+        hitIdx: Int
+    ) {
+        if (tokens.isEmpty() || hitIdx !in tokens.indices) return
+        val app = context.applicationContext
+        appContext = app
+
+        val cur = _state.value
+        if (cur.isPlaying && lastSourceKey == sourceKey && lastHitIndex == hitIdx) {
+            stopAndDismiss()
+            return
+        }
+
+        val startIdx = (hitIdx - 2).coerceAtLeast(0)
+        val endIdx = (hitIdx + 2).coerceAtMost(tokens.lastIndex)
+        val rawWindow = tokens.subList(startIdx, endIdx + 1).toList()
+        val window = enrichBismillahWindowIfApplicable(rawWindow)
+        val selectedPos = hitIdx - startIdx
+
+        lastSourceKey = sourceKey
+        lastHitIndex = hitIdx
+
+        when (_voiceGenderState.value) {
+            TtsVoiceGender.MALE -> {
+                reciteWithOurMaleModel(
+                    app = app,
+                    sourceKey = sourceKey,
+                    window = window,
+                    selectedPos = selectedPos
+                )
+            }
+            TtsVoiceGender.FEMALE -> {
+                val parts = window.map { tok ->
+                    SpokenWord(
+                        text = tok.text,
+                        surah = tok.surahNumber.takeIf { it in 1..114 },
+                        ayah = tok.ayahNumber.takeIf { it > 0 },
+                        word = (tok.ayahWordIndex + 1).takeIf { tok.ayahWordIndex >= 0 }
+                    )
+                }
+                reciteWithGrokFemaleModel(
+                    context = app,
+                    sourceKey = sourceKey,
+                    window = window,
+                    selectedPos = selectedPos,
+                    parts = parts
+                )
+            }
+        }
+    }
+
+    private fun enrichBismillahWindowIfApplicable(window: List<ArabicWordToken>): List<ArabicWordToken> {
+        if (window.size !in 2..4 || window.any { it.surahNumber in 1..114 }) return window
+        val skel = window.map {
+            it.text
+                .replace(ARABIC_DIACRITICS_REGEX, "")
+                .replace('ٱ', 'ا')
+                .replace('أ', 'ا')
+                .replace('إ', 'ا')
+                .trim()
+        }
+        for (startPos in 0..(BISMILLAH_SKELETON.size - window.size)) {
+            if (skel == BISMILLAH_SKELETON.subList(startPos, startPos + window.size)) {
+                return window.mapIndexed { idx, tok ->
+                    tok.copy(
+                        surahNumber = 1,
+                        ayahNumber = 1,
+                        ayahWordIndex = startPos + idx,
+                        ayahWordCount = 4
+                    )
+                }
+            }
+        }
+        return window
+    }
+
+    // =========================================================================
+    // VOICE CONFIGURATION (SEPARATE LOCKED MALE & FEMALE ARABIC VOICES)
+    // =========================================================================
+
+    private fun configureArabicTtsVoices(engine: TextToSpeech) {
         runCatching {
-            val audioAttrs = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build()
-            engine.setAudioAttributes(audioAttrs)
-
-            val preferredLocales = listOf(
-                Locale("ar", "SA"),
-                Locale("ar", "XA"),
-                Locale("ar", "KW"),
-                Locale("ar", "AE"),
-                Locale("ar", "QA"),
-                Locale("ar", "EG"),
-                Locale("ar")
+            engine.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
             )
-
-            val availableVoices = runCatching { engine.voices }.getOrNull().orEmpty()
-            val networkAvailable = appContext?.let { isNetworkAvailable(it) } == true
-            val usableArabicVoices = availableVoices.filter { voice ->
-                val lang = voice.locale?.language?.lowercase(Locale.ROOT).orEmpty()
-                val isArabic = lang == "ar" || lang == "ara"
-                val isInstalled = !voice.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
-                val usableOfflineOrOnline = !voice.isNetworkConnectionRequired || networkAvailable
-                isArabic && isInstalled && usableOfflineOrOnline
+            val voices = runCatching { engine.voices }.getOrNull().orEmpty()
+            val arabicVoices = voices.filter { v ->
+                val lang = v.locale?.language?.lowercase(Locale.ROOT).orEmpty()
+                val installed = !v.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+                (lang == "ar" || lang == "ara") && installed
             }
 
-            // Strongly prefer high-clarity male Arabic voices, keeping natural un-muffled pitch and Tartil speed
-            val bestVoice = usableArabicVoices.maxByOrNull { scoreVoiceForMisharyStyle(it) }
+            // 1. Resolve best locked MALE Arabic voice (x-are / x-arz / male ar-SA; never x-arc / x-ard)
+            val confirmedMale = arabicVoices.filter {
+                isLikelyMaleArabicVoice(it.name) && !isLikelyFemaleArabicVoice(it.name)
+            }
+            val nonFemale = arabicVoices.filter { !isLikelyFemaleArabicVoice(it.name) }
+            val malePool = when {
+                confirmedMale.isNotEmpty() -> confirmedMale
+                nonFemale.isNotEmpty() -> nonFemale
+                else -> arabicVoices
+            }
+            lockedMaleVoice = malePool
+                .sortedWith(compareByDescending<Voice> { scoreMaleArabicVoice(it) }.thenBy { it.name })
+                .firstOrNull()
 
-            if (bestVoice != null) {
-                engine.voice = bestVoice
+            // 2. Resolve best locked FEMALE Arabic voice (x-arc / x-ard / female ar-SA)
+            val confirmedFemale = arabicVoices.filter { isLikelyFemaleArabicVoice(it.name) }
+            val nonMale = arabicVoices.filter { !isLikelyMaleArabicVoice(it.name) }
+            val femalePool = when {
+                confirmedFemale.isNotEmpty() -> confirmedFemale
+                nonMale.isNotEmpty() -> nonMale
+                else -> arabicVoices
+            }
+            lockedFemaleVoice = femalePool
+                .sortedWith(compareByDescending<Voice> { scoreFemaleArabicVoice(it) }.thenBy { it.name })
+                .firstOrNull()
+
+            if (arabicVoices.isNotEmpty()) {
                 hasArabicTtsVoice = true
-                selectedVoiceIsConfirmedMale = isLikelyMaleArabicVoice(bestVoice.name)
-                selectedVoiceIsConfirmedFemale = isLikelyFemaleArabicVoice(bestVoice.name)
-                engine.setPitch(if (selectedVoiceIsConfirmedMale) CLEAR_MALE_PITCH else CLEAR_DEFAULT_PITCH)
-                engine.setSpeechRate(TARTIL_SPEECH_RATE)
             } else {
+                val preferredLocales = listOf(
+                    Locale("ar", "SA"),
+                    Locale("ar", "XA"),
+                    Locale("ar", "KW"),
+                    Locale("ar")
+                )
                 var langAvailable = false
                 for (loc in preferredLocales) {
-                    val res = engine.isLanguageAvailable(loc)
-                    if (res >= TextToSpeech.LANG_AVAILABLE) {
+                    if (engine.isLanguageAvailable(loc) >= TextToSpeech.LANG_AVAILABLE) {
                         engine.language = loc
                         langAvailable = true
                         break
@@ -433,69 +642,100 @@ object OfflineMisharyReciter {
                     langAvailable = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
                 }
                 hasArabicTtsVoice = langAvailable
-                val activeVoiceName = runCatching { engine.voice?.name.orEmpty() }.getOrDefault("")
-                selectedVoiceIsConfirmedMale = isLikelyMaleArabicVoice(activeVoiceName)
-                selectedVoiceIsConfirmedFemale = isLikelyFemaleArabicVoice(activeVoiceName)
-                engine.setPitch(if (selectedVoiceIsConfirmedMale) CLEAR_MALE_PITCH else CLEAR_DEFAULT_PITCH)
-                engine.setSpeechRate(TARTIL_SPEECH_RATE)
+            }
+
+            applyVoiceForActiveGender(engine)
+        }
+    }
+
+    private fun applyVoiceForActiveGender(engine: TextToSpeech, customFemaleRate: Float? = null) {
+        if (lockedMaleVoice == null && lockedFemaleVoice == null) {
+            configureArabicTtsVoices(engine)
+        }
+        runCatching {
+            when (_voiceGenderState.value) {
+                TtsVoiceGender.MALE -> {
+                    lockedMaleVoice?.let { engine.voice = it }
+                    val activeName = runCatching { engine.voice?.name.orEmpty() }.getOrDefault("")
+                    val isFemaleFallback = isLikelyFemaleArabicVoice(activeName)
+                    engine.setPitch(if (isFemaleFallback) 0.86f else MALE_CLEAR_PITCH)
+                    engine.setSpeechRate(MALE_TARTIL_SPEECH_RATE)
+                }
+                TtsVoiceGender.FEMALE -> {
+                    lockedFemaleVoice?.let { engine.voice = it }
+                    val activeName = runCatching { engine.voice?.name.orEmpty() }.getOrDefault("")
+                    val isMaleFallback = isLikelyMaleArabicVoice(activeName) && !isLikelyFemaleArabicVoice(activeName)
+                    engine.setPitch(if (isMaleFallback) 1.22f else FEMALE_FALLBACK_TTS_PITCH)
+                    engine.setSpeechRate(customFemaleRate ?: FEMALE_FALLBACK_TTS_RATE)
+                }
             }
         }
     }
 
-    private fun scoreVoiceForMisharyStyle(voice: Voice): Int {
+    private fun scoreMaleArabicVoice(voice: Voice): Int {
         var score = 0
-        if (!voice.isNetworkConnectionRequired) {
-            score += 180 // Prefer zero-latency offline local voice
-        }
+        if (!voice.isNetworkConnectionRequired) score += 220
         val country = voice.locale?.country?.uppercase(Locale.ROOT).orEmpty()
         score += when (country) {
             "KW" -> 68
             "SA" -> 66
-            "XA" -> 64 // Google Classical / Fus'ha Arabic locale
+            "XA" -> 64
             "AE", "QA", "BH" -> 54
-            "EG", "JO", "LB", "" -> 38
-            else -> 25
+            else -> 30
         }
-        val lowerName = voice.name.lowercase(Locale.ROOT)
-        if (isLikelyMaleArabicVoice(voice.name)) {
-            score += 650
-            // Extra preference for warm, clear Classical Arabic male voices
-            if (lowerName.contains("x-ard") ||
-                lowerName.contains("x-are") ||
-                lowerName.contains("x-arm") ||
-                lowerName.contains("majed") ||
-                lowerName.contains("tarik") ||
-                lowerName.contains("hamed") ||
-                lowerName.contains("naayf") ||
-                lowerName.contains("khalid")
-            ) {
-                score += 90
+        val n = voice.name.lowercase(Locale.ROOT)
+        if (isLikelyMaleArabicVoice(n) && !isLikelyFemaleArabicVoice(n)) {
+            score += 1000
+            score += when {
+                n.contains("x-are") || n.contains("-are-") || n.endsWith("-are") -> 160
+                n.contains("x-arz") || n.contains("-arz-") || n.endsWith("-arz") -> 120
+                n.contains("x-arm") || n.contains("-arm-") || n.endsWith("-arm") -> 100
+                else -> 50
             }
-        } else if (isLikelyFemaleArabicVoice(voice.name)) {
-            score -= 500
+        } else if (isLikelyFemaleArabicVoice(n)) {
+            score -= 1000
         }
-        score += when (voice.quality) {
-            Voice.QUALITY_VERY_HIGH -> 40
-            Voice.QUALITY_HIGH -> 30
-            Voice.QUALITY_NORMAL -> 15
-            else -> 5
+        return score
+    }
+
+    private fun scoreFemaleArabicVoice(voice: Voice): Int {
+        var score = 0
+        if (!voice.isNetworkConnectionRequired) score += 220
+        val country = voice.locale?.country?.uppercase(Locale.ROOT).orEmpty()
+        score += when (country) {
+            "SA" -> 68
+            "XA" -> 66
+            "KW", "AE", "EG" -> 54
+            else -> 30
+        }
+        val n = voice.name.lowercase(Locale.ROOT)
+        if (isLikelyFemaleArabicVoice(n)) {
+            score += 1000
+            score += when {
+                n.contains("x-arc") || n.contains("-arc-") || n.endsWith("-arc") -> 160
+                n.contains("x-ard") || n.contains("-ard-") || n.endsWith("-ard") -> 140
+                else -> 60
+            }
+        } else if (isLikelyMaleArabicVoice(n)) {
+            score -= 1000
         }
         return score
     }
 
     private fun isLikelyMaleArabicVoice(voiceName: String): Boolean {
         val n = voiceName.lowercase(Locale.ROOT)
-        if (n.contains("female") || n.contains("woman")) return false
+        if (isLikelyFemaleArabicVoice(n)) return false
         return n.contains("male") ||
-            n.contains("x-ard") ||
             n.contains("x-are") ||
+            n.contains("x-arz") ||
             n.contains("x-arm") ||
             n.contains("x-arg") ||
-            n.contains("-ard-") ||
             n.contains("-are-") ||
+            n.contains("-arz-") ||
             n.contains("-arm-") ||
-            n.endsWith("-ard") ||
             n.endsWith("-are") ||
+            n.endsWith("-arz") ||
+            n.endsWith("-arm") ||
             n.contains("m00") ||
             n.contains("m01") ||
             n.contains("m02") ||
@@ -514,13 +754,13 @@ object OfflineMisharyReciter {
         val n = voiceName.lowercase(Locale.ROOT)
         return n.contains("female") ||
             n.contains("woman") ||
-            n.contains("x-arz") ||
             n.contains("x-arc") ||
+            n.contains("x-ard") ||
             n.contains("x-ari") ||
-            n.contains("-arz-") ||
             n.contains("-arc-") ||
-            n.endsWith("-arz") ||
+            n.contains("-ard-") ||
             n.endsWith("-arc") ||
+            n.endsWith("-ard") ||
             n.contains("f00") ||
             n.contains("f01") ||
             n.contains("f02") ||
@@ -537,37 +777,19 @@ object OfflineMisharyReciter {
             n.contains("naima")
     }
 
-    /**
-     * Smoothly recites the 5-word RTL window (`2 right -> selected -> 2 left`) in strict right-to-left
-     * sequential order as a single connected Arabic phrase without chopping MP3 frames or reading the entire Ayah.
-     */
-    fun reciteWordByIndex(
-        context: Context,
+    // =========================================================================
+    // MODEL 1: OUR CUSTOM-CODED LOCKED MALE ARABIC TAJWEED TTS MODEL
+    // (Active when TtsVoiceGender.MALE is selected)
+    // =========================================================================
+
+    private fun reciteWithOurMaleModel(
+        app: Context,
         sourceKey: String,
-        tokens: List<ArabicWordToken>,
-        hitIdx: Int
+        window: List<ArabicWordToken>,
+        selectedPos: Int
     ) {
-        if (tokens.isEmpty() || hitIdx !in tokens.indices) return
-        val app = context.applicationContext
-        appContext = app
-
-        // Tapping the exact active selected word again stops playback cleanly
-        val cur = _state.value
-        if (cur.isPlaying && lastSourceKey == sourceKey && lastHitIndex == hitIdx) {
-            stopAndDismiss()
-            return
-        }
-
-        val startIdx = (hitIdx - 2).coerceAtLeast(0)
-        val endIdx = (hitIdx + 2).coerceAtMost(tokens.lastIndex)
-        val window = tokens.subList(startIdx, endIdx + 1).toList()
-        val selectedPos = hitIdx - startIdx
-
-        lastSourceKey = sourceKey
-        lastHitIndex = hitIdx
-
         onExternalAudioStopCallback?.invoke()
-        val sessionId = sessionCounter.incrementAndGet()
+        val sessionId = seqCounter.incrementAndGet()
         cancelOngoingAudioInternals()
 
         _state.value = RecitationWindowState(
@@ -578,792 +800,78 @@ object OfflineMisharyReciter {
             isPlaying = true
         )
 
-        // Recite the exact 5-word window (2 right -> selected -> 2 left) as one connected, orderly phrase
-        launchContinuousTajweedTts(app, sessionId, window)
-    }
-
-    /**
-     * If a Dua or Ziyarat window is part of "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ" (>= 2 contiguous words),
-     * map those tokens to Surah Al-Fatihah 1:1 so authentic Sheikh Mishary Alafasy audio plays cleanly.
-     */
-    private fun enrichBismillahWithMisharyMetadata(window: List<ArabicWordToken>): List<ArabicWordToken> {
-        if (window.size < 2 || window.any { it.surahNumber in 1..114 }) return window
-        val normalized = window.map { normalizeArabicSkeleton(it.text) }
-        for (startPos in 0..(BISMILLAH_CORE_TOKENS.size - window.size)) {
-            val slice = BISMILLAH_CORE_TOKENS.subList(startPos, startPos + window.size)
-            if (normalized == slice) {
-                return window.mapIndexed { idx, tok ->
-                    tok.copy(
-                        surahNumber = 1,
-                        ayahNumber = 1,
-                        ayahWordIndex = startPos + idx,
-                        ayahWordCount = 4
-                    )
-                }
-            }
-        }
-        return window
-    }
-
-    private fun normalizeArabicSkeleton(word: String): String {
-        return word
-            .replace(ARABIC_DIACRITICS_REGEX, "")
-            .replace('ٱ', 'ا')
-            .replace('أ', 'ا')
-            .replace('إ', 'ا')
-            .replace('آ', 'ا')
-            .replace('ى', 'ي')
-            .replace('ة', 'ه')
-            .trim()
-    }
-
-    fun stopAndDismiss() {
-        sessionCounter.incrementAndGet()
-        pendingInvocation = null
-        cancelOngoingAudioInternals()
-        abandonAudioFocus()
-        _state.value = RecitationWindowState()
-    }
-
-    private fun cancelOngoingAudioInternals() {
-        activeRecitationJob?.cancel()
-        activeRecitationJob = null
-        fallbackCadenceJob?.cancel()
-        fallbackCadenceJob = null
-        releaseActiveMediaPlayer()
-        runCatching { tts?.stop() }
-    }
-
-    private fun releaseActiveMediaPlayer() {
-        val mp = activeMediaPlayer
-        activeMediaPlayer = null
-        if (mp != null) {
-            runCatching {
-                if (mp.isPlaying) mp.stop()
-            }
-            runCatching { mp.release() }
-        }
-    }
-
-    // =========================================================================
-    // AUTHENTIC SHEIKH MISHARY RASHID ALAFASY AUDIO (QURAN + OFFLINE CACHE)
-    // =========================================================================
-
-    private suspend fun playQuranWindowWithMisharyAlafasy(
-        app: Context,
-        sessionId: Int,
-        window: List<ArabicWordToken>
-    ): Boolean {
-        // Group consecutive tokens in the 5-word window by (surahNumber, ayahNumber)
-        data class AyahSpan(
-            val surah: Int,
-            val ayah: Int,
-            val windowPositions: List<Int>,
-            val tokensInAyah: List<ArabicWordToken>
-        )
-
-        val spans = mutableListOf<AyahSpan>()
-        window.forEachIndexed { pos, tok ->
-            if (tok.surahNumber !in 1..114 ||
-                tok.ayahNumber <= 0 || tok.ayahWordIndex < 0
-            ) return false
-            val last = spans.lastOrNull()
-            if (last != null && last.surah == tok.surahNumber && last.ayah == tok.ayahNumber) {
-                spans[spans.lastIndex] = last.copy(
-                    windowPositions = last.windowPositions + pos,
-                    tokensInAyah = last.tokensInAyah + tok
-                )
-            } else {
-                spans.add(
-                    AyahSpan(
-                        surah = tok.surahNumber,
-                        ayah = tok.ayahNumber,
-                        windowPositions = listOf(pos),
-                        tokensInAyah = listOf(tok)
-                    )
-                )
-            }
-        }
-        if (spans.isEmpty()) return false
-
-        // Pre-resolve / cache all Ayahs needed for this window (typically just 1 Ayah!)
-        val resolvedAssets = withContext(Dispatchers.IO) {
-            spans.map { span ->
-                getOrFetchMisharyAyahAsset(app, span.surah, span.ayah)
-            }
-        }
-        if (sessionCounter.get() != sessionId) return true
-        if (resolvedAssets.any { it == null }) {
-            return false
-        }
-
-        // Silently pre-cache next 2 Ayahs in the background for instant offline reading
-        val lastSpan = spans.last()
-        scope.launch(Dispatchers.IO) {
-            for (nextAyah in (lastSpan.ayah + 1)..(lastSpan.ayah + 2)) {
-                getOrFetchMisharyAyahAsset(app, lastSpan.surah, nextAyah)
-            }
-        }
-
-        requestAudioFocus()
-
-        for (spanIdx in spans.indices) {
-            if (sessionCounter.get() != sessionId) return true
-            val span = spans[spanIdx]
-            val (mp3File, timings) = resolvedAssets[spanIdx] ?: return false
-
-            val ok = playSingleMisharyAyahSegment(
-                sessionId = sessionId,
-                mp3File = mp3File,
-                timings = timings,
-                ayahTokens = span.tokensInAyah,
-                windowPositions = span.windowPositions,
-                isFirstSpan = spanIdx == 0,
-                isLastSpan = spanIdx == spans.lastIndex
-            )
-            if (!ok) return false
-        }
-
-        if (sessionCounter.get() == sessionId) {
-            abandonAudioFocus()
-            _state.value = RecitationWindowState()
-        }
-        return true
-    }
-
-    private suspend fun playSingleMisharyAyahSegment(
-        sessionId: Int,
-        mp3File: File,
-        timings: List<WordTiming>,
-        ayahTokens: List<ArabicWordToken>,
-        windowPositions: List<Int>,
-        isFirstSpan: Boolean,
-        isLastSpan: Boolean
-    ): Boolean {
-        if (!mp3File.exists() || mp3File.length() < 1500L || ayahTokens.isEmpty()) return false
-
-        val mp = MediaPlayer()
-        activeMediaPlayer = mp
-        try {
-            mp.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build()
-            )
-            mp.setDataSource(mp3File.absolutePath)
-            withContext(Dispatchers.IO) {
-                mp.prepare()
-            }
-            if (sessionCounter.get() != sessionId) {
-                runCatching { mp.release() }
-                if (activeMediaPlayer === mp) activeMediaPlayer = null
-                return true
-            }
-
-            val totalDurationMs = mp.duration.coerceAtLeast(800)
-            val totalAyahWords = ayahTokens.first().ayahWordCount.coerceAtLeast(ayahTokens.last().ayahWordIndex + 1)
-
-            // Build [startMs, endMs] for each token in this Ayah
-            val perTokenRange: List<WordTiming> = buildPerTokenTimings(
-                timings = timings,
-                ayahTokens = ayahTokens,
-                totalAyahWords = totalAyahWords,
-                totalDurationMs = totalDurationMs
-            )
-
-            // Only seek into the middle of the MP3 if we have verified Quran.com segment timings
-            // and the user tapped a word after the first word of the Ayah. Never cut off before the end of the Ayah!
-            val hasVerifiedTimings = timings.isNotEmpty()
-            val rawStartMs = if (hasVerifiedTimings && ayahTokens.first().ayahWordIndex > 0) {
-                perTokenRange.first().startMs
-            } else {
-                0
-            }
-            val preRoll = if (rawStartMs > 0) 35 else 0
-            val clipStartMs = (rawStartMs - preRoll).coerceIn(0, (totalDurationMs - 400).coerceAtLeast(0))
-            val clipEndMs = totalDurationMs
-
-            return suspendCancellableCoroutine { cont ->
-                var finished = false
-                fun finish(success: Boolean) {
-                    if (finished) return
-                    finished = true
-                    releaseActiveMediaPlayer()
-                    if (cont.isActive) cont.resume(success)
-                }
-
-                cont.invokeOnCancellation {
-                    finished = true
-                    releaseActiveMediaPlayer()
-                }
-
-                mp.setOnCompletionListener {
-                    finish(true)
-                }
-                mp.setOnErrorListener { _, _, _ ->
-                    finish(false)
-                    true
-                }
-
-                runCatching {
-                    if (clipStartMs > 30) {
-                        mp.seekTo(clipStartMs)
-                    }
-                    mp.start()
-                }.onFailure {
-                    finish(false)
-                    return@suspendCancellableCoroutine
-                }
-
-                // Smoothly track playback position to advance inline golden word highlight in strict sequential order
-                scope.launch {
-                    while (!finished && isActive && sessionCounter.get() == sessionId) {
-                        val posMs = runCatching { mp.currentPosition }.getOrDefault(clipEndMs)
-                        var matchedWindowPos = windowPositions.last()
-                        for (i in perTokenRange.indices) {
-                            val wt = perTokenRange[i]
-                            if (posMs <= wt.endMs || i == perTokenRange.lastIndex) {
-                                matchedWindowPos = windowPositions[i]
-                                break
-                            }
-                        }
-                        val cur = _state.value
-                        if (cur.activePosInWindow != matchedWindowPos && cur.words.isNotEmpty()) {
-                            _state.value = cur.copy(activePosInWindow = matchedWindowPos, isPlaying = true)
-                        }
-
-                        if (posMs >= clipEndMs - 15) {
-                            finish(true)
-                            break
-                        }
-                        val isPlayingNow = runCatching { mp.isPlaying }.getOrDefault(false)
-                        if (!isPlayingNow && posMs > clipStartMs + 150) {
-                            finish(true)
-                            break
-                        }
-                        delay(30L)
-                    }
-                }
-            }
-        } catch (_: Throwable) {
-            releaseActiveMediaPlayer()
-            return false
-        }
-    }
-
-    private fun buildPerTokenTimings(
-        timings: List<WordTiming>,
-        ayahTokens: List<ArabicWordToken>,
-        totalAyahWords: Int,
-        totalDurationMs: Int
-    ): List<WordTiming> {
-        if (timings.isNotEmpty()) {
-            val segCount = timings.size
-            return ayahTokens.map { tok ->
-                val segIdx = if (segCount == totalAyahWords) {
-                    tok.ayahWordIndex.coerceIn(0, segCount - 1)
-                } else {
-                    ((tok.ayahWordIndex.toFloat() / totalAyahWords.toFloat()) * segCount)
-                        .toInt()
-                        .coerceIn(0, segCount - 1)
-                }
-                timings[segIdx]
-            }
-        }
-
-        // Weighted proportional fallback across the active tokens from 0..totalDurationMs
-        val usableStart = (totalDurationMs * 0.02f).roundToInt()
-        val usableEnd = (totalDurationMs * 0.97f).roundToInt().coerceAtLeast(usableStart + 300)
-        val spanMs = (usableEnd - usableStart).coerceAtLeast(300)
-        val weights = ayahTokens.map { tok ->
-            tok.text.count { isArabicCoreLetter(it) }.coerceAtLeast(1).toFloat()
-        }
-        val totalWeight = weights.sum().coerceAtLeast(1f)
-        var accWeight = 0f
-        return ayahTokens.mapIndexed { idx, _ ->
-            val startFrac = accWeight / totalWeight
-            accWeight += weights[idx]
-            val endFrac = accWeight / totalWeight
-            WordTiming(
-                startMs = usableStart + (spanMs * startFrac).roundToInt(),
-                endMs = usableStart + (spanMs * endFrac).roundToInt()
-            )
-        }
-    }
-
-    private fun getOrFetchMisharyAyahAsset(
-        app: Context,
-        surah: Int,
-        ayah: Int
-    ): Pair<File, List<WordTiming>>? {
-        val cacheDir = File(app.filesDir, "mishary_alafasy_cache").apply {
-            if (!exists()) mkdirs()
-        }
-        val key = String.format(Locale.US, "%03d%03d", surah, ayah)
-        val mp3File = File(cacheDir, "$key.mp3")
-        val segFile = File(cacheDir, "${key}_seg.json")
-
-        val hasMp3 = mp3File.exists() && mp3File.length() > 1500L
-        if (hasMp3) {
-            val cachedTimings = readCachedSegments(segFile)
-            return mp3File to cachedTimings
-        }
-
-        if (!isNetworkAvailable(app)) {
-            return null
-        }
-
-        var audioUrl: String? = null
-        var timings: List<WordTiming> = emptyList()
-
-        // 1. Query Quran.com API v4 (recitation ID 7 = Mishary Rashid Alafasy Murattal)
-        runCatching {
-            val apiUrl = "https://api.quran.com/api/v4/verses/by_key/$surah:$ayah?audio=7"
-            val req = Request.Builder().url(apiUrl).get().build()
-            httpClient.newCall(req).execute().use { resp ->
-                if (resp.isSuccessful) {
-                    val body = resp.body?.string().orEmpty()
-                    if (body.isNotEmpty()) {
-                        val verseObj = JSONObject(body).optJSONObject("verse")
-                        val audioObj = verseObj?.optJSONObject("audio")
-                        if (audioObj != null) {
-                            val rawUrl = audioObj.optString("url", "").trim()
-                            if (rawUrl.isNotEmpty()) {
-                                audioUrl = when {
-                                    rawUrl.startsWith("http://") || rawUrl.startsWith("https://") -> rawUrl
-                                    rawUrl.startsWith("//") -> "https:$rawUrl"
-                                    rawUrl.startsWith("/") -> "https://verses.quran.com$rawUrl"
-                                    else -> "https://verses.quran.com/$rawUrl"
-                                }
-                            }
-                            timings = parseQuranComSegments(audioObj.optJSONArray("segments"))
-                        }
-                    }
-                }
-            }
-        }
-
-        if (timings.isNotEmpty()) {
-            writeCachedSegments(segFile, timings)
-        }
-
-        // 2. Download MP3 atomically (primary URL from Quran.com, fallback to EveryAyah Alafasy_128kbps)
-        val candidateUrls = buildList {
-            audioUrl?.let { add(it) }
-            add("https://everyayah.com/data/Alafasy_128kbps/$key.mp3")
-        }.distinct()
-
-        for (url in candidateUrls) {
-            val ok = downloadFileAtomically(url, mp3File)
-            if (ok && mp3File.exists() && mp3File.length() > 1500L) {
-                return mp3File to timings
-            }
-        }
-
-        return null
-    }
-
-    private fun parseQuranComSegments(arr: JSONArray?): List<WordTiming> {
-        if (arr == null || arr.length() == 0) return emptyList()
-        data class IndexedTiming(val wordIdx: Int, val startMs: Int, val endMs: Int)
-        val parsed = ArrayList<IndexedTiming>(arr.length())
-        for (i in 0 until arr.length()) {
-            val item = arr.optJSONArray(i) ?: continue
-            when {
-                item.length() == 3 -> {
-                    val w = item.optInt(0, -1)
-                    val s = item.optInt(1, -1)
-                    val e = item.optInt(2, -1)
-                    if (w >= 0 && s >= 0 && e > s) parsed.add(IndexedTiming(w, s, e))
-                }
-                item.length() >= 4 -> {
-                    val w = item.optInt(0, -1)
-                    val s = item.optInt(2, -1)
-                    val e = item.optInt(3, -1)
-                    if (w >= 0 && s >= 0 && e > s) parsed.add(IndexedTiming(w, s, e))
-                }
-            }
-        }
-        if (parsed.isEmpty()) return emptyList()
-        val sorted = parsed.sortedWith(compareBy<IndexedTiming> { it.wordIdx }.thenBy { it.startMs })
-        // Merge duplicate segments referencing the same word position if any
-        val merged = ArrayList<WordTiming>(sorted.size)
-        var prevWordIdx = -1
-        for (entry in sorted) {
-            if (entry.wordIdx == prevWordIdx && merged.isNotEmpty()) {
-                val last = merged.last()
-                merged[merged.lastIndex] = WordTiming(
-                    startMs = minOf(last.startMs, entry.startMs),
-                    endMs = maxOf(last.endMs, entry.endMs)
-                )
-            } else {
-                merged.add(WordTiming(entry.startMs, entry.endMs))
-                prevWordIdx = entry.wordIdx
-            }
-        }
-        return merged
-    }
-
-    private fun writeCachedSegments(file: File, timings: List<WordTiming>) {
-        runCatching {
-            val root = JSONArray()
-            timings.forEach { t ->
-                root.put(JSONArray().put(t.startMs).put(t.endMs))
-            }
-            val tmp = File(file.parentFile, "${file.name}.tmp")
-            tmp.writeText(root.toString())
-            if (file.exists()) file.delete()
-            tmp.renameTo(file)
-        }
-    }
-
-    private fun readCachedSegments(file: File): List<WordTiming> {
-        if (!file.exists()) return emptyList()
-        return runCatching {
-            val arr = JSONArray(file.readText())
-            val out = ArrayList<WordTiming>(arr.length())
-            for (i in 0 until arr.length()) {
-                val pair = arr.optJSONArray(i) ?: continue
-                if (pair.length() >= 2) {
-                    val s = pair.optInt(0, -1)
-                    val e = pair.optInt(1, -1)
-                    if (s >= 0 && e > s) out.add(WordTiming(s, e))
-                }
-            }
-            out
-        }.getOrDefault(emptyList())
-    }
-
-    private fun downloadFileAtomically(url: String, target: File): Boolean {
-        return runCatching {
-            val req = Request.Builder().url(url).get().build()
-            httpClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return false
-                val body = resp.body ?: return false
-                val tmp = File(target.parentFile, "${target.name}.tmp")
-                body.byteStream().use { input ->
-                    tmp.outputStream().use { output ->
-                        input.copyTo(output, bufferSize = 16 * 1024)
-                    }
-                }
-                if (tmp.length() < 1500L) {
-                    tmp.delete()
-                    return false
-                }
-                if (target.exists()) target.delete()
-                tmp.renameTo(target)
-            }
-        }.getOrDefault(false)
-    }
-
-    private fun isNetworkAvailable(context: Context): Boolean {
-        return runCatching {
-            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-                ?: return false
-            val network = cm.activeNetwork ?: return false
-            val caps = cm.getNetworkCapabilities(network) ?: return false
-            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        }.getOrDefault(false)
-    }
-
-    // =========================================================================
-    // SMOOTH CONTINUOUS ("MUSALSAL") TAJWEED-AWARE ARABIC TTS FALLBACK
-    // (For Duas, Ziyarats, and offline uncached Quran Ayahs)
-    // =========================================================================
-
-    private fun launchContinuousTajweedTts(
-        app: Context,
-        sessionId: Int,
-        window: List<ArabicWordToken>
-    ) {
-        if (!isTtsReady || tts == null) {
-            pendingInvocation = {
-                if (sessionCounter.get() == sessionId) {
-                    speakContinuousPhraseInternal(app, sessionId, window)
+        if (!voicesReady || tts == null) {
+            pendingMaleInvocation = {
+                if (seqCounter.get() == sessionId) {
+                    speakMaleContinuousPhraseInternal(sessionId, window)
                 }
             }
             ensureInitialized(app)
             return
         }
-        speakContinuousPhraseInternal(app, sessionId, window)
+        speakMaleContinuousPhraseInternal(sessionId, window)
     }
 
-    private fun speakContinuousPhraseInternal(
-        app: Context,
+    private fun speakMaleContinuousPhraseInternal(
         sessionId: Int,
         window: List<ArabicWordToken>
     ) {
         val engine = tts
-        if (engine == null || !isTtsReady) {
+        if (engine == null || !voicesReady) {
             runVisualFallbackCadence(sessionId, window)
             return
         }
-        if (!selectedVoiceIsConfirmedMale || !hasArabicTtsVoice) {
-            // Re-check installed voices in case engine populated voices lazily after onInit
-            configureMisharyStyleVoice(engine)
+        if (lockedMaleVoice == null || !hasArabicTtsVoice) {
+            configureArabicTtsVoices(engine)
         }
         if (!hasArabicTtsVoice) {
             runVisualFallbackCadence(sessionId, window)
             return
         }
 
-        val (joinedPhrase, wordSpans) = buildTajweedConnectedPhrase(window)
-        if (joinedPhrase.isBlank() || wordSpans.isEmpty()) {
+        val batches = partitionTokensIntoMaleOrderedClauses(window)
+        if (batches.isEmpty()) {
             runVisualFallbackCadence(sessionId, window)
             return
         }
 
-        // Synthesize the connected Arabic window with warm Qira'at EQ & Masjid acoustic tone,
-        // falling back seamlessly to direct native TTS if file synthesis is unavailable on the device.
-        playTonedArabicWindow(app, engine, sessionId, window, joinedPhrase)
-    }
+        requestAudioFocus()
+        runCatching { engine.stop() }
+        applyVoiceForActiveGender(engine)
 
-    private fun playTonedArabicWindow(
-        app: Context,
-        engine: TextToSpeech,
-        sessionId: Int,
-        window: List<ArabicWordToken>,
-        joinedPhrase: String
-    ) {
-        activeRecitationJob = scope.launch {
-            val cacheDir = File(app.cacheDir, "arabic_tone_window_cache").apply {
-                if (!exists()) mkdirs()
-            }
-            val cacheKey = sha256Short("tone_v2_${TARTIL_SPEECH_RATE}_${CLEAR_MALE_PITCH}_$joinedPhrase")
-            val tonedWav = File(cacheDir, "w_$cacheKey.wav")
+        activeJob = scope.launch {
+            for ((batchIdx, batch) in batches.withIndex()) {
+                if (seqCounter.get() != sessionId) break
 
-            var wavReady = tonedWav.exists() && tonedWav.length() > 1500L
-            if (!wavReady) {
-                val rawWav = File(cacheDir, "raw_${System.nanoTime()}.wav")
-                val tmpToned = File(cacheDir, "tmp_${System.nanoTime()}.wav")
-                try {
-                    val synthOk = synthesizePhraseToWav(
-                        engine = engine,
-                        phrase = joinedPhrase,
-                        outWav = rawWav,
-                        timeoutMs = 3000L
+                val cur = _state.value
+                if (cur.words.isNotEmpty() && batch.globalStartIdx in cur.words.indices) {
+                    _state.value = cur.copy(
+                        activePosInWindow = batch.globalStartIdx,
+                        isPlaying = true
                     )
-                    if (sessionCounter.get() != sessionId) return@launch
-                    if (synthOk && rawWav.exists() && rawWav.length() > 1024L) {
-                        val dspOk = withContext(Dispatchers.Default) {
-                            transformWavToMaleBaritone(rawWav, tmpToned, 1.0f)
-                        }
-                        if (dspOk && tmpToned.exists() && tmpToned.length() > 1500L) {
-                            if (tonedWav.exists()) tonedWav.delete()
-                            wavReady = tmpToned.renameTo(tonedWav) || runCatching {
-                                tmpToned.copyTo(tonedWav, overwrite = true)
-                                true
-                            }.getOrDefault(false)
-                            trimWindowWavCache(cacheDir, maxFiles = 40)
-                        }
-                    }
-                } finally {
-                    runCatching { rawWav.delete() }
-                    runCatching { tmpToned.delete() }
                 }
-            }
 
-            if (sessionCounter.get() != sessionId) return@launch
-
-            if (wavReady && tonedWav.exists() && tonedWav.length() > 1500L) {
-                val played = playTonedWavWithWordTracking(sessionId, tonedWav, window)
-                if (played) {
-                    if (sessionCounter.get() == sessionId) {
-                        abandonAudioFocus()
-                        _state.value = RecitationWindowState()
-                    }
+                val uttId = "male_tajweed_${sessionId}_$batchIdx"
+                val ok = speakSingleMaleOrderedBatch(
+                    engine = engine,
+                    sessionId = sessionId,
+                    uttId = uttId,
+                    batch = batch
+                )
+                if (!ok && seqCounter.get() == sessionId) {
+                    runVisualFallbackCadence(sessionId, window)
                     return@launch
                 }
             }
 
-            // Fallback to direct native Arabic TTS if file synthesis or MediaPlayer failed
-            if (sessionCounter.get() == sessionId) {
-                speakDirectNativeTts(engine, sessionId, window)
-            }
+            finishSessionIfCurrent(sessionId)
         }
     }
 
-    private suspend fun synthesizePhraseToWav(
-        engine: TextToSpeech,
-        phrase: String,
-        outWav: File,
-        timeoutMs: Long
-    ): Boolean {
-        val uttId = "arabic_tone_win_${System.nanoTime()}"
-        return withTimeoutOrNull(timeoutMs) {
-            suspendCancellableCoroutine<Boolean> { cont ->
-                var done = false
-                fun finish(ok: Boolean) {
-                    if (done) return
-                    done = true
-                    if (cont.isActive) cont.resume(ok)
-                }
-
-                engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {}
-                    override fun onDone(utteranceId: String?) {
-                        if (utteranceId == uttId) finish(true)
-                    }
-                    @Deprecated("Deprecated in Java")
-                    override fun onError(utteranceId: String?) {
-                        if (utteranceId == uttId) finish(false)
-                    }
-                    override fun onError(utteranceId: String?, errorCode: Int) {
-                        if (utteranceId == uttId) finish(false)
-                    }
-                })
-
-                runCatching {
-                    engine.stop()
-                    engine.setPitch(if (selectedVoiceIsConfirmedMale) CLEAR_MALE_PITCH else CLEAR_DEFAULT_PITCH)
-                    engine.setSpeechRate(TARTIL_SPEECH_RATE)
-                }
-
-                val params = Bundle().apply {
-                    putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
-                }
-                val res = engine.synthesizeToFile(phrase, params, outWav, uttId)
-                if (res != TextToSpeech.SUCCESS) {
-                    finish(false)
-                }
-
-                cont.invokeOnCancellation {
-                    done = true
-                    runCatching { engine.stop() }
-                }
-            }
-        } ?: false
-    }
-
-    private suspend fun playTonedWavWithWordTracking(
-        sessionId: Int,
-        wavFile: File,
-        window: List<ArabicWordToken>
-    ): Boolean {
-        if (!wavFile.exists() || wavFile.length() < 1500L || window.isEmpty()) return false
-        requestAudioFocus()
-
-        val mp = MediaPlayer()
-        activeMediaPlayer = mp
-        return try {
-            mp.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build()
-            )
-            mp.setDataSource(wavFile.absolutePath)
-            withContext(Dispatchers.IO) { mp.prepare() }
-
-            if (sessionCounter.get() != sessionId) {
-                releaseActiveMediaPlayer()
-                return true
-            }
-
-            val totalDurationMs = mp.duration.coerceAtLeast(500)
-            // Exclude the 420ms Masjid hall reverb decay tail when mapping active spoken word highlights
-            val spokenDurationMs = (totalDurationMs - 420).coerceAtLeast((totalDurationMs * 0.78f).roundToInt())
-            val weights = window.map { tok ->
-                val core = tok.text.count { isArabicCoreLetter(it) }.coerceAtLeast(1)
-                val madd = if (tok.text.contains('آ') || tok.text.contains('ٓ') || tok.text.contains('ٰ')) 2.0f else 0f
-                val shaddah = if (tok.text.contains('ّ')) 0.9f else 0f
-                val pause = if (tok.hasTrailingPause) 1.5f else 0f
-                core.toFloat() + 1.4f + madd + shaddah + pause
-            }
-            val totalWeight = weights.sum().coerceAtLeast(1f)
-            val endMsPerWord = IntArray(window.size)
-            var accWeight = 0f
-            for (i in window.indices) {
-                accWeight += weights[i]
-                endMsPerWord[i] = (spokenDurationMs * (accWeight / totalWeight)).roundToInt()
-            }
-
-            suspendCancellableCoroutine { cont ->
-                var finished = false
-                fun finish(success: Boolean) {
-                    if (finished) return
-                    finished = true
-                    releaseActiveMediaPlayer()
-                    if (cont.isActive) cont.resume(success)
-                }
-
-                cont.invokeOnCancellation {
-                    finished = true
-                    releaseActiveMediaPlayer()
-                }
-
-                mp.setOnCompletionListener { finish(true) }
-                mp.setOnErrorListener { _, _, _ ->
-                    finish(false)
-                    true
-                }
-
-                runCatching { mp.start() }.onFailure {
-                    finish(false)
-                    return@suspendCancellableCoroutine
-                }
-
-                scope.launch {
-                    while (!finished && isActive && sessionCounter.get() == sessionId) {
-                        val posMs = runCatching { mp.currentPosition }.getOrDefault(totalDurationMs)
-                        var activeIdx = window.lastIndex
-                        for (i in endMsPerWord.indices) {
-                            if (posMs <= endMsPerWord[i]) {
-                                activeIdx = i
-                                break
-                            }
-                        }
-                        val cur = _state.value
-                        if (cur.activePosInWindow != activeIdx && activeIdx in cur.words.indices) {
-                            _state.value = cur.copy(activePosInWindow = activeIdx, isPlaying = true)
-                        }
-                        val playingNow = runCatching { mp.isPlaying }.getOrDefault(false)
-                        if (!playingNow && posMs >= totalDurationMs - 120) {
-                            finish(true)
-                            break
-                        }
-                        delay(30L)
-                    }
-                }
-            }
-        } catch (_: Throwable) {
-            releaseActiveMediaPlayer()
-            false
-        }
-    }
-
-    private fun trimWindowWavCache(cacheDir: File, maxFiles: Int) {
-        runCatching {
-            val files = cacheDir.listFiles()?.filter { it.name.startsWith("w_") } ?: return
-            if (files.size > maxFiles) {
-                files.sortedBy { it.lastModified() }
-                    .take(files.size - maxFiles)
-                    .forEach { it.delete() }
-            }
-        }
-    }
-
-    private fun sha256Short(input: String): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
-        return buildString(16) {
-            for (i in 0 until 8) {
-                append(String.format(Locale.US, "%02x", digest[i]))
-            }
-        }
-    }
-
-    private data class OrderedClauseBatch(
-        val globalStartIdx: Int,
-        val tokens: List<ArabicWordToken>,
-        val phraseText: String,
-        val wordSpans: List<PhraseWordSpan>
-    )
-
-    private fun partitionTokensIntoOrderedClauses(window: List<ArabicWordToken>): List<OrderedClauseBatch> {
+    private fun partitionTokensIntoMaleOrderedClauses(window: List<ArabicWordToken>): List<OrderedClauseBatch> {
         if (window.isEmpty()) return emptyList()
         if (window.size <= 10) {
-            val (phrase, localSpans) = buildTajweedConnectedPhrase(window)
+            val (phrase, localSpans) = buildOurMaleTajweedConnectedPhrase(window)
             if (phrase.isBlank() || localSpans.isEmpty()) return emptyList()
             return listOf(
                 OrderedClauseBatch(
@@ -1384,7 +892,7 @@ object OfflineMisharyReciter {
             val isLast = idx == window.lastIndex
             if (isLast || (isNaturalBreak && countInChunk >= 6) || countInChunk >= 16) {
                 val sub = window.subList(chunkStart, idx + 1)
-                val (phrase, localSpans) = buildTajweedConnectedPhrase(sub)
+                val (phrase, localSpans) = buildOurMaleTajweedConnectedPhrase(sub)
                 if (phrase.isNotBlank() && localSpans.isNotEmpty()) {
                     val globalSpans = localSpans.map { span ->
                         PhraseWordSpan(
@@ -1409,59 +917,7 @@ object OfflineMisharyReciter {
         return batches
     }
 
-    private fun speakDirectNativeTts(
-        engine: TextToSpeech,
-        sessionId: Int,
-        window: List<ArabicWordToken>
-    ) {
-        val batches = partitionTokensIntoOrderedClauses(window)
-        if (batches.isEmpty()) {
-            runVisualFallbackCadence(sessionId, window)
-            return
-        }
-
-        requestAudioFocus()
-        runCatching { engine.stop() }
-        runCatching {
-            engine.setPitch(if (selectedVoiceIsConfirmedMale) CLEAR_MALE_PITCH else CLEAR_DEFAULT_PITCH)
-            engine.setSpeechRate(TARTIL_SPEECH_RATE)
-        }
-
-        activeRecitationJob = scope.launch {
-            for ((batchIdx, batch) in batches.withIndex()) {
-                if (sessionCounter.get() != sessionId) break
-
-                val cur = _state.value
-                if (cur.words.isNotEmpty() && batch.globalStartIdx in cur.words.indices) {
-                    _state.value = cur.copy(
-                        activePosInWindow = batch.globalStartIdx,
-                        isPlaying = true
-                    )
-                }
-
-                val uttId = "mishary_phrase_${sessionId}_$batchIdx"
-                val ok = speakSingleOrderedBatch(
-                    engine = engine,
-                    sessionId = sessionId,
-                    uttId = uttId,
-                    batch = batch
-                )
-                if (!ok && sessionCounter.get() == sessionId) {
-                    runVisualFallbackCadence(sessionId, window)
-                    return@launch
-                }
-            }
-
-            if (sessionCounter.get() == sessionId) {
-                fallbackCadenceJob?.cancel()
-                fallbackCadenceJob = null
-                abandonAudioFocus()
-                _state.value = RecitationWindowState()
-            }
-        }
-    }
-
-    private suspend fun speakSingleOrderedBatch(
+    private suspend fun speakSingleMaleOrderedBatch(
         engine: TextToSpeech,
         sessionId: Int,
         uttId: String,
@@ -1489,8 +945,8 @@ object OfflineMisharyReciter {
             override fun onStart(utteranceId: String?) {
                 if (utteranceId != uttId) return
                 scope.launch {
-                    if (sessionCounter.get() == sessionId && !rangeStartObserved) {
-                        runProportionalVisualHighlightForBatch(
+                    if (seqCounter.get() == sessionId && !rangeStartObserved) {
+                        runProportionalVisualHighlightForMaleBatch(
                             sessionId = sessionId,
                             batch = batch,
                             shouldStopEarly = { rangeStartObserved || finished }
@@ -1507,7 +963,7 @@ object OfflineMisharyReciter {
                     ?: batch.wordSpans.minByOrNull { abs(((it.startOffset + it.endOffset) / 2) - mid) }
                     ?: return
                 scope.launch {
-                    if (sessionCounter.get() == sessionId && !finished) {
+                    if (seqCounter.get() == sessionId && !finished) {
                         val cur = _state.value
                         if (matched.posInWindow in cur.words.indices && cur.activePosInWindow != matched.posInWindow) {
                             _state.value = cur.copy(
@@ -1536,6 +992,7 @@ object OfflineMisharyReciter {
             }
         })
 
+        applyVoiceForActiveGender(engine)
         val params = Bundle().apply {
             putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
         }
@@ -1545,319 +1002,34 @@ object OfflineMisharyReciter {
         }
     }
 
-    /**
-     * Parses a 16-bit PCM WAV file and performs studio-clean full-bandwidth mastering
-     * (DC-offset removal, gentle 95 Hz sub-bass rumble cut, and clean peak normalization
-     * with click-free 8ms fade-in/out) to [outputWav].
-     */
-    private fun transformWavToMaleBaritone(
-        inputWav: File,
-        outputWav: File,
-        pitchAndFormantScale: Float = 1.0f
-    ): Boolean {
-        val bytes = runCatching { inputWav.readBytes() }.getOrNull() ?: return false
-        if (bytes.size < 44) return false
-        if (bytes[0] != 'R'.code.toByte() || bytes[1] != 'I'.code.toByte() ||
-            bytes[2] != 'F'.code.toByte() || bytes[3] != 'F'.code.toByte() ||
-            bytes[8] != 'W'.code.toByte() || bytes[9] != 'A'.code.toByte() ||
-            bytes[10] != 'V'.code.toByte() || bytes[11] != 'E'.code.toByte()
-        ) {
-            return false
-        }
-
-        val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        var pos = 12
-        var audioFormat = -1
-        var channels = 0
-        var sampleRate = 0
-        var bitsPerSample = 0
-        var dataOffset = -1
-        var dataSize = 0
-
-        while (pos + 8 <= bytes.size) {
-            val id0 = bytes[pos].toInt().toChar()
-            val id1 = bytes[pos + 1].toInt().toChar()
-            val id2 = bytes[pos + 2].toInt().toChar()
-            val id3 = bytes[pos + 3].toInt().toChar()
-            val chunkSize = bb.getInt(pos + 4)
-            val chunkDataPos = pos + 8
-            if (chunkSize < 0 || chunkDataPos + chunkSize > bytes.size) break
-
-            if (id0 == 'f' && id1 == 'm' && id2 == 't' && id3 == ' ' && chunkSize >= 16) {
-                audioFormat = bb.getShort(chunkDataPos).toInt() and 0xFFFF
-                channels = bb.getShort(chunkDataPos + 2).toInt() and 0xFFFF
-                sampleRate = bb.getInt(chunkDataPos + 4)
-                bitsPerSample = bb.getShort(chunkDataPos + 14).toInt() and 0xFFFF
-            } else if (id0 == 'd' && id1 == 'a' && id2 == 't' && id3 == 'a') {
-                dataOffset = chunkDataPos
-                dataSize = chunkSize
-                break
-            }
-            pos = chunkDataPos + chunkSize + (chunkSize and 1)
-        }
-
-        if (audioFormat != 1 || bitsPerSample != 16 || channels !in 1..2 ||
-            sampleRate !in 8000..96000 || dataOffset < 0 || dataSize < 128
-        ) {
-            return false
-        }
-
-        val totalFrames = dataSize / (2 * channels)
-        if (totalFrames < 128) return false
-
-        // Decode 16-bit PCM (downmix stereo to mono if needed)
-        val mono = FloatArray(totalFrames)
-        var readPos = dataOffset
-        var dcSum = 0.0
-        if (channels == 1) {
-            for (i in 0 until totalFrames) {
-                val s = bb.getShort(readPos).toFloat() / 32768f
-                mono[i] = s
-                dcSum += s
-                readPos += 2
-            }
-        } else {
-            for (i in 0 until totalFrames) {
-                val l = bb.getShort(readPos).toFloat()
-                val r = bb.getShort(readPos + 2).toFloat()
-                val s = (l + r) / 65536f
-                mono[i] = s
-                dcSum += s
-                readPos += 4
-            }
-        }
-
-        val dcOffset = (dcSum / totalFrames).toFloat()
-        // Stage 1: Clean 145 Hz 1-pole high-pass filter to trim heavy bass chestiness for a lighter, slimmer voice
-        val hpAlpha = (1.0f - (2.0f * PI.toFloat() * 145.0f / sampleRate.toFloat())).coerceIn(0.92f, 0.985f)
-        var prevIn = 0f
-        var prevHp = 0f
-        for (i in 0 until totalFrames) {
-            val centered = mono[i] - dcOffset
-            val hp = hpAlpha * (prevHp + centered - prevIn)
-            prevIn = centered
-            prevHp = hp
-            mono[i] = hp
-        }
-
-        // Stage 2: Light Tenor Arabic Qira'at Studio EQ (reduce heavy low-mid thickness + crisp bright Arabic articulation)
-        applyPeakingBiquadInPlace(mono, sampleRate, centerHz = 200f, gainDb = -2.5f, q = 0.90f)
-        applyPeakingBiquadInPlace(mono, sampleRate, centerHz = 2800f, gainDb = 2.8f, q = 1.00f)
-        applyPeakingBiquadInPlace(mono, sampleRate, centerHz = 4200f, gainDb = 1.5f, q = 0.90f)
-        applyHighShelfBiquadInPlace(mono, sampleRate, cutoffHz = 6500f, gainDb = -1.8f, q = 0.707f)
-
-        // Stage 3: Velvet Masjid / Tilawat Hall Acoustics (early reflections + 4-comb damped Schroeder reverb + 2 all-pass diffusers)
-        val tailFrames = (sampleRate * 0.42f).toInt().coerceAtLeast(1)
-        val outLen = totalFrames + tailFrames
-        val output = FloatArray(outLen)
-
-        // Early reflections simulating warm Masjid prayer hall acoustics
-        val er1 = (sampleRate * 0.018f).toInt().coerceAtLeast(1)
-        val er2 = (sampleRate * 0.034f).toInt().coerceAtLeast(1)
-        val er3 = (sampleRate * 0.056f).toInt().coerceAtLeast(1)
-
-        // 4 prime-spaced damped comb filters for smooth, non-metallic hall resonance
-        val combDelays = intArrayOf(
-            (sampleRate * 0.0317f).toInt().coerceAtLeast(32),
-            (sampleRate * 0.0373f).toInt().coerceAtLeast(37),
-            (sampleRate * 0.0439f).toInt().coerceAtLeast(43),
-            (sampleRate * 0.0511f).toInt().coerceAtLeast(51)
-        )
-        val combBufs = Array(4) { FloatArray(combDelays[it]) }
-        val combIdx = IntArray(4)
-        val combLp = FloatArray(4)
-        val combFeedback = 0.58f
-        val combDamp = 0.42f
-        val combDampInv = 1f - combDamp
-
-        // 2 cascaded all-pass diffusers for silky Masjid dome diffusion
-        val ap1Len = (sampleRate * 0.0053f).toInt().coerceAtLeast(11)
-        val ap2Len = (sampleRate * 0.0019f).toInt().coerceAtLeast(7)
-        val ap1Buf = FloatArray(ap1Len)
-        val ap2Buf = FloatArray(ap2Len)
-        var ap1Idx = 0
-        var ap2Idx = 0
-        val ap1Gain = 0.50f
-        val ap2Gain = 0.48f
-
-        var peak = 0.001f
-        for (i in 0 until outLen) {
-            val dry = if (i < totalFrames) mono[i] else 0f
-
-            // Early reflections sum
-            var early = 0f
-            val i1 = i - er1
-            if (i1 in 0 until totalFrames) early += mono[i1] * 0.14f
-            val i2 = i - er2
-            if (i2 in 0 until totalFrames) early += mono[i2] * 0.11f
-            val i3 = i - er3
-            if (i3 in 0 until totalFrames) early += mono[i3] * 0.08f
-
-            // Parallel low-pass damped comb bank
-            var combSum = 0f
-            for (c in 0 until 4) {
-                val buf = combBufs[c]
-                val idx = combIdx[c]
-                val delayed = buf[idx]
-                combSum += delayed
-                val lp = delayed * combDampInv + combLp[c] * combDamp
-                combLp[c] = lp
-                buf[idx] = dry + lp * combFeedback
-                combIdx[c] = if (idx + 1 < buf.size) idx + 1 else 0
-            }
-            var wet = combSum * 0.25f
-
-            // All-pass diffuser 1
-            val ap1Out = ap1Buf[ap1Idx]
-            val ap1Val = -wet * ap1Gain + ap1Out
-            ap1Buf[ap1Idx] = wet + ap1Out * ap1Gain
-            ap1Idx = if (ap1Idx + 1 < ap1Len) ap1Idx + 1 else 0
-            wet = ap1Val
-
-            // All-pass diffuser 2
-            val ap2Out = ap2Buf[ap2Idx]
-            val ap2Val = -wet * ap2Gain + ap2Out
-            ap2Buf[ap2Idx] = wet + ap2Out * ap2Gain
-            ap2Idx = if (ap2Idx + 1 < ap2Len) ap2Idx + 1 else 0
-            wet = ap2Val
-
-            val mixed = dry * 0.84f + early * 0.26f + wet * 0.21f
-            output[i] = mixed
-            val a = abs(mixed)
-            if (a > peak) peak = a
-        }
-
-        // Stage 4: Warm normalization + soft-knee limiting + click-free fade-in & smooth reverb tail fade-out
-        val gain = (0.90f / peak).coerceIn(0.45f, 2.2f)
-        val fadeInSamples = (sampleRate * 0.010f).toInt().coerceAtMost(outLen / 8)
-        val fadeOutSamples = (sampleRate * 0.070f).toInt().coerceAtMost(outLen / 4)
-
-        val pcmByteSize = outLen * 2
-        val outBuffer = ByteBuffer.allocate(44 + pcmByteSize).order(ByteOrder.LITTLE_ENDIAN)
-        outBuffer.put("RIFF".toByteArray(Charsets.US_ASCII))
-        outBuffer.putInt(36 + pcmByteSize)
-        outBuffer.put("WAVE".toByteArray(Charsets.US_ASCII))
-        outBuffer.put("fmt ".toByteArray(Charsets.US_ASCII))
-        outBuffer.putInt(16)
-        outBuffer.putShort(1) // PCM
-        outBuffer.putShort(1) // Mono
-        outBuffer.putInt(sampleRate)
-        outBuffer.putInt(sampleRate * 2)
-        outBuffer.putShort(2)
-        outBuffer.putShort(16)
-        outBuffer.put("data".toByteArray(Charsets.US_ASCII))
-        outBuffer.putInt(pcmByteSize)
-
-        for (i in 0 until outLen) {
-            var env = 1f
-            if (fadeInSamples > 0 && i < fadeInSamples) {
-                env = i.toFloat() / fadeInSamples
-            } else if (fadeOutSamples > 0 && i > outLen - fadeOutSamples) {
-                env = (outLen - i).toFloat() / fadeOutSamples
-            }
-            var s = output[i] * gain * env
-            // Gentle studio soft-knee saturation for warm analog tone without harsh digital clipping
-            if (abs(s) > 0.85f) {
-                s = (0.85f + 0.14f * tanh(((abs(s) - 0.85f) / 0.14f).toDouble()).toFloat()) *
-                    if (s >= 0f) 1f else -1f
-            }
-            val clamped = s.coerceIn(-0.99f, 0.99f)
-            outBuffer.putShort((clamped * 32767f).roundToInt().toShort())
-        }
-
-        outputWav.writeBytes(outBuffer.array())
-        return true
-    }
-
-    private fun applyPeakingBiquadInPlace(
-        samples: FloatArray,
-        sampleRate: Int,
-        centerHz: Float,
-        gainDb: Float,
-        q: Float
+    private fun runProportionalVisualHighlightForMaleBatch(
+        sessionId: Int,
+        batch: OrderedClauseBatch,
+        shouldStopEarly: () -> Boolean
     ) {
-        if (centerHz >= sampleRate * 0.44f || q <= 0f) return
-        val a = 10.0.pow(gainDb / 40.0)
-        val w0 = 2.0 * PI * centerHz / sampleRate
-        val cosW0 = cos(w0)
-        val alpha = sin(w0) / (2.0 * q)
-
-        val b0 = 1.0 + alpha * a
-        val b1 = -2.0 * cosW0
-        val b2 = 1.0 - alpha * a
-        val a0 = 1.0 + alpha / a
-        val a1 = -2.0 * cosW0
-        val a2 = 1.0 - alpha / a
-
-        val nb0 = (b0 / a0).toFloat()
-        val nb1 = (b1 / a0).toFloat()
-        val nb2 = (b2 / a0).toFloat()
-        val na1 = (a1 / a0).toFloat()
-        val na2 = (a2 / a0).toFloat()
-
-        var x1 = 0f
-        var x2 = 0f
-        var y1 = 0f
-        var y2 = 0f
-        for (i in samples.indices) {
-            val x0 = samples[i]
-            val y0 = nb0 * x0 + nb1 * x1 + nb2 * x2 - na1 * y1 - na2 * y2
-            x2 = x1
-            x1 = x0
-            y2 = y1
-            y1 = y0
-            samples[i] = y0
+        fallbackCadenceJob?.cancel()
+        fallbackCadenceJob = scope.launch {
+            for (localIdx in batch.tokens.indices) {
+                if (seqCounter.get() != sessionId || shouldStopEarly()) return@launch
+                val globalPos = batch.globalStartIdx + localIdx
+                val cur = _state.value
+                if (cur.words.isNotEmpty() && globalPos in cur.words.indices) {
+                    _state.value = cur.copy(activePosInWindow = globalPos, isPlaying = true)
+                }
+                delay(estimateMaleArabicWordDurationMs(batch.tokens[localIdx].text))
+            }
         }
     }
 
-    private fun applyHighShelfBiquadInPlace(
-        samples: FloatArray,
-        sampleRate: Int,
-        cutoffHz: Float,
-        gainDb: Float,
-        q: Float
-    ) {
-        if (cutoffHz >= sampleRate * 0.44f || q <= 0f) return
-        val a = 10.0.pow(gainDb / 40.0)
-        val w0 = 2.0 * PI * cutoffHz / sampleRate
-        val cosW0 = cos(w0)
-        val alpha = sin(w0) / (2.0 * q)
-        val twoSqrtAAlpha = 2.0 * sqrt(a) * alpha
-
-        val b0 = a * ((a + 1.0) + (a - 1.0) * cosW0 + twoSqrtAAlpha)
-        val b1 = -2.0 * a * ((a - 1.0) + (a + 1.0) * cosW0)
-        val b2 = a * ((a + 1.0) + (a - 1.0) * cosW0 - twoSqrtAAlpha)
-        val a0 = (a + 1.0) - (a - 1.0) * cosW0 + twoSqrtAAlpha
-        val a1 = 2.0 * ((a - 1.0) - (a + 1.0) * cosW0)
-        val a2 = (a + 1.0) - (a - 1.0) * cosW0 - twoSqrtAAlpha
-
-        val nb0 = (b0 / a0).toFloat()
-        val nb1 = (b1 / a0).toFloat()
-        val nb2 = (b2 / a0).toFloat()
-        val na1 = (a1 / a0).toFloat()
-        val na2 = (a2 / a0).toFloat()
-
-        var x1 = 0f
-        var x2 = 0f
-        var y1 = 0f
-        var y2 = 0f
-        for (i in samples.indices) {
-            val x0 = samples[i]
-            val y0 = nb0 * x0 + nb1 * x1 + nb2 * x2 - na1 * y1 - na2 * y2
-            x2 = x1
-            x1 = x0
-            y2 = y1
-            y1 = y0
-            samples[i] = y0
-        }
+    private fun estimateMaleArabicWordDurationMs(word: String): Long {
+        val coreCount = word.count { isArabicCoreLetter(it) }.coerceAtLeast(1)
+        val hasMadd = word.contains('آ') || word.contains('ٓ') || word.contains('ٰ')
+        val hasShaddah = word.contains('ّ')
+        return (410L + coreCount * 78L + (if (hasMadd) 168L else 0L) + (if (hasShaddah) 78L else 0L))
+            .coerceIn(470L, 1250L)
     }
 
-    /**
-     * Converts an ordered sequence of Arabic words into a clean, connected Classical Arabic phrase
-     * with authentic Arabic Waqf (pause) cadence on clause/phrase endings while preserving standard
-     * Arabic dictionary orthography so Android's Arabic TTS reads every word with rich Arabic tone.
-     */
-    private fun buildTajweedConnectedPhrase(
+    private fun buildOurMaleTajweedConnectedPhrase(
         window: List<ArabicWordToken>
     ): Pair<String, List<PhraseWordSpan>> {
         if (window.isEmpty()) return "" to emptyList()
@@ -1871,9 +1043,7 @@ object OfflineMisharyReciter {
 
         val normalizedWords = Array(window.size) { idx ->
             val isStartOfClause = idx == 0 || hadStrongWaqfFlags[idx - 1]
-            val isEndOfClause = idx == window.lastIndex || hadStrongWaqfFlags[idx]
-            val base = normalizeWordWithTajweedRules(window[idx].text, isPhraseStart = isStartOfClause)
-            if (isEndOfClause && base.isNotEmpty()) applyClassicalArabicWaqf(base) else base
+            normalizeWordWithOurMaleTajweedRules(window[idx].text, isPhraseStart = isStartOfClause)
         }
 
         val sb = StringBuilder()
@@ -1894,87 +1064,29 @@ object OfflineMisharyReciter {
                 }
             }
         }
-        // Sentence-final Arabic full stop gives natural falling Classical Arabic melodic cadence
-        if (sb.isNotEmpty()) {
-            sb.append('.')
-        }
         return sb.toString() to spans
     }
 
-    /**
-     * Applies authentic Classical Arabic Waqf (pause) rules to the final word of a clause or phrase
-     * without mutating Arabic dictionary letters:
-     * - Taa Marbutah (ة) drops trailing vowel/tanween so Arabic TTS naturally stops with soft Ha.
-     * - Tanween Fath (اً / ًى) becomes Madd al-'Iwad (ا / ى).
-     * - 3+ letter words ending in a short vowel or Tanween Damm/Kasr settle cleanly onto Sukoon (ْ).
-     */
-    private fun applyClassicalArabicWaqf(word: String): String {
-        val trimmed = word.trim()
-        if (trimmed.isEmpty()) return trimmed
-
-        // 1. Taa Marbutah at Waqf: strip trailing short vowels/tanween (keep ة dictionary spelling)
-        if (TRAILING_TAA_MARBUTAH_WAQF_REGEX.containsMatchIn(trimmed)) {
-            return trimmed.replace(TRAILING_TAA_MARBUTAH_WAQF_REGEX, "ة")
-        }
-
-        // 2. Madd al-'Iwad: Tanween Fath before final Alif or Alif Maqsurah (عَلِيمًا -> عَلِيمَا)
-        if (TRAILING_TANWEEN_FATH_ALIF_REGEX.containsMatchIn(trimmed)) {
-            return trimmed.replace(TRAILING_TANWEEN_FATH_ALIF_REGEX, "\u064E$1")
-        }
-        if (TRAILING_ALIF_TANWEEN_FATH_REGEX.containsMatchIn(trimmed)) {
-            return trimmed.replace(TRAILING_ALIF_TANWEEN_FATH_REGEX, "ا")
-        }
-
-        // 3. Regular 3+ core-letter Arabic word ending in short vowel / Tanween Damm / Tanween Kasr -> Waqf Sukoon
-        val coreLetters = trimmed.count { isArabicCoreLetter(it) }
-        if (coreLetters < 3) return trimmed
-
-        val lastChar = trimmed.last()
-        val isDroppableFinalVowel = lastChar == '\u064E' || // Fatha
-            lastChar == '\u064F' || // Damma
-            lastChar == '\u0650' || // Kasra
-            lastChar == '\u064C' || // Tanween Damm
-            lastChar == '\u064D'    // Tanween Kasr
-        if (!isDroppableFinalVowel) return trimmed
-
-        val withoutVowel = trimmed.dropLast(1)
-        if (withoutVowel.isEmpty()) return trimmed
-        val prevChar = withoutVowel.last()
-
-        // If the final consonant carries a Shaddah, drop only the trailing short vowel cleanly
-        if (prevChar == '\u0651') {
-            return withoutVowel
-        }
-        // Do not place Sukoon on weak/long-vowel letters (ا ى و ي)
-        if (!isArabicCoreLetter(prevChar) || prevChar == 'ا' || prevChar == 'ى' || prevChar == 'و' || prevChar == 'ي') {
-            return trimmed
-        }
-        return "$withoutVowel\u0652"
-    }
-
-    private fun normalizeWordWithTajweedRules(rawWord: String, isPhraseStart: Boolean): String {
+    private fun normalizeWordWithOurMaleTajweedRules(rawWord: String, isPhraseStart: Boolean): String {
         var w = rawWord
             .replace(WAQF_PAUSE_MARKS_REGEX, "")
             .trim()
         if (w.isEmpty()) return ""
 
-        // 0. Normalize Farsi/Urdu Arabic codepoints used in Dua & Ziyarat JSONs to canonical Arabic letters
         w = w
             .replace("\uFDF2", "اللَّه")
-            .replace('\u06CC', '\u064A') // Farsi Yeh ی -> Arabic Ya ي
-            .replace('\u06A9', '\u0643') // Keheh ک -> Arabic Kaf ك
-            .replace('\u06C1', '\u0647') // Heh Goal ہ -> Arabic Ha ه
-            .replace('\u06BE', '\u0647') // Heh Doachashmee ھ -> Arabic Ha ه
-            .replace('\u06C3', '\u0629') // Teh Marbuta Goal ۃ -> Arabic Taa Marbutah ة
-            .replace('\u0672', '\u0623') // Alef with wavy hamza ٲ -> أ
-            .replace('\uFE7E', '\u0652') // Presentation form Sukoon -> standard Sukoon ْ
+            .replace('\u06CC', '\u064A')
+            .replace('\u06A9', '\u0643')
+            .replace('\u06C1', '\u0647')
+            .replace('\u06BE', '\u0647')
+            .replace('\u06C3', '\u0629')
+            .replace('\u0672', '\u0623')
+            .replace('\uFE7E', '\u0652')
 
-        // Ensure Shaddah precedes its vowel/tanween when typed in reverse order
         if (w.contains('\u0651')) {
             w = w.replace(VOWEL_BEFORE_SHADDAH_REGEX, "\u0651$1")
         }
 
-        // 1. Check Huruf al-Muqatta'at (disconnected Quranic initials like الٓمٓ, كٓهيعٓصٓ, يسٓ, طه)
         if (w.contains('ٓ') || w == "طه" || w == "طس" || w == "حم" || w == "الر" || w == "المر") {
             val bareLetters = w.replace(ARABIC_DIACRITICS_REGEX, "")
             val muqattaatExpanded = HURUF_MUQATTAAT_MAP[bareLetters]
@@ -1983,22 +1095,16 @@ object OfflineMisharyReciter {
             }
         }
 
-        // 2. Convert Uthmani Sukoon (\u06E1 ۡ) to standard Sukoon (\u0652 ْ) before stripping ornaments
         w = w.replace('\u06E1', '\u0652')
-
-        // 2b. Strip Indo-Pak explicit Sukoon (\u0652 ْ) from long-vowel Madd letters (ـُوْ, ـِيْ, ـَاْ)
-        //     so TTS holds full 2-harakah Madd vowels (e.g. رَسُوْلِ -> رَسُولِ, الرَّحِيْمِ -> الرَّحِيمِ, إِنِّيْ -> إِنِّي)
         w = w
             .replace("\u064F\u0648\u0652", "\u064F\u0648")
             .replace("\u0650\u064A\u0652", "\u0650\u064A")
             .replace("\u064E\u0627\u0652", "\u064E\u0627")
 
-        // 3. Uthmani Seen-over-Sad (\u06DC ۜ / \u06E3 ۣ) -> pronounced as Seen (س)
         w = w
             .replace("ص\u06DC", "س")
             .replace("ص\u06E3", "س")
 
-        // 4. Uthmani Iqlab small Meem (\u06E2 ۢ): Noon Sakinah or Tanween before Ba turns into Meem Sakinah (مْ)
         if (w.contains('\u06E2')) {
             w = w
                 .replace("ن\u0652\u06E2", "مْ")
@@ -2010,7 +1116,6 @@ object OfflineMisharyReciter {
                 .replace("\u06E2", "")
         }
 
-        // 5. Uthmani Silent Letters marked with Sifr Mustadir (\u06DF ۟) or Sifr Mustatil (\u06E0 ۠)
         if (w.contains('\u06DF') || w.contains('\u06E0')) {
             w = w
                 .replace("أُو\u06DF", "أُو")
@@ -2021,7 +1126,6 @@ object OfflineMisharyReciter {
                 .replace("\u06E0", "")
         }
 
-        // 6. Strip remaining non-phonetic Uthmani ornaments & tatweel
         w = w
             .replace(SILENT_UTHMANI_MARKS_REGEX, "")
             .replace("\u06DC", "")
@@ -2029,7 +1133,6 @@ object OfflineMisharyReciter {
             .trim()
         if (w.isEmpty()) return ""
 
-        // 7. Normalize Uthmani detached/chairless Hamza combinations
         w = w
             .replace("ـَٔا", "آ")
             .replace("ءَا", "آ")
@@ -2044,8 +1147,6 @@ object OfflineMisharyReciter {
             .replace("ِءَ", "ِئَ")
             .replace("ِءِ", "ِئِ")
 
-        // 8. Canonical Standard Arabic spellings for core dictionary words with Standing Fatha (ٰ),
-        //    Standing Kasra (ٖ), and Inverted Damma (ٗ) so Arabic TTS recognizes every word natively!
         w = w
             .replace("لَّٰه", "لَّه")
             .replace("لّٰه", "لَّه")
@@ -2085,31 +1186,28 @@ object OfflineMisharyReciter {
             .replace("رَبَوٰا", "رَبَا")
             .replace("وَٰة", "اة")
             .replace("وٰة", "اة")
-            .replace(DAGGER_ALIF_BEFORE_MAQSURAH_REGEX, "\u064E\u0649") // عَلٰى -> عَلَى, مُوسٰى -> مُوسَى
+            .replace(DAGGER_ALIF_BEFORE_MAQSURAH_REGEX, "\u064E\u0649")
             .replace("ىٰٓ", "ى")
             .replace("ىٰ", "ى")
             .replace("ا\u064E\u0670", "آ")
             .replace("اٰ", "آ")
-            .replace(STANDING_FATHA_WITH_OR_WITHOUT_FATHA_REGEX, "\u064E\u0627") // سُبْحٰنَ -> سُبْحَانَ, مَلٰئِكَة -> مَلَائِكَة
-            .replace(STANDING_KASRA_REGEX, "\u0650") // بِهٖ -> بِهِ, رَبِّهٖ -> رَبِّهِ
-            .replace(INVERTED_DAMMA_REGEX, "\u064F") // لَهٗ -> لَهُ, عَبْدُهٗ -> عَبْدُهُ
-            .replace("\u064E\u0622", "\u064E\u0627") // الْبَلَآءُ -> الْبَلَاءُ, جَآءَ -> جَاءَ
+            .replace(STANDING_FATHA_WITH_OR_WITHOUT_FATHA_REGEX, "\u064E\u0627")
+            .replace(STANDING_KASRA_REGEX, "\u0650")
+            .replace(INVERTED_DAMMA_REGEX, "\u064F")
+            .replace("\u064E\u0622", "\u064E\u0627")
             .replace("ۥ", "و")
             .replace("ۦ", "ي")
             .replace("\u0653", "")
             .replace("اا", "ا")
 
-        // 9. Fix Uthmani dotless Ya (ى \u0649) where standard Arabic requires dotted Ya (ي \u064A)
         w = w
             .replace("\u0650\u0649", "\u0650\u064A")
             .replace(DOTLESS_YA_WITH_VOWEL_REGEX, "\u064A$1")
 
-        // 9b. Fix Indo-Pak definite article اَل -> ال and explicit erroneous Sukoon on Lam Shamsiyyah (الْطَاهِرِين -> الطَّاهِرِين)
         w = w
             .replace(PROCLITIC_AL_FATHA_REGEX, "$1ال")
             .replace(LAM_SHAMSIYYAH_ERRONEOUS_SUKOON_REGEX, "$1ال$2\u0651")
 
-        // 9c. Fix Indo-Pak chairless initial اِ and اُ in Duas & Ziyarats
         if (w.startsWith("ا\u0650")) {
             w = if (!isPhraseStart && INDO_PAK_WASL_PREFIXES.any { w.startsWith(it) }) {
                 "ا" + w.substring(2)
@@ -2124,7 +1222,6 @@ object OfflineMisharyReciter {
             }
         }
 
-        // 10. Apply Hamzat al-Wasl (ٱ) normalization
         if (w.contains('ٱ')) {
             w = w.replace("لِٱل", "لِل")
             if (isPhraseStart && w.startsWith('ٱ')) {
@@ -2138,10 +1235,8 @@ object OfflineMisharyReciter {
             w = w.replace('ٱ', 'ا')
         }
 
-        // 11. Restore explicit Sukoon on Uthmani unvoweled medial Noon Sakinah before Ikhfa'/Izhar consonants
         w = w.replace(UNVOWELED_MEDIAL_NOON_IKHFA_REGEX, "$1نْ")
 
-        // 12. Collapse any duplicate consecutive diacritics (e.g. \u0651\u0651 -> \u0651) and re-normalize Shaddah order
         if (w.contains('\u0651')) {
             w = w.replace(VOWEL_BEFORE_SHADDAH_REGEX, "\u0651$1")
         }
@@ -2150,10 +1245,6 @@ object OfflineMisharyReciter {
         return w.trim()
     }
 
-    /**
-     * Checks whether an initial Hamzat al-Wasl verb has an original Damma (\u064F) on its 3rd core letter
-     * (e.g. ٱعْبُدُوا, ٱسْجُدُوا, ٱذْكُرُوا, ٱسْكُنْ, ٱدْعُ, ٱنظُرْ, ٱتْلُ), requiring "أُ" on Ibtida'.
-     */
     private fun hasDammaOnThirdCoreLetter(word: String): Boolean {
         var coreIdx = 0
         var i = 0
@@ -2175,53 +1266,1159 @@ object OfflineMisharyReciter {
         return false
     }
 
-    private fun runProportionalVisualHighlightForBatch(
-        sessionId: Int,
-        batch: OrderedClauseBatch,
-        shouldStopEarly: () -> Boolean
+    // =========================================================================
+    // MODEL 2: GROK'S speak-arabic.ts + tajweed-speech.ts MODEL
+    // (Active when TtsVoiceGender.FEMALE is selected)
+    // =========================================================================
+
+    fun reciteWithGrokFemaleModel(
+        context: Context,
+        sourceKey: String = "",
+        window: List<ArabicWordToken> = emptyList(),
+        selectedPos: Int = -1,
+        parts: List<SpokenWord>
     ) {
-        fallbackCadenceJob?.cancel()
-        fallbackCadenceJob = scope.launch {
-            for (localIdx in batch.tokens.indices) {
-                if (sessionCounter.get() != sessionId || shouldStopEarly()) return@launch
-                val globalPos = batch.globalStartIdx + localIdx
-                val cur = _state.value
-                if (cur.words.isNotEmpty() && globalPos in cur.words.indices) {
-                    _state.value = cur.copy(activePosInWindow = globalPos, isPlaying = true)
-                }
-                val durationMs = estimateArabicWordDurationMs(batch.tokens[localIdx].text)
-                delay(durationMs)
+        val app = context.applicationContext
+        appContext = app
+        onExternalAudioStopCallback?.invoke()
+
+        val mine = seqCounter.incrementAndGet()
+        cancelOngoingAudioInternals()
+        if (!voicesReady) ensureInitialized(app)
+
+        val phrase = parts
+            .map { it.text.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString(" ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        if (phrase.isEmpty()) {
+            _state.value = RecitationWindowState()
+            return
+        }
+
+        if (window.isNotEmpty()) {
+            _state.value = RecitationWindowState(
+                sourceKey = sourceKey,
+                words = window,
+                selectedPosInWindow = selectedPos,
+                activePosInWindow = 0,
+                isPlaying = true
+            )
+        }
+
+        val recited = parts.filter { it.surah != null && it.ayah != null && it.word != null }
+        val spoken = TajweedSpeechShaper.shapeTajweedPhrase(phrase)
+
+        activeJob = scope.launch {
+            if (mine != seqCounter.get()) return@launch
+
+            // Tier 1: Seamless crossfade-joined Quran word-by-word real Qari recitation
+            if (recited.size == parts.size && fluentRecitation(app, recited, mine, window)) {
+                finishSessionIfCurrent(mine)
+                return@launch
             }
+            if (mine != seqCounter.get()) return@launch
+
+            // Tier 2: Google Translate Female Arabic TTS MP3 with Tajweed-shaped text & dynamic Madd speed
+            if (spoken.text.isNotEmpty()) {
+                val clipPlayed = playGoogleTtsPhrase(app, spoken.text, spoken.rate, mine, window)
+                if (mine != seqCounter.get()) return@launch
+                if (clipPlayed) {
+                    finishSessionIfCurrent(mine)
+                    return@launch
+                }
+            }
+            if (mine != seqCounter.get()) return@launch
+
+            // Tier 3: Offline Android Female Arabic TTS fallback at Grok's dynamic Madd rate
+            speakFemaleFallbackTtsAsync(
+                app = app,
+                wordOrPhrase = spoken.text.ifEmpty { phrase },
+                dynamicRate = spoken.rate,
+                token = mine,
+                window = window
+            )
+            finishSessionIfCurrent(mine)
         }
     }
 
-    private fun runVisualFallbackCadence(
-        sessionId: Int,
+    private fun finishSessionIfCurrent(token: Int) {
+        if (token == seqCounter.get()) {
+            fallbackCadenceJob?.cancel()
+            fallbackCadenceJob = null
+            abandonAudioFocus()
+            _state.value = RecitationWindowState()
+        }
+    }
+
+    private fun wordAudioUrl(surah: Int, ayah: Int, word: Int): String {
+        val s = String.format(Locale.US, "%03d", surah)
+        val a = String.format(Locale.US, "%03d", ayah)
+        val w = String.format(Locale.US, "%03d", word)
+        return "https://audio.qurancdn.com/wbw/${s}_${a}_${w}.mp3"
+    }
+
+    private fun candidateGoogleTtsUrls(text: String): List<String> {
+        val encoded = URLEncoder.encode(text, "UTF-8")
+        return listOf(
+            "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=$encoded",
+            "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=ar&q=$encoded",
+            "https://translate.google.com/translate_tts?ie=UTF-8&client=gtx&tl=ar&q=$encoded"
+        )
+    }
+
+    private fun trimSilence(clip: DecodedPcmClip): DecodedPcmClip {
+        val data = clip.samples
+        if (data.isEmpty()) return clip
+        val threshold = 0.018f
+        var start = 0
+        var end = data.lastIndex
+        while (start < end && abs(data[start]) < threshold) start += 1
+        while (end > start && abs(data[end]) < threshold) end -= 1
+        val lead = (clip.sampleRate * 0.012f).toInt()
+        val tail = (clip.sampleRate * 0.028f).toInt()
+        start = (start - lead).coerceAtLeast(0)
+        end = (end + tail).coerceAtMost(data.lastIndex)
+        val length = (end - start + 1).coerceAtLeast(1)
+        return DecodedPcmClip(
+            samples = data.copyOfRange(start, start + length),
+            sampleRate = clip.sampleRate
+        )
+    }
+
+    private fun joinClips(clips: List<DecodedPcmClip>): JoinedPcmPhrase? {
+        if (clips.isEmpty()) return null
+        val rate = clips.first().sampleRate
+        if (rate <= 0) return null
+
+        val aligned = clips.map { clip ->
+            if (clip.sampleRate == rate) clip.samples else resampleLinear(clip.samples, clip.sampleRate, rate)
+        }
+
+        val fade = (rate * 0.018f).toInt().coerceAtLeast(1)
+        var total = aligned.sumOf { it.size } - fade * (aligned.size - 1)
+        total = total.coerceAtLeast(1)
+        val mixed = FloatArray(total)
+        val wordEndMs = IntArray(aligned.size)
+
+        var cursor = 0
+        aligned.forEachIndexed { index, source ->
+            val overlap = if (index == 0) 0 else min(fade, source.size / 2)
+            for (sampleIdx in source.indices) {
+                val at = cursor - overlap + sampleIdx
+                if (at < 0 || at >= mixed.size) continue
+                var gain = 1f
+                if (overlap > 0 && sampleIdx < overlap) {
+                    gain = sampleIdx.toFloat() / overlap.toFloat()
+                }
+                val remaining = source.size - sampleIdx
+                if (index < aligned.lastIndex && remaining < fade) {
+                    gain = min(gain, remaining.toFloat() / fade.toFloat())
+                }
+                mixed[at] += source[sampleIdx] * gain
+            }
+            val endSample = (cursor - overlap + source.size).coerceIn(1, total)
+            wordEndMs[index] = ((endSample.toLong() * 1000L) / rate).toInt()
+            cursor = endSample
+        }
+
+        return JoinedPcmPhrase(
+            samples = mixed,
+            sampleRate = rate,
+            wordEndMs = wordEndMs
+        )
+    }
+
+    private fun resampleLinear(input: FloatArray, fromRate: Int, toRate: Int): FloatArray {
+        if (input.isEmpty() || fromRate <= 0 || toRate <= 0 || fromRate == toRate) return input
+        val ratio = fromRate.toDouble() / toRate.toDouble()
+        val outLen = ((input.size.toDouble() / ratio).roundToInt()).coerceAtLeast(1)
+        val out = FloatArray(outLen)
+        for (i in 0 until outLen) {
+            val srcPos = i * ratio
+            val idx = srcPos.toInt()
+            val frac = (srcPos - idx).toFloat()
+            val s0 = input[idx.coerceIn(0, input.lastIndex)]
+            val s1 = input[(idx + 1).coerceIn(0, input.lastIndex)]
+            out[i] = s0 + (s1 - s0) * frac
+        }
+        return out
+    }
+
+    private suspend fun fluentRecitation(
+        app: Context,
+        parts: List<SpokenWord>,
+        token: Int,
+        window: List<ArabicWordToken>
+    ): Boolean {
+        if (parts.isEmpty()) return false
+        val urls = parts.map { wordAudioUrl(it.surah!!, it.ayah!!, it.word!!) }
+
+        val mp3Files: List<File> = withContext(Dispatchers.IO) {
+            try {
+                coroutineScope {
+                    urls.map { url ->
+                        async { fetchCachedWbwMp3(app, url) }
+                    }.awaitAll()
+                }.map { it ?: return@withContext emptyList() }
+            } catch (_: Throwable) {
+                emptyList()
+            }
+        }
+
+        if (token != seqCounter.get() || mp3Files.size != parts.size) return false
+
+        val clips: List<DecodedPcmClip> = withContext(Dispatchers.Default) {
+            val decodedList = ArrayList<DecodedPcmClip>(mp3Files.size)
+            for (idx in mp3Files.indices) {
+                if (token != seqCounter.get()) return@withContext emptyList()
+                val url = urls[idx]
+                val cachedClip = synchronized(clipCacheLock) { clipCache[url] }
+                if (cachedClip != null) {
+                    decodedList.add(cachedClip)
+                } else {
+                    val rawClip = decodeAudioFileToMonoPcm(mp3Files[idx]) ?: return@withContext emptyList()
+                    val trimmed = trimSilence(rawClip)
+                    synchronized(clipCacheLock) { clipCache[url] = trimmed }
+                    decodedList.add(trimmed)
+                }
+            }
+            decodedList
+        }
+
+        if (token != seqCounter.get()) return false
+
+        if (clips.size == parts.size) {
+            val joined = withContext(Dispatchers.Default) { joinClips(clips) }
+            if (joined != null && token == seqCounter.get()) {
+                val tempWav = withContext(Dispatchers.IO) {
+                    val dir = File(app.cacheDir, "wbw_joined_tmp").apply { if (!exists()) mkdirs() }
+                    dir.listFiles()?.forEach { old ->
+                        if (System.currentTimeMillis() - old.lastModified() > 60_000L) runCatching { old.delete() }
+                    }
+                    val file = File(dir, "wbw_${System.nanoTime()}.wav")
+                    if (writeMonoFloatPcmToWav(joined.samples, joined.sampleRate, file)) file else null
+                }
+                if (tempWav != null) {
+                    try {
+                        val played = playLocalAudioFile(
+                            audioFile = tempWav,
+                            token = token,
+                            playbackRate = 1.0f,
+                            window = window,
+                            explicitWordEndMs = joined.wordEndMs
+                        )
+                        if (played) return true
+                    } finally {
+                        runCatching { tempWav.delete() }
+                    }
+                }
+            }
+        }
+
+        return playWbwMp3ListSequentially(mp3Files, token, window)
+    }
+
+    private fun fetchCachedWbwMp3(app: Context, url: String): File? {
+        val cacheDir = File(app.filesDir, "wbw_audio_cache").apply { if (!exists()) mkdirs() }
+        val fileName = url.substringAfterLast('/').ifBlank { "${sha256Short(url)}.mp3" }
+        val mp3File = File(cacheDir, fileName)
+        if (mp3File.exists() && mp3File.length() > 350L) return mp3File
+
+        val ok = downloadUrlToFile(url, mp3File)
+        return if (ok && mp3File.exists() && mp3File.length() > 350L) mp3File else null
+    }
+
+    private suspend fun playWbwMp3ListSequentially(
+        mp3Files: List<File>,
+        token: Int,
+        window: List<ArabicWordToken>
+    ): Boolean {
+        if (mp3Files.isEmpty()) return false
+        requestAudioFocus()
+        for ((idx, file) in mp3Files.withIndex()) {
+            if (token != seqCounter.get()) return false
+            val cur = _state.value
+            if (idx in cur.words.indices && cur.activePosInWindow != idx) {
+                _state.value = cur.copy(activePosInWindow = idx, isPlaying = true)
+            }
+            val ok = playSingleMp3ClipRaw(file, token)
+            if (!ok) return false
+        }
+        return token == seqCounter.get()
+    }
+
+    private suspend fun playSingleMp3ClipRaw(file: File, token: Int): Boolean {
+        if (!file.exists() || file.length() < 350L) return false
+        val mp = MediaPlayer()
+        activeMediaPlayer = mp
+        return try {
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            mp.setDataSource(file.absolutePath)
+            withContext(Dispatchers.IO) { mp.prepare() }
+            if (token != seqCounter.get()) {
+                releaseActiveMediaPlayer()
+                return false
+            }
+            suspendCancellableCoroutine { cont ->
+                var settled = false
+                fun finish(ok: Boolean) {
+                    if (settled) return
+                    settled = true
+                    releaseActiveMediaPlayer()
+                    if (cont.isActive) cont.resume(ok && token == seqCounter.get())
+                }
+                cont.invokeOnCancellation {
+                    settled = true
+                    releaseActiveMediaPlayer()
+                }
+                mp.setOnCompletionListener { finish(true) }
+                mp.setOnErrorListener { _, _, _ ->
+                    finish(false)
+                    true
+                }
+                runCatching { mp.start() }.onFailure { finish(false) }
+            }
+        } catch (_: Throwable) {
+            releaseActiveMediaPlayer()
+            false
+        }
+    }
+
+    private suspend fun playGoogleTtsPhrase(
+        app: Context,
+        shapedText: String,
+        rate: Float,
+        token: Int,
+        window: List<ArabicWordToken>
+    ): Boolean {
+        val cleanText = shapedText.trim()
+        if (cleanText.isEmpty()) return false
+
+        val chunks = splitTextForGoogleTts(cleanText, maxChars = 175)
+        if (chunks.isEmpty()) return false
+
+        if (chunks.size == 1) {
+            val mp3File = withContext(Dispatchers.IO) { fetchCachedGoogleTtsMp3(app, chunks.first()) } ?: return false
+            if (token != seqCounter.get()) return false
+            return playLocalAudioFile(
+                audioFile = mp3File,
+                token = token,
+                playbackRate = rate,
+                window = window,
+                explicitWordEndMs = null
+            )
+        }
+
+        val mp3Files = withContext(Dispatchers.IO) {
+            chunks.mapNotNull { chunk -> fetchCachedGoogleTtsMp3(app, chunk) }
+        }
+        if (token != seqCounter.get() || mp3Files.size != chunks.size) return false
+
+        val clips = withContext(Dispatchers.Default) {
+            mp3Files.mapNotNull { mp3 -> decodeAudioFileToMonoPcm(mp3)?.let { trimSilence(it) } }
+        }
+        if (clips.size == chunks.size) {
+            val joined = withContext(Dispatchers.Default) { joinClips(clips) }
+            if (joined != null && token == seqCounter.get()) {
+                val tempWav = withContext(Dispatchers.IO) {
+                    val dir = File(app.cacheDir, "gtts_joined_tmp").apply { if (!exists()) mkdirs() }
+                    val file = File(dir, "gtts_${System.nanoTime()}.wav")
+                    if (writeMonoFloatPcmToWav(joined.samples, joined.sampleRate, file)) file else null
+                }
+                if (tempWav != null) {
+                    return try {
+                        playLocalAudioFile(
+                            audioFile = tempWav,
+                            token = token,
+                            playbackRate = rate,
+                            window = window,
+                            explicitWordEndMs = null
+                        )
+                    } finally {
+                        runCatching { tempWav.delete() }
+                    }
+                }
+            }
+        }
+
+        return playWbwMp3ListSequentially(mp3Files, token, window)
+    }
+
+    private fun fetchCachedGoogleTtsMp3(app: Context, arabicText: String): File? {
+        val cacheDir = File(app.cacheDir, "gtts_arabic_cache").apply { if (!exists()) mkdirs() }
+        val cached = File(cacheDir, "g2_${sha256Short(arabicText)}.mp3")
+        if (cached.exists() && isValidMp3File(cached)) return cached
+
+        for (url in candidateGoogleTtsUrls(arabicText)) {
+            val ok = downloadUrlToFile(url, cached)
+            if (ok && cached.exists() && isValidMp3File(cached)) {
+                trimDirectoryCache(cacheDir, maxFiles = 80)
+                return cached
+            }
+            runCatching { cached.delete() }
+        }
+        return null
+    }
+
+    private fun isValidMp3File(file: File): Boolean {
+        if (!file.exists() || file.length() < 350L) return false
+        return runCatching {
+            val header = ByteArray(4)
+            file.inputStream().use { it.read(header) }
+            val isId3 = header[0] == 'I'.code.toByte() &&
+                header[1] == 'D'.code.toByte() &&
+                header[2] == '3'.code.toByte()
+            val isMpegSync = (header[0].toInt() and 0xFF) == 0xFF &&
+                ((header[1].toInt() and 0xE0) == 0xE0)
+            isId3 || isMpegSync
+        }.getOrDefault(false)
+    }
+
+    private fun downloadUrlToFile(url: String, target: File): Boolean {
+        return runCatching {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", BROWSER_USER_AGENT)
+                .header("Accept", "audio/mpeg, audio/*;q=0.9, */*;q=0.8")
+                .header("Referer", "https://translate.google.com/")
+                .get()
+                .build()
+            httpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return false
+                val body = resp.body ?: return false
+                val tmp = File(target.parentFile, "${target.name}.${System.nanoTime()}.tmp")
+                body.byteStream().use { input ->
+                    tmp.outputStream().use { output ->
+                        input.copyTo(output, bufferSize = 16 * 1024)
+                    }
+                }
+                if (tmp.length() < 350L) {
+                    tmp.delete()
+                    return false
+                }
+                if (target.exists()) target.delete()
+                tmp.renameTo(target) || run {
+                    tmp.copyTo(target, overwrite = true)
+                    tmp.delete()
+                    true
+                }
+            }
+        }.getOrDefault(false)
+    }
+
+    private suspend fun playLocalAudioFile(
+        audioFile: File,
+        token: Int,
+        playbackRate: Float,
+        window: List<ArabicWordToken>,
+        explicitWordEndMs: IntArray?
+    ): Boolean {
+        if (!audioFile.exists() || audioFile.length() < 350L) return false
+        requestAudioFocus()
+
+        val mp = MediaPlayer()
+        activeMediaPlayer = mp
+        return try {
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            mp.setDataSource(audioFile.absolutePath)
+            withContext(Dispatchers.IO) { mp.prepare() }
+
+            if (token != seqCounter.get()) {
+                releaseActiveMediaPlayer()
+                return false
+            }
+
+            val totalDurationMs = mp.duration.coerceAtLeast(350)
+            val wordEndMs = explicitWordEndMs
+                ?.takeIf { it.size == window.size }
+                ?: buildWeightedWordEndMs(window, totalDurationMs)
+
+            suspendCancellableCoroutine { cont ->
+                var settled = false
+                fun finish(ok: Boolean) {
+                    if (settled) return
+                    settled = true
+                    releaseActiveMediaPlayer()
+                    if (cont.isActive) cont.resume(token == seqCounter.get() && ok)
+                }
+
+                cont.invokeOnCancellation {
+                    settled = true
+                    releaseActiveMediaPlayer()
+                }
+
+                mp.setOnCompletionListener { finish(true) }
+                mp.setOnErrorListener { _, _, _ ->
+                    finish(false)
+                    true
+                }
+
+                val safeRate = playbackRate.coerceIn(0.50f, 1.50f)
+                val started = runCatching {
+                    mp.start()
+                    true
+                }.getOrDefault(false)
+
+                if (!started) {
+                    finish(false)
+                    return@suspendCancellableCoroutine
+                }
+
+                if (abs(safeRate - 1.0f) > 0.01f) {
+                    runCatching {
+                        mp.playbackParams = PlaybackParams()
+                            .setSpeed(safeRate)
+                            .setPitch(1.0f)
+                    }
+                }
+
+                if (window.isNotEmpty() && wordEndMs.size == window.size) {
+                    scope.launch {
+                        while (!settled && isActive && token == seqCounter.get()) {
+                            val posMs = runCatching { mp.currentPosition }.getOrDefault(totalDurationMs)
+                            var activeIdx = window.lastIndex
+                            for (i in wordEndMs.indices) {
+                                if (posMs <= wordEndMs[i]) {
+                                    activeIdx = i
+                                    break
+                                }
+                            }
+                            val cur = _state.value
+                            if (cur.activePosInWindow != activeIdx && activeIdx in cur.words.indices) {
+                                _state.value = cur.copy(activePosInWindow = activeIdx, isPlaying = true)
+                            }
+                            val playingNow = runCatching { mp.isPlaying }.getOrDefault(false)
+                            if (!playingNow && posMs >= totalDurationMs - 100) {
+                                finish(true)
+                                break
+                            }
+                            delay(28L)
+                        }
+                    }
+                }
+            }
+        } catch (_: Throwable) {
+            releaseActiveMediaPlayer()
+            false
+        }
+    }
+
+    private fun buildWeightedWordEndMs(window: List<ArabicWordToken>, totalDurationMs: Int): IntArray {
+        if (window.isEmpty()) return IntArray(0)
+        val weights = window.map { tok ->
+            val core = tok.text.count { isArabicCoreLetter(it) }.coerceAtLeast(1)
+            val madd = if (tok.text.contains('آ') || tok.text.contains('ٓ') || tok.text.contains('ٰ')) 1.8f else 0f
+            core.toFloat() + 1.2f + madd
+        }
+        val sum = weights.sum().coerceAtLeast(1f)
+        val out = IntArray(window.size)
+        var acc = 0f
+        for (i in window.indices) {
+            acc += weights[i]
+            out[i] = (totalDurationMs * (acc / sum)).roundToInt()
+        }
+        return out
+    }
+
+    private suspend fun speakFemaleFallbackTtsAsync(
+        app: Context,
+        wordOrPhrase: String,
+        dynamicRate: Float,
+        token: Int,
         window: List<ArabicWordToken>
     ) {
+        if (token != seqCounter.get()) return
+        if (!voicesReady || tts == null) {
+            ensureInitialized(app)
+            var waited = 0
+            while ((!voicesReady || tts == null) && waited < 2500 && token == seqCounter.get()) {
+                delay(75L)
+                waited += 75
+            }
+        }
+        val engine = tts ?: run {
+            runVisualFallbackCadence(token, window)
+            return
+        }
+        if (token != seqCounter.get()) return
+
+        requestAudioFocus()
+        runCatching {
+            engine.stop()
+            applyVoiceForActiveGender(engine, customFemaleRate = dynamicRate)
+        }
+
+        val uttId = "female_fallback_${token}_${System.nanoTime()}"
+        val spokenOk = withTimeoutOrNull(15_000L) {
+            suspendCancellableCoroutine<Boolean> { cont ->
+                var settled = false
+                fun finish(ok: Boolean) {
+                    if (settled) return
+                    settled = true
+                    fallbackCadenceJob?.cancel()
+                    fallbackCadenceJob = null
+                    if (cont.isActive) cont.resume(ok)
+                }
+
+                cont.invokeOnCancellation {
+                    settled = true
+                    fallbackCadenceJob?.cancel()
+                    fallbackCadenceJob = null
+                    runCatching { engine.stop() }
+                }
+
+                engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {
+                        if (utteranceId != uttId) return
+                        scope.launch {
+                            if (token == seqCounter.get() && !settled && window.isNotEmpty()) {
+                                runVisualFallbackCadence(token, window)
+                            }
+                        }
+                    }
+
+                    override fun onDone(utteranceId: String?) {
+                        if (utteranceId == uttId) finish(true)
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        if (utteranceId == uttId) finish(false)
+                    }
+
+                    override fun onError(utteranceId: String?, errorCode: Int) {
+                        if (utteranceId == uttId) finish(false)
+                    }
+                })
+
+                val params = Bundle().apply {
+                    putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+                }
+                if (engine.speak(wordOrPhrase, TextToSpeech.QUEUE_FLUSH, params, uttId) != TextToSpeech.SUCCESS) {
+                    finish(false)
+                }
+            }
+        } ?: false
+
+        if (!spokenOk && token == seqCounter.get() && window.isNotEmpty()) {
+            runVisualFallbackCadence(token, window)
+        }
+    }
+
+    private fun runVisualFallbackCadence(token: Int, window: List<ArabicWordToken>) {
+        if (window.isEmpty()) return
         fallbackCadenceJob?.cancel()
         fallbackCadenceJob = scope.launch {
             for (idx in window.indices) {
-                if (sessionCounter.get() != sessionId) return@launch
-                _state.value = _state.value.copy(
-                    activePosInWindow = idx,
-                    isPlaying = true
-                )
-                delay(estimateArabicWordDurationMs(window[idx].text))
+                if (token != seqCounter.get()) return@launch
+                val cur = _state.value
+                if (idx in cur.words.indices) {
+                    _state.value = cur.copy(activePosInWindow = idx, isPlaying = true)
+                }
+                delay(estimateMaleArabicWordDurationMs(window[idx].text))
             }
-            if (sessionCounter.get() == sessionId) {
+            if (token == seqCounter.get()) {
                 _state.value = RecitationWindowState()
             }
         }
     }
 
-    private fun estimateArabicWordDurationMs(word: String): Long {
-        val coreCount = word.count { isArabicCoreLetter(it) }.coerceAtLeast(1)
-        val hasMadd = word.contains('آ') || word.contains('ٓ') || word.contains('ٰ')
-        val hasShaddah = word.contains('ّ')
-        // Calibrated to match TARTIL_SPEECH_RATE (0.67f) natural recitation speed
-        return (410L + coreCount * 78L + (if (hasMadd) 168L else 0L) + (if (hasShaddah) 78L else 0L))
-            .coerceIn(470L, 1250L)
+    // =========================================================================
+    // DUA / ZIYARAT PARAGRAPH WAV SYNTHESIS (RESPECTS ACTIVE MALE / FEMALE MODEL)
+    // =========================================================================
+
+    suspend fun synthesizeParagraphMaleBaritoneWav(
+        context: Context,
+        arabicParagraph: String,
+        targetWavFile: File
+    ): Boolean {
+        val app = context.applicationContext
+        appContext = app
+
+        return when (_voiceGenderState.value) {
+            TtsVoiceGender.MALE -> synthesizeParagraphWithOurMaleModel(app, arabicParagraph, targetWavFile)
+            TtsVoiceGender.FEMALE -> synthesizeParagraphWithGrokFemaleModel(app, arabicParagraph, targetWavFile)
+        }
+    }
+
+    private suspend fun synthesizeParagraphWithOurMaleModel(
+        app: Context,
+        arabicParagraph: String,
+        targetWavFile: File
+    ): Boolean {
+        if (!voicesReady || tts == null) {
+            ensureInitialized(app)
+            var waited = 0
+            while ((!voicesReady || tts == null) && waited < 4000) {
+                delay(80L)
+                waited += 80
+            }
+        }
+        val engine = tts ?: return false
+        if (lockedMaleVoice == null || !hasArabicTtsVoice) {
+            configureArabicTtsVoices(engine)
+        }
+        if (!hasArabicTtsVoice) return false
+
+        val tokens = tokenizeArabicWords(arabicParagraph)
+        if (tokens.isEmpty()) return false
+        val (fullPhrase, _) = buildOurMaleTajweedConnectedPhrase(tokens)
+        if (fullPhrase.isBlank()) return false
+
+        val clauses = splitTextForGoogleTts(fullPhrase, maxChars = 240)
+        if (clauses.isEmpty()) return false
+
+        val tempDir = File(app.cacheDir, "male_para_tts").apply { if (!exists()) mkdirs() }
+        val rawChunkWavs = mutableListOf<File>()
+        try {
+            for ((idx, clause) in clauses.withIndex()) {
+                val rawWav = File(tempDir, "m_para_${System.nanoTime()}_$idx.wav")
+                val uttId = "m_para_synth_${System.nanoTime()}_$idx"
+                val ok = withTimeoutOrNull(7_000L) {
+                    suspendCancellableCoroutine<Boolean> { cont ->
+                        var done = false
+                        fun complete(res: Boolean) {
+                            if (done) return
+                            done = true
+                            if (cont.isActive) cont.resume(res)
+                        }
+                        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                            override fun onStart(utteranceId: String?) {}
+                            override fun onDone(utteranceId: String?) {
+                                if (utteranceId == uttId) complete(true)
+                            }
+                            @Deprecated("Deprecated in Java")
+                            override fun onError(utteranceId: String?) {
+                                if (utteranceId == uttId) complete(false)
+                            }
+                            override fun onError(utteranceId: String?, errorCode: Int) {
+                                if (utteranceId == uttId) complete(false)
+                            }
+                        })
+                        runCatching {
+                            engine.stop()
+                            applyVoiceForActiveGender(engine)
+                        }
+                        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f) }
+                        if (engine.synthesizeToFile(clause, params, rawWav, uttId) != TextToSpeech.SUCCESS) {
+                            complete(false)
+                        }
+                        cont.invokeOnCancellation {
+                            done = true
+                            runCatching { engine.stop() }
+                        }
+                    }
+                } ?: false
+                if (!ok || !rawWav.exists() || rawWav.length() < 1024L) return false
+                rawChunkWavs.add(rawWav)
+            }
+
+            return withContext(Dispatchers.Default) {
+                val clips = rawChunkWavs.mapNotNull { decodeAudioFileToMonoPcm(it)?.let { c -> trimSilence(c) } }
+                if (clips.size != rawChunkWavs.size || clips.isEmpty()) return@withContext false
+                val joined = joinClips(clips) ?: return@withContext false
+                val cleanSamples = applyGentleDcSubBassClean(joined.samples, joined.sampleRate)
+                writeMonoFloatPcmToWav(cleanSamples, joined.sampleRate, targetWavFile)
+            }
+        } finally {
+            rawChunkWavs.forEach { runCatching { it.delete() } }
+        }
+    }
+
+    private suspend fun synthesizeParagraphWithGrokFemaleModel(
+        app: Context,
+        arabicParagraph: String,
+        targetWavFile: File
+    ): Boolean {
+        val shaped = TajweedSpeechShaper.shapeTajweedPhrase(arabicParagraph)
+        if (shaped.text.isBlank()) return false
+
+        val chunks = splitTextForGoogleTts(shaped.text, maxChars = 175)
+        if (chunks.isEmpty()) return false
+
+        // Primary path: Google Translate Female Arabic TTS MP3s decoded, silence-trimmed, and crossfade-joined
+        val gttsSuccess = withContext(Dispatchers.IO) {
+            try {
+                val mp3Files = chunks.mapNotNull { chunk -> fetchCachedGoogleTtsMp3(app, chunk) }
+                if (mp3Files.size != chunks.size || mp3Files.isEmpty()) return@withContext false
+                val clips = mp3Files.mapNotNull { mp3 ->
+                    decodeAudioFileToMonoPcm(mp3)?.let { trimSilence(it) }
+                }
+                if (clips.size != chunks.size || clips.isEmpty()) return@withContext false
+                val joined = joinClips(clips) ?: return@withContext false
+                writeMonoFloatPcmToWav(joined.samples, joined.sampleRate, targetWavFile)
+            } catch (_: Throwable) {
+                false
+            }
+        }
+        if (gttsSuccess && targetWavFile.exists() && targetWavFile.length() > 1500L) {
+            return true
+        }
+
+        // Offline fallback: Female Android TTS voice at Grok's dynamic Madd rate
+        if (!voicesReady || tts == null) {
+            ensureInitialized(app)
+            var waited = 0
+            while ((!voicesReady || tts == null) && waited < 3500) {
+                delay(80L)
+                waited += 80
+            }
+        }
+        val engine = tts ?: return false
+        val tempDir = File(app.cacheDir, "female_para_tts").apply { if (!exists()) mkdirs() }
+        val rawChunkWavs = mutableListOf<File>()
+        try {
+            for ((idx, chunk) in chunks.withIndex()) {
+                val rawWav = File(tempDir, "f_para_${System.nanoTime()}_$idx.wav")
+                val uttId = "f_para_synth_${System.nanoTime()}_$idx"
+                val ok = withTimeoutOrNull(7_000L) {
+                    suspendCancellableCoroutine<Boolean> { cont ->
+                        var done = false
+                        fun complete(res: Boolean) {
+                            if (done) return
+                            done = true
+                            if (cont.isActive) cont.resume(res)
+                        }
+                        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                            override fun onStart(utteranceId: String?) {}
+                            override fun onDone(utteranceId: String?) {
+                                if (utteranceId == uttId) complete(true)
+                            }
+                            @Deprecated("Deprecated in Java")
+                            override fun onError(utteranceId: String?) {
+                                if (utteranceId == uttId) complete(false)
+                            }
+                            override fun onError(utteranceId: String?, errorCode: Int) {
+                                if (utteranceId == uttId) complete(false)
+                            }
+                        })
+                        runCatching {
+                            engine.stop()
+                            applyVoiceForActiveGender(engine, customFemaleRate = shaped.rate)
+                        }
+                        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f) }
+                        if (engine.synthesizeToFile(chunk, params, rawWav, uttId) != TextToSpeech.SUCCESS) {
+                            complete(false)
+                        }
+                        cont.invokeOnCancellation {
+                            done = true
+                            runCatching { engine.stop() }
+                        }
+                    }
+                } ?: false
+                if (!ok || !rawWav.exists() || rawWav.length() < 1024L) return false
+                rawChunkWavs.add(rawWav)
+            }
+
+            return withContext(Dispatchers.Default) {
+                val clips = rawChunkWavs.mapNotNull { decodeAudioFileToMonoPcm(it)?.let { c -> trimSilence(c) } }
+                if (clips.size != rawChunkWavs.size || clips.isEmpty()) return@withContext false
+                val joined = joinClips(clips) ?: return@withContext false
+                writeMonoFloatPcmToWav(joined.samples, joined.sampleRate, targetWavFile)
+            }
+        } finally {
+            rawChunkWavs.forEach { runCatching { it.delete() } }
+        }
+    }
+
+    private fun applyGentleDcSubBassClean(samples: FloatArray, sampleRate: Int): FloatArray {
+        if (samples.isEmpty() || sampleRate <= 0) return samples
+        var dcSum = 0.0
+        for (s in samples) dcSum += s
+        val dcOffset = (dcSum / samples.size).toFloat()
+        val hpAlpha = (1.0f - (2.0f * PI.toFloat() * 85.0f / sampleRate.toFloat())).coerceIn(0.94f, 0.988f)
+        val out = FloatArray(samples.size)
+        var prevIn = 0f
+        var prevHp = 0f
+        var peak = 0.001f
+        for (i in samples.indices) {
+            val centered = samples[i] - dcOffset
+            val hp = hpAlpha * (prevHp + centered - prevIn)
+            prevIn = centered
+            prevHp = hp
+            out[i] = hp
+            val a = abs(hp)
+            if (a > peak) peak = a
+        }
+        val gain = (0.92f / peak).coerceIn(0.5f, 1.8f)
+        for (i in out.indices) {
+            out[i] = (out[i] * gain).coerceIn(-0.99f, 0.99f)
+        }
+        return out
+    }
+
+    // =========================================================================
+    // NATIVE ANDROID PCM DECODER (MediaExtractor + MediaCodec) & WAV WRITER
+    // =========================================================================
+
+    private fun decodeAudioFileToMonoPcm(audioFile: File): DecodedPcmClip? {
+        if (!audioFile.exists() || audioFile.length() < 100L) return null
+
+        if (audioFile.extension.equals("wav", ignoreCase = true)) {
+            decodePcmWavFast(audioFile)?.let { return it }
+        }
+
+        val extractor = MediaExtractor()
+        var codec: MediaCodec? = null
+        try {
+            extractor.setDataSource(audioFile.absolutePath)
+            var audioTrackIndex = -1
+            var trackFormat: MediaFormat? = null
+            for (i in 0 until extractor.trackCount) {
+                val fmt = extractor.getTrackFormat(i)
+                val mime = fmt.getString(MediaFormat.KEY_MIME).orEmpty()
+                if (mime.startsWith("audio/")) {
+                    audioTrackIndex = i
+                    trackFormat = fmt
+                    break
+                }
+            }
+            if (audioTrackIndex < 0 || trackFormat == null) return null
+
+            extractor.selectTrack(audioTrackIndex)
+            val mime = trackFormat.getString(MediaFormat.KEY_MIME) ?: return null
+            var sampleRate = trackFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            var channels = trackFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceIn(1, 2)
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                trackFormat.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+            }
+
+            codec = MediaCodec.createDecoderByType(mime)
+            codec.configure(trackFormat, null, null, 0)
+            codec.start()
+
+            val chunks = ArrayList<FloatArray>(32)
+            var totalSamples = 0
+            val bufferInfo = MediaCodec.BufferInfo()
+            var inputDone = false
+            var outputDone = false
+            var safetyCounter = 0
+
+            while (!outputDone && safetyCounter < 4000) {
+                safetyCounter++
+                if (!inputDone) {
+                    val inIdx = codec.dequeueInputBuffer(10_000L)
+                    if (inIdx >= 0) {
+                        val inBuf = codec.getInputBuffer(inIdx)
+                        if (inBuf != null) {
+                            val sampleSize = extractor.readSampleData(inBuf, 0)
+                            if (sampleSize < 0) {
+                                codec.queueInputBuffer(
+                                    inIdx,
+                                    0,
+                                    0,
+                                    0L,
+                                    MediaCodec.BUFFER_FLAG_END_OF_STREAM
+                                )
+                                inputDone = true
+                            } else {
+                                codec.queueInputBuffer(
+                                    inIdx,
+                                    0,
+                                    sampleSize,
+                                    extractor.sampleTime.coerceAtLeast(0L),
+                                    0
+                                )
+                                extractor.advance()
+                            }
+                        }
+                    }
+                }
+
+                val outIdx = codec.dequeueOutputBuffer(bufferInfo, 10_000L)
+                when {
+                    outIdx >= 0 -> {
+                        val outBuf = codec.getOutputBuffer(outIdx)
+                        if (outBuf != null && bufferInfo.size > 0) {
+                            outBuf.position(bufferInfo.offset)
+                            outBuf.limit(bufferInfo.offset + bufferInfo.size)
+                            val shortCount = bufferInfo.size / 2
+                            val frameCount = shortCount / channels
+                            if (frameCount > 0) {
+                                val mono = FloatArray(frameCount)
+                                val ordered = outBuf.slice().order(ByteOrder.LITTLE_ENDIAN)
+                                if (channels == 1) {
+                                    for (f in 0 until frameCount) {
+                                        mono[f] = ordered.short.toFloat() / 32768f
+                                    }
+                                } else {
+                                    for (f in 0 until frameCount) {
+                                        val l = ordered.short.toFloat()
+                                        val r = ordered.short.toFloat()
+                                        mono[f] = (l + r) / 65536f
+                                    }
+                                }
+                                chunks.add(mono)
+                                totalSamples += frameCount
+                            }
+                        }
+                        codec.releaseOutputBuffer(outIdx, false)
+                        if ((bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                            outputDone = true
+                        }
+                    }
+                    outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                        val newFmt = codec.outputFormat
+                        if (newFmt.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
+                            sampleRate = newFmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                        }
+                        if (newFmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
+                            channels = newFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceIn(1, 2)
+                        }
+                    }
+                }
+            }
+
+            if (totalSamples <= 0 || sampleRate <= 0) return null
+            val merged = FloatArray(totalSamples)
+            var offset = 0
+            for (chunk in chunks) {
+                chunk.copyInto(merged, destinationOffset = offset)
+                offset += chunk.size
+            }
+            return DecodedPcmClip(samples = merged, sampleRate = sampleRate)
+        } catch (_: Throwable) {
+            return null
+        } finally {
+            runCatching { codec?.stop() }
+            runCatching { codec?.release() }
+            runCatching { extractor.release() }
+        }
+    }
+
+    private fun decodePcmWavFast(wavFile: File): DecodedPcmClip? {
+        val bytes = runCatching { wavFile.readBytes() }.getOrNull() ?: return null
+        if (bytes.size < 44) return null
+        val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        var pos = 12
+        var audioFormat = -1
+        var channels = 0
+        var sampleRate = 0
+        var bits = 0
+        var dataOff = -1
+        var dataSize = 0
+        while (pos + 8 <= bytes.size) {
+            val tag = String(bytes, pos, 4, Charsets.US_ASCII)
+            val size = bb.getInt(pos + 4)
+            val dataPos = pos + 8
+            if (size < 0 || dataPos + size > bytes.size) break
+            if (tag == "fmt " && size >= 16) {
+                audioFormat = bb.getShort(dataPos).toInt() and 0xFFFF
+                channels = bb.getShort(dataPos + 2).toInt() and 0xFFFF
+                sampleRate = bb.getInt(dataPos + 4)
+                bits = bb.getShort(dataPos + 14).toInt() and 0xFFFF
+            } else if (tag == "data") {
+                dataOff = dataPos
+                dataSize = size
+                break
+            }
+            pos = dataPos + size + (size and 1)
+        }
+        if (audioFormat != 1 || bits != 16 || channels !in 1..2 || sampleRate <= 0 || dataOff < 0 || dataSize <= 0) {
+            return null
+        }
+        val frames = dataSize / (2 * channels)
+        if (frames <= 0) return null
+        val mono = FloatArray(frames)
+        var readPos = dataOff
+        if (channels == 1) {
+            for (i in 0 until frames) {
+                mono[i] = bb.getShort(readPos).toFloat() / 32768f
+                readPos += 2
+            }
+        } else {
+            for (i in 0 until frames) {
+                val l = bb.getShort(readPos).toFloat()
+                val r = bb.getShort(readPos + 2).toFloat()
+                mono[i] = (l + r) / 65536f
+                readPos += 4
+            }
+        }
+        return DecodedPcmClip(samples = mono, sampleRate = sampleRate)
+    }
+
+    private fun writeMonoFloatPcmToWav(samples: FloatArray, sampleRate: Int, outFile: File): Boolean {
+        if (samples.isEmpty() || sampleRate <= 0) return false
+        return runCatching {
+            val pcmByteSize = samples.size * 2
+            val outBuffer = ByteBuffer.allocate(44 + pcmByteSize).order(ByteOrder.LITTLE_ENDIAN)
+            outBuffer.put("RIFF".toByteArray(Charsets.US_ASCII))
+            outBuffer.putInt(36 + pcmByteSize)
+            outBuffer.put("WAVE".toByteArray(Charsets.US_ASCII))
+            outBuffer.put("fmt ".toByteArray(Charsets.US_ASCII))
+            outBuffer.putInt(16)
+            outBuffer.putShort(1) // PCM
+            outBuffer.putShort(1) // Mono
+            outBuffer.putInt(sampleRate)
+            outBuffer.putInt(sampleRate * 2)
+            outBuffer.putShort(2)
+            outBuffer.putShort(16)
+            outBuffer.put("data".toByteArray(Charsets.US_ASCII))
+            outBuffer.putInt(pcmByteSize)
+            for (s in samples) {
+                val clamped = s.coerceIn(-0.99f, 0.99f)
+                outBuffer.putShort((clamped * 32767f).roundToInt().toShort())
+            }
+            outFile.writeBytes(outBuffer.array())
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun splitTextForGoogleTts(text: String, maxChars: Int): List<String> {
+        if (text.length <= maxChars) return listOf(text)
+        val out = mutableListOf<String>()
+        var remaining = text.trim()
+        while (remaining.length > maxChars) {
+            var splitAt = -1
+            for (i in maxChars downTo (maxChars / 3)) {
+                val ch = remaining[i]
+                if (ch == '،' || ch == '؛' || ch == '.') {
+                    splitAt = i + 1
+                    break
+                }
+                if (splitAt < 0 && ch.isWhitespace()) {
+                    splitAt = i
+                }
+            }
+            if (splitAt <= 0) splitAt = maxChars
+            out.add(remaining.substring(0, splitAt).trim())
+            remaining = remaining.substring(splitAt).trim()
+        }
+        if (remaining.isNotEmpty()) out.add(remaining)
+        return out
+    }
+
+    private fun trimDirectoryCache(dir: File, maxFiles: Int) {
+        runCatching {
+            val files = dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") } ?: return
+            if (files.size > maxFiles) {
+                files.sortedBy { it.lastModified() }
+                    .take(files.size - maxFiles)
+                    .forEach { it.delete() }
+            }
+        }
+    }
+
+    private fun sha256Short(input: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
+        return buildString(16) {
+            for (i in 0 until 8) {
+                append(String.format(Locale.US, "%02x", digest[i]))
+            }
+        }
     }
 
     private fun requestAudioFocus() {
@@ -2266,209 +2463,5 @@ object OfflineMisharyReciter {
                 am.abandonAudioFocus(null)
             }
         }
-    }
-
-    /**
-     * Produces a crystal-clear, connected Tartil WAV file for a standalone Arabic paragraph
-     * (used as exact text-aligned recitation for multi-paragraph Duas lacking verified per-paragraph
-     * timestamps). Media3 ExoPlayer plays, caches, pauses, and resumes the generated WAV cleanly.
-     */
-    suspend fun synthesizeParagraphMaleBaritoneWav(
-        context: Context,
-        arabicParagraph: String,
-        targetWavFile: File
-    ): Boolean {
-        val app = context.applicationContext
-        appContext = app
-
-        if (!isTtsReady || tts == null) {
-            ensureInitialized(app)
-            var waited = 0
-            while ((!isTtsReady || tts == null) && waited < 4000) {
-                delay(80L)
-                waited += 80
-            }
-        }
-        val engine = tts ?: return false
-        if (!selectedVoiceIsConfirmedMale || !hasArabicTtsVoice) {
-            configureMisharyStyleVoice(engine)
-        }
-        if (!hasArabicTtsVoice) return false
-
-        val tokens = tokenizeArabicWords(arabicParagraph)
-        if (tokens.isEmpty()) return false
-        val (fullPhrase, _) = buildTajweedConnectedPhrase(tokens)
-        if (fullPhrase.isBlank()) return false
-
-        // Keep synthesis bounded to clean clause chunks so TTS synthesis never times out on long paragraphs
-        val clauses = splitArabicPhraseIntoClauses(fullPhrase, maxCharsPerClause = 240)
-        if (clauses.isEmpty()) return false
-
-        val tempDir = File(app.cacheDir, "mishary_tts_dsp").apply { if (!exists()) mkdirs() }
-        val rawChunkWavs = mutableListOf<File>()
-        try {
-            for ((idx, clause) in clauses.withIndex()) {
-                val rawWav = File(tempDir, "para_${System.nanoTime()}_$idx.wav")
-                val uttId = "para_synth_${System.nanoTime()}_$idx"
-                val ok = withTimeoutOrNull(7_000L) {
-                    suspendCancellableCoroutine<Boolean> { cont ->
-                        var done = false
-                        fun complete(res: Boolean) {
-                            if (done) return
-                            done = true
-                            if (cont.isActive) cont.resume(res)
-                        }
-                        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                            override fun onStart(utteranceId: String?) {}
-                            override fun onDone(utteranceId: String?) {
-                                if (utteranceId == uttId) complete(true)
-                            }
-                            @Deprecated("Deprecated in Java")
-                            override fun onError(utteranceId: String?) {
-                                if (utteranceId == uttId) complete(false)
-                            }
-                            override fun onError(utteranceId: String?, errorCode: Int) {
-                                if (utteranceId == uttId) complete(false)
-                            }
-                        })
-                        runCatching {
-                            engine.stop()
-                            engine.setPitch(if (selectedVoiceIsConfirmedMale) CLEAR_MALE_PITCH else CLEAR_DEFAULT_PITCH)
-                            engine.setSpeechRate(TARTIL_SPEECH_RATE)
-                        }
-                        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f) }
-                        if (engine.synthesizeToFile(clause, params, rawWav, uttId) != TextToSpeech.SUCCESS) {
-                            complete(false)
-                        }
-                        cont.invokeOnCancellation {
-                            done = true
-                            runCatching { engine.stop() }
-                        }
-                    }
-                } ?: false
-                if (!ok || !rawWav.exists() || rawWav.length() < 1024L) {
-                    return false
-                }
-                rawChunkWavs.add(rawWav)
-            }
-
-            val mergedRaw = File(tempDir, "para_merged_${System.nanoTime()}.wav")
-            try {
-                if (!mergePcmWavs(rawChunkWavs, mergedRaw)) return false
-                return withContext(Dispatchers.Default) {
-                    transformWavToMaleBaritone(mergedRaw, targetWavFile, 1.0f)
-                }
-            } finally {
-                runCatching { mergedRaw.delete() }
-            }
-        } finally {
-            rawChunkWavs.forEach { runCatching { it.delete() } }
-        }
-    }
-
-    private fun splitArabicPhraseIntoClauses(phrase: String, maxCharsPerClause: Int): List<String> {
-        if (phrase.length <= maxCharsPerClause) return listOf(phrase)
-        val out = mutableListOf<String>()
-        var remaining = phrase.trim()
-        while (remaining.length > maxCharsPerClause) {
-            var splitAt = -1
-            for (i in maxCharsPerClause downTo (maxCharsPerClause / 3)) {
-                val ch = remaining[i]
-                if (ch == '،' || ch == '؛' || ch == '.') {
-                    splitAt = i + 1
-                    break
-                }
-                if (splitAt < 0 && ch.isWhitespace()) {
-                    splitAt = i
-                }
-            }
-            if (splitAt <= 0) splitAt = maxCharsPerClause
-            out.add(remaining.substring(0, splitAt).trim())
-            remaining = remaining.substring(splitAt).trim()
-        }
-        if (remaining.isNotEmpty()) out.add(remaining)
-        return out
-    }
-
-    private fun mergePcmWavs(parts: List<File>, outputWav: File): Boolean {
-        if (parts.isEmpty()) return false
-        if (parts.size == 1) {
-            parts.first().copyTo(outputWav, overwrite = true)
-            return true
-        }
-        var sampleRate = 0
-        var channels = 0
-        var bitsPerSample = 0
-        val pcmChunks = mutableListOf<ByteArray>()
-        var totalPcmBytes = 0
-
-        for ((partIdx, file) in parts.withIndex()) {
-            val bytes = runCatching { file.readBytes() }.getOrNull() ?: return false
-            if (bytes.size < 44) return false
-            val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-            var pos = 12
-            var fmtRate = 0
-            var fmtCh = 0
-            var fmtBits = 0
-            var dataOff = -1
-            var dataLen = 0
-            while (pos + 8 <= bytes.size) {
-                val tag = String(bytes, pos, 4, Charsets.US_ASCII)
-                val size = bb.getInt(pos + 4)
-                val dataPos = pos + 8
-                if (size < 0 || dataPos + size > bytes.size) break
-                if (tag == "fmt " && size >= 16) {
-                    fmtCh = bb.getShort(dataPos + 2).toInt() and 0xFFFF
-                    fmtRate = bb.getInt(dataPos + 4)
-                    fmtBits = bb.getShort(dataPos + 14).toInt() and 0xFFFF
-                } else if (tag == "data") {
-                    dataOff = dataPos
-                    dataLen = size
-                    break
-                }
-                pos = dataPos + size + (size and 1)
-            }
-            if (dataOff < 0 || dataLen <= 0 || fmtRate <= 0 || fmtBits != 16) return false
-            if (sampleRate == 0) {
-                sampleRate = fmtRate
-                channels = fmtCh
-                bitsPerSample = fmtBits
-            } else if (fmtRate != sampleRate || fmtCh != channels || fmtBits != bitsPerSample) {
-                return false
-            }
-            val chunk = bytes.copyOfRange(dataOff, dataOff + dataLen)
-            pcmChunks.add(chunk)
-            totalPcmBytes += chunk.size
-
-            // Add a natural 140ms breath pause between clause chunks
-            if (partIdx < parts.lastIndex) {
-                val pauseFrames = (sampleRate * 0.14f).toInt()
-                val silenceBytes = ByteArray(pauseFrames * channels * 2)
-                pcmChunks.add(silenceBytes)
-                totalPcmBytes += silenceBytes.size
-            }
-        }
-
-        if (totalPcmBytes <= 0 || sampleRate <= 0) return false
-        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
-            put("RIFF".toByteArray(Charsets.US_ASCII))
-            putInt(36 + totalPcmBytes)
-            put("WAVE".toByteArray(Charsets.US_ASCII))
-            put("fmt ".toByteArray(Charsets.US_ASCII))
-            putInt(16)
-            putShort(1)
-            putShort(channels.toShort())
-            putInt(sampleRate)
-            putInt(sampleRate * channels * 2)
-            putShort((channels * 2).toShort())
-            putShort(bitsPerSample.toShort())
-            put("data".toByteArray(Charsets.US_ASCII))
-            putInt(totalPcmBytes)
-        }
-        outputWav.outputStream().use { out ->
-            out.write(header.array())
-            pcmChunks.forEach { out.write(it) }
-        }
-        return true
     }
 }

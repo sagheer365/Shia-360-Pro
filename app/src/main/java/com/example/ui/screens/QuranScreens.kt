@@ -119,6 +119,7 @@ import com.example.audio.QuranGlobalAyahMapper
 import com.example.audio.RecitationWindowState
 import com.example.audio.SurahAudioDownloadStatus
 import com.example.audio.SurahOfflineAudioDownloader
+import com.example.audio.TtsVoiceGender
 import com.example.audio.VerseAudioPlaybackManager
 import com.example.audio.VerseAudioState
 import com.example.audio.VersePlayStatus
@@ -1138,6 +1139,9 @@ private fun QuranQuickSettingsPopupContent(
     onToggleTranslation: (Boolean) -> Unit,
     onSelectQuranTafsir: (QuranTafsirSelection) -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val ttsVoiceGender by OfflineMisharyReciter.voiceGenderState.collectAsStateWithLifecycle()
+
     var localArabicSize by remember(preferences.arabicFontSizeSp) {
         mutableStateOf(preferences.arabicFontSizeSp.coerceIn(8f, 54f))
     }
@@ -1151,6 +1155,97 @@ private fun QuranQuickSettingsPopupContent(
             .padding(horizontal = 4.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        // 0. Compact Male / Female TTS Speech Voice Selector Row
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "TTS Speech",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val isMale = ttsVoiceGender == TtsVoiceGender.MALE
+                val isFemale = ttsVoiceGender == TtsVoiceGender.FEMALE
+
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (isMale) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (isMale) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                    ),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable {
+                            OfflineMisharyReciter.setVoiceGender(context, TtsVoiceGender.MALE)
+                        }
+                        .testTag("quran_menu_tts_male_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "♂",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isMale) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "Male",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isMale) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (isFemale) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (isFemale) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                    ),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable {
+                            OfflineMisharyReciter.setVoiceGender(context, TtsVoiceGender.FEMALE)
+                        }
+                        .testTag("quran_menu_tts_female_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "♀",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isFemale) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "Female",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isFemale) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+
         // 1. Offline Surah Audio Download Button
         val isError = !downloadStatus.errorMessage.isNullOrBlank()
         Surface(
