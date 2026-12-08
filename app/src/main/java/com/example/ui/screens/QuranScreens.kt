@@ -129,9 +129,11 @@ import com.example.data.model.Surah
 import com.example.data.model.ThemeMode
 import com.example.data.model.UserPreferences
 import com.example.data.repository.MohsinAliNajafiTafsirProvider
+import com.example.ui.components.CompactQuranNotepadButton
 import com.example.ui.components.CompactVersePlayButton
 import com.example.ui.components.MushafFlourish
 import com.example.ui.components.MushafJustifiedArabicText
+import com.example.ui.components.QuranOfflineNotepadDialog
 import com.example.ui.components.buildMushafTextModel
 import com.example.ui.theme.ArabicTypography
 import com.example.ui.theme.JameelNooriNastaliqFontFamily
@@ -244,6 +246,8 @@ fun QuranListScreen(
         }.sortedWith(compareBy<Pair<Int, Int>> { it.first }.thenBy { it.second })
     }
 
+    var showNotepadDialog by remember { mutableStateOf(false) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -252,7 +256,7 @@ fun QuranListScreen(
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-            // Header matching the attached screenshot: Left Back Arrow | Center "قرآن" | Red Bottom Line
+            // Header: Left Back Arrow | Center "قرآن" | Right Compact Notepad Button | Red Bottom Line
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -282,6 +286,13 @@ fun QuranListScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.Center)
+                )
+
+                CompactQuranNotepadButton(
+                    onClick = { showNotepadDialog = true },
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                    isCircularToolbarStyle = false,
+                    testTagName = "quran_list_notepad_button"
                 )
             }
 
@@ -370,6 +381,12 @@ fun QuranListScreen(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 16.dp, bottom = 16.dp)
+            )
+        }
+
+        if (showNotepadDialog) {
+            QuranOfflineNotepadDialog(
+                onDismiss = { showNotepadDialog = false }
             )
         }
     }
@@ -714,69 +731,74 @@ fun SurahDetailScreen(
                         }
                     }
 
-                    // Right Corner: Circular Frosted Settings Button + Popup Box (.read-circle)
-                    Box {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-                            shadowElevation = 1.dp,
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .clickable { showSettingsMenu = true }
-                                .testTag("quran_settings_menu_button")
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.MoreVert,
-                                    contentDescription = "Quran display settings",
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(19.dp)
+                    // Right Corner: Circular Frosted Settings Button
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+                                shadowElevation = 1.dp,
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .clickable { showSettingsMenu = true }
+                                    .testTag("quran_settings_menu_button")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = "Quran display settings",
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                            }
+
+                            DropdownMenu(
+                                expanded = showSettingsMenu,
+                                onDismissRequest = { showSettingsMenu = false },
+                                modifier = Modifier
+                                    .width(264.dp)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                QuranQuickSettingsPopupContent(
+                                    downloadStatus = surahDownloadStatus,
+                                    onDownloadSurahAudio = {
+                                        SurahOfflineAudioDownloader.downloadSurahPackage(
+                                            context = context,
+                                            surahNumber = surah.number,
+                                            totalAyahs = surah.ayahCount
+                                        )
+                                    },
+                                    onCancelDownloadAudio = {
+                                        SurahOfflineAudioDownloader.cancelDownload(
+                                            context = context,
+                                            surahNumber = surah.number,
+                                            totalAyahs = surah.ayahCount
+                                        )
+                                    },
+                                    onDeleteSurahAudio = {
+                                        SurahOfflineAudioDownloader.deleteSurahOfflineAudio(
+                                            context = context,
+                                            surahNumber = surah.number,
+                                            totalAyahs = surah.ayahCount
+                                        )
+                                    },
+                                    preferences = preferences,
+                                    onAdjustFont = onAdjustFont,
+                                    onSetArabicFontSize = onSetArabicFontSize,
+                                    onSetUrduFontSize = onSetUrduFontSize,
+                                    onSetThemeMode = onSetThemeMode,
+                                    onToggleUrdu = onToggleUrdu,
+                                    onToggleTransliteration = onToggleTransliteration,
+                                    onToggleTranslation = onToggleTranslation,
+                                    onSelectQuranTafsir = onSelectQuranTafsir
                                 )
                             }
-                        }
-
-                        DropdownMenu(
-                            expanded = showSettingsMenu,
-                            onDismissRequest = { showSettingsMenu = false },
-                            modifier = Modifier
-                                .width(264.dp)
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            QuranQuickSettingsPopupContent(
-                                downloadStatus = surahDownloadStatus,
-                                onDownloadSurahAudio = {
-                                    SurahOfflineAudioDownloader.downloadSurahPackage(
-                                        context = context,
-                                        surahNumber = surah.number,
-                                        totalAyahs = surah.ayahCount
-                                    )
-                                },
-                                onCancelDownloadAudio = {
-                                    SurahOfflineAudioDownloader.cancelDownload(
-                                        context = context,
-                                        surahNumber = surah.number,
-                                        totalAyahs = surah.ayahCount
-                                    )
-                                },
-                                onDeleteSurahAudio = {
-                                    SurahOfflineAudioDownloader.deleteSurahOfflineAudio(
-                                        context = context,
-                                        surahNumber = surah.number,
-                                        totalAyahs = surah.ayahCount
-                                    )
-                                },
-                                preferences = preferences,
-                                onAdjustFont = onAdjustFont,
-                                onSetArabicFontSize = onSetArabicFontSize,
-                                onSetUrduFontSize = onSetUrduFontSize,
-                                onSetThemeMode = onSetThemeMode,
-                                onToggleUrdu = onToggleUrdu,
-                                onToggleTransliteration = onToggleTransliteration,
-                                onToggleTranslation = onToggleTranslation,
-                                onSelectQuranTafsir = onSelectQuranTafsir
-                            )
                         }
                     }
                 }

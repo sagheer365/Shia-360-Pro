@@ -185,14 +185,6 @@ class MainActivity : ComponentActivity() {
                 if (activeWisdom != null) {
                     AlertDialog(
                         onDismissRequest = { pendingWisdomNumber = null },
-                        title = {
-                            Text(
-                                text = "Shia 360 Pro",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        },
                         text = {
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                                 Text(

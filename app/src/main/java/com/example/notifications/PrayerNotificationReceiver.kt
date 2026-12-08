@@ -120,12 +120,24 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
                 when {
                     action == PrayerNotificationHelper.ACTION_DAILY_WISDOM -> {
                         val city = ShiaPrayerTimeCalculator.resolveActiveCity(ps)
-                        PrayerNotificationHelper.deliverDailyWisdomForToday(
-                            context = appContext,
-                            soundEnabled = ps.soundEnabled,
-                            vibrateEnabled = ps.vibrateEnabled,
-                            timeZoneId = city.timeZoneId
-                        )
+                        val slotKey = intent.getStringExtra(PrayerNotificationHelper.EXTRA_WISDOM_SLOT)
+                        val slot = DailyWisdomRepository.DailyWisdomSlot.fromKey(slotKey)
+                        if (slot != null) {
+                            PrayerNotificationHelper.deliverDailyWisdomForSlot(
+                                context = appContext,
+                                slot = slot,
+                                soundEnabled = ps.soundEnabled,
+                                vibrateEnabled = ps.vibrateEnabled,
+                                timeZoneId = city.timeZoneId
+                            )
+                        } else {
+                            PrayerNotificationHelper.deliverDailyWisdomIfDueToday(
+                                context = appContext,
+                                soundEnabled = ps.soundEnabled,
+                                vibrateEnabled = ps.vibrateEnabled,
+                                timeZoneId = city.timeZoneId
+                            )
+                        }
                         PrayerNotificationHelper.scheduleAllPrayerAlerts(appContext, ps)
                     }
 

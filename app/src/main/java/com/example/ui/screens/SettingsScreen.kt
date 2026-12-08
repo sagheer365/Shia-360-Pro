@@ -104,6 +104,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -468,46 +469,52 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // Minimalist White-Paper Header matching Quran / Dua / Ziyarat screens
+        // Compact Single-Row Header
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .padding(horizontal = 10.dp, vertical = 2.dp)
         ) {
             if (onBack != null) {
                 IconButton(
                     onClick = onBack,
                     modifier = Modifier
                         .align(Alignment.CenterStart)
+                        .size(38.dp)
                         .testTag("settings_back_button")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
                         tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
 
-            Column(
+            Row(
                 modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "اعدادات",
-                    fontFamily = JameelNooriNastaliqFontFamily,
-                    fontSize = 36.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = crimsonHeaderColor,
-                    textAlign = TextAlign.Center
-                )
                 Text(
                     text = "Settings",
                     fontFamily = FontFamily.Serif,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = "•",
+                    fontSize = 14.sp,
+                    color = crimsonHeaderColor
+                )
+                Text(
+                    text = "اعدادات",
+                    fontFamily = JameelNooriNastaliqFontFamily,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = crimsonHeaderColor
                 )
             }
         }
@@ -516,16 +523,16 @@ fun SettingsScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(2.dp)
+                .height(1.5.dp)
                 .background(Color(0xFFD32F2F))
         )
 
-        // Fast Quick-Jump Category Bar for instant responsive navigation across all 8 sections
+        // Compact Quick-Jump Category Bar
         val quickJumpTabs = remember(isUrduUi) {
             if (isUrduUi) {
-                listOf("تھیم", "فونٹس", "قرآن", "دعائیں", "مقام", "الارم", "بیک اپ", "معلومات")
+                listOf("آواز", "تھیم", "فونٹس", "قرآن و دعا", "مقام و نماز", "الارم", "اسٹوریج")
             } else {
-                listOf("Appearance", "Fonts", "Quran", "Duas", "Location", "Alerts", "Backup", "About")
+                listOf("TTS", "Theme", "Fonts", "Quran & Dua", "Location", "Alarms", "System")
             }
         }
         LazyRow(
@@ -533,8 +540,8 @@ fun SettingsScreen(
                 .fillMaxWidth()
                 .background(if (isDark) Color(0xFF000000) else Color(0xFFFAFAFA))
                 .testTag("settings_quick_jump_bar"),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             itemsIndexed(quickJumpTabs, key = { idx, _ -> "qjump_$idx" }) { idx, label ->
                 val isSelected = activeSectionIndex == idx
@@ -554,10 +561,10 @@ fun SettingsScreen(
                 ) {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         color = if (isSelected) Color.White else MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -568,124 +575,100 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("settings_lazy_column"),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // =========================================================================
-            // 0. TTS SPEECH VOICE (MALE / FEMALE MODEL SELECTOR) - AT TOP OF SETTINGS
+            // 0. TTS SPEECH VOICE (COMPACT SINGLE-ROW MALE / FEMALE SELECTOR)
             // =========================================================================
             item(key = "section_tts_voice") {
-                SettingsCategoryCard(
-                    icon = Icons.Default.MusicNote,
-                    titleEn = "TTS Speech Voice",
-                    titleUr = "تلاوت و دُعا آواز (TTS Speech)",
-                    crimsonColor = crimsonHeaderColor,
-                    cardBgColor = cardBgColor,
-                    cardBorderColor = cardBorderColor
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = cardBgColor,
+                    border = BorderStroke(1.dp, cardBorderColor),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = if (isUrduUi) {
-                            "الفاظ پر کلک یا تلاوت کے لیے اپنی پسندیدہ TTS آواز اور ماڈل منتخب کریں:"
-                        } else {
-                            "Choose TTS Speech Voice Model for Quran & Dua word/phrase recitation:"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val isMaleSelected = ttsVoiceGender == TtsVoiceGender.MALE
-                        val isFemaleSelected = ttsVoiceGender == TtsVoiceGender.FEMALE
-
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isMaleSelected) crimsonHeaderColor else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                            border = BorderStroke(
-                                width = 1.dp,
-                                color = if (isMaleSelected) crimsonHeaderColor else cardBorderColor
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable {
-                                    OfflineMisharyReciter.setVoiceGender(context, TtsVoiceGender.MALE)
-                                }
-                                .testTag("settings_tts_male_button")
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
+                            Icon(
+                                imageVector = Icons.Default.MusicNote,
+                                contentDescription = null,
+                                tint = crimsonHeaderColor,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Column {
                                 Text(
-                                    text = "♂",
-                                    fontSize = 16.sp,
+                                    text = if (isUrduUi) "تلاوت آواز (TTS Voice)" else "TTS Speech Voice",
+                                    style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isMaleSelected) Color.White else crimsonHeaderColor
+                                    color = crimsonHeaderColor
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Column {
-                                    Text(
-                                        text = if (isUrduUi) "مردانہ آواز (Male)" else "Male Voice",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isMaleSelected) Color.White else MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = if (isUrduUi) "تجوید ترتیل ماڈل" else "Tajweed Tartil Model",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (isMaleSelected) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                                Text(
+                                    text = if (ttsVoiceGender == TtsVoiceGender.MALE) "Male (Tartil)" else "Female (Madd Speed)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
 
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isFemaleSelected) crimsonHeaderColor else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                            border = BorderStroke(
-                                width = 1.dp,
-                                color = if (isFemaleSelected) crimsonHeaderColor else cardBorderColor
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable {
-                                    OfflineMisharyReciter.setVoiceGender(context, TtsVoiceGender.FEMALE)
-                                }
-                                .testTag("settings_tts_female_button")
-                        ) {
-                            Row(
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val isMaleSelected = ttsVoiceGender == TtsVoiceGender.MALE
+                            val isFemaleSelected = ttsVoiceGender == TtsVoiceGender.FEMALE
+
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (isMaleSelected) crimsonHeaderColor else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (isMaleSelected) crimsonHeaderColor else cardBorderColor
+                                ),
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        OfflineMisharyReciter.setVoiceGender(context, TtsVoiceGender.MALE)
+                                    }
+                                    .testTag("settings_tts_male_button")
                             ) {
                                 Text(
-                                    text = "♀",
-                                    fontSize = 16.sp,
+                                    text = "♂ Male",
+                                    style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isFemaleSelected) Color.White else crimsonHeaderColor
+                                    color = if (isMaleSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Column {
-                                    Text(
-                                        text = if (isUrduUi) "زنانہ آواز (Female)" else "Female Voice",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isFemaleSelected) Color.White else MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = if (isUrduUi) "مد اسپیڈ کنٹرول ماڈل" else "Dynamic Madd Speed",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (isFemaleSelected) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (isFemaleSelected) crimsonHeaderColor else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (isFemaleSelected) crimsonHeaderColor else cardBorderColor
+                                ),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        OfflineMisharyReciter.setVoiceGender(context, TtsVoiceGender.FEMALE)
+                                    }
+                                    .testTag("settings_tts_female_button")
+                            ) {
+                                Text(
+                                    text = "♀ Female",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isFemaleSelected) Color.White else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                )
                             }
                         }
                     }
@@ -693,77 +676,42 @@ fun SettingsScreen(
             }
 
             // =========================================================================
-            // A. APPEARANCE & PAGE TRANSITION ANIMATION
+            // 1. APPEARANCE, LAYOUT & ANIMATION (COMPACT)
             // =========================================================================
             item(key = "section_appearance") {
                 SettingsCategoryCard(
                     icon = Icons.Default.Palette,
-                    titleEn = "A. Appearance",
-                    titleUr = "ظاہری شکل و تھیم",
+                    titleEn = "Appearance & Layout",
+                    titleUr = "تھیم اور ہوم لے آؤٹ",
                     crimsonColor = crimsonHeaderColor,
                     cardBgColor = cardBgColor,
                     cardBorderColor = cardBorderColor
                 ) {
-                    Text(
-                        text = if (isUrduUi) "تھیم موڈ" else "Theme Mode",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    // Single-row Theme Mode chips
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        FilterChip(
-                            selected = prefs.themeMode == ThemeMode.AUTO,
-                            onClick = { onSetThemeMode(ThemeMode.AUTO) },
-                            label = {
-                                Text(
-                                    if (isUrduUi) "خودکار (صبح تا مغرب)" else "Auto (Subh–Maghrib)",
-                                    maxLines = 1
-                                )
-                            },
-                            modifier = Modifier
-                                .weight(1.4f)
-                                .testTag("theme_auto_chip")
+                        val themeModes = listOf(
+                            Triple(ThemeMode.AUTO, if (isUrduUi) "خودکار" else "Auto", "theme_auto_chip"),
+                            Triple(ThemeMode.SYSTEM, if (isUrduUi) "سسٹم" else "System", "theme_system_chip"),
+                            Triple(ThemeMode.LIGHT, if (isUrduUi) "لائٹ" else "Light", "theme_light_chip"),
+                            Triple(ThemeMode.DARK, if (isUrduUi) "ڈارک" else "Dark", "theme_dark_chip")
                         )
-                        FilterChip(
-                            selected = prefs.themeMode == ThemeMode.SYSTEM,
-                            onClick = { onSetThemeMode(ThemeMode.SYSTEM) },
-                            label = { Text(if (isUrduUi) "سسٹم" else "System", maxLines = 1) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("theme_system_chip")
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilterChip(
-                            selected = prefs.themeMode == ThemeMode.LIGHT,
-                            onClick = { onSetThemeMode(ThemeMode.LIGHT) },
-                            label = { Text(if (isUrduUi) "لائٹ" else "Light Mode", maxLines = 1) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("theme_light_chip")
-                        )
-                        FilterChip(
-                            selected = prefs.themeMode == ThemeMode.DARK,
-                            onClick = { onSetThemeMode(ThemeMode.DARK) },
-                            label = { Text(if (isUrduUi) "ڈارک" else "Dark Mode", maxLines = 1) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("theme_dark_chip")
-                        )
+                        themeModes.forEach { (mode, label, tag) ->
+                            FilterChip(
+                                selected = prefs.themeMode == mode,
+                                onClick = { onSetThemeMode(mode) },
+                                label = { Text(label, fontSize = 11.sp, maxLines = 1) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(32.dp)
+                                    .testTag(tag)
+                            )
+                        }
                     }
 
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    Text(
-                        text = if (isUrduUi) "نمایاں رنگ (Accent Color)" else "Accent Color Selection",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    // Compact Single-Row Horizontal Scrollable Accent Color Swatches
                     val accentOptions = listOf(
                         Triple("auto", "Auto", Color(0xFF1A73E8)),
                         Triple("crimson", "Crimson", Color(0xFFC61C1C)),
@@ -774,600 +722,181 @@ fun SettingsScreen(
                         Triple("gold", "Gold", Color(0xFFB8860B)),
                         Triple("orange", "Orange", Color(0xFFE65100)),
                         Triple("maroon", "Maroon", Color(0xFF7B1113)),
-                        Triple("sky_light", "Sky Light", Color(0xFF4FC3F7)),
-                        Triple("mint_light", "Mint Light", Color(0xFF4DD0B8)),
+                        Triple("sky_light", "Sky", Color(0xFF4FC3F7)),
+                        Triple("mint_light", "Mint", Color(0xFF4DD0B8)),
                         Triple("lavender_light", "Lavender", Color(0xFFB39DDB)),
-                        Triple("rose_light", "Rose Light", Color(0xFFF48FB1))
+                        Triple("rose_light", "Rose", Color(0xFFF48FB1))
                     )
-                    Column(
+                    LazyRow(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        accentOptions.chunked(5).forEach { rowItems ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                        items(accentOptions, key = { it.first }) { (key, label, swatchColor) ->
+                            val selected = prefs.accentColorKey == key
+                            val checkTint = if (swatchColor.luminance() > 0.55f) Color(0xFF111111) else Color.White
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(swatchColor)
+                                    .border(
+                                        width = if (selected) 2.5.dp else 1.dp,
+                                        color = if (selected) MaterialTheme.colorScheme.onBackground else swatchColor.copy(alpha = 0.5f),
+                                        shape = CircleShape
+                                    )
+                                    .clickable { onSetAccentColorKey(key) }
+                                    .testTag("accent_color_$key"),
+                                contentAlignment = Alignment.Center
                             ) {
-                                rowItems.forEach { (key, label, swatchColor) ->
-                                    val selected = prefs.accentColorKey == key
-                                    val checkTint = if (swatchColor.luminance() > 0.55f) Color(0xFF111111) else Color.White
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .clickable { onSetAccentColorKey(key) }
-                                            .padding(vertical = 5.dp)
-                                            .testTag("accent_color_$key")
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(32.dp)
-                                                .clip(CircleShape)
-                                                .background(swatchColor)
-                                                .border(
-                                                    width = if (selected) 2.5.dp else 1.dp,
-                                                    color = if (selected) MaterialTheme.colorScheme.onBackground else swatchColor.copy(alpha = 0.5f),
-                                                    shape = CircleShape
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            if (selected) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Check,
-                                                    contentDescription = label,
-                                                    tint = checkTint,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
-                                        }
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                                repeat(5 - rowItems.size) {
-                                    Spacer(modifier = Modifier.weight(1f))
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = label,
+                                        tint = checkTint,
+                                        modifier = Modifier.size(14.dp)
+                                    )
                                 }
                             }
                         }
                     }
 
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    var localFontScale by remember(prefs.interfaceFontScale) {
-                        mutableFloatStateOf(prefs.interfaceFontScale.coerceIn(0.85f, 1.25f))
-                    }
-                    val scalePercent = (localFontScale * 100).toInt()
-                    Text(
-                        text = if (isUrduUi) {
-                            "انٹرفیس فونٹ سائز: $scalePercent%"
-                        } else {
-                            "Interface Font Size: $scalePercent%"
-                        },
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Slider(
-                        value = localFontScale,
-                        onValueChange = { localFontScale = it },
-                        onValueChangeFinished = { onSetInterfaceFontScale(localFontScale) },
-                        valueRange = 0.85f..1.25f,
-                        modifier = Modifier.testTag("interface_font_scale_slider")
-                    )
-
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    // HOMEPAGE LAYOUT SELECTION SUBSECTION
-                    Text(
-                        text = if (isUrduUi) "ہوم پیج لے آؤٹ (Homepage Layout)" else "Homepage Layout",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = crimsonHeaderColor
-                    )
-                    Text(
-                        text = if (isUrduUi) {
-                            "ہوم اسکرین کا ڈیزائن منتخب کریں — تبدیلی فوراً نافذ ہو جائے گی"
-                        } else {
-                            "Select your preferred Homepage design — applies immediately"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
+                    // Compact Homepage Layout Selector (2 side-by-side pills)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Text(
+                            text = if (isUrduUi) "ہوم ڈیزائن:" else "Home Layout:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
                         HomepageLayoutStyle.entries.forEach { layoutOption ->
                             val isSelected = prefs.homepageLayoutStyle == layoutOption
                             val tag = when (layoutOption) {
                                 HomepageLayoutStyle.SLIDING_PAPER -> "homepage_layout_sliding_paper"
                                 HomepageLayoutStyle.CLASSIC_ISLAMIC -> "homepage_layout_classic_islamic"
                             }
-                            Surface(
+                            FilterChip(
+                                selected = isSelected,
                                 onClick = { onSetHomepageLayoutStyle(layoutOption) },
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (isSelected) {
-                                    crimsonHeaderColor.copy(alpha = 0.08f)
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                                },
-                                border = BorderStroke(
-                                    width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) crimsonHeaderColor else cardBorderColor
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag(tag)
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    // Mini visual preview of each layout
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(64.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(Color.White)
-                                            .border(1.dp, Color(0xFFD8D0C5), RoundedCornerShape(8.dp))
-                                            .padding(6.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (layoutOption == HomepageLayoutStyle.SLIDING_PAPER) {
-                                            Surface(
-                                                shape = RoundedCornerShape(6.dp),
-                                                color = Color(0xFFF6E7C1),
-                                                border = BorderStroke(1.dp, Color(0xFFB38840)),
-                                                modifier = Modifier
-                                                    .fillMaxWidth(0.76f)
-                                                    .height(44.dp)
-                                            ) {
-                                                Box(contentAlignment = Alignment.Center) {
-                                                    Text(
-                                                        text = "قرآن",
-                                                        fontFamily = JameelNooriNastaliqFontFamily,
-                                                        fontSize = 16.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = Color(0xFF2B1504)
-                                                    )
-                                                }
-                                            }
-                                        } else {
-                                            Column(
-                                                modifier = Modifier.fillMaxSize(),
-                                                verticalArrangement = Arrangement.spacedBy(3.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally
-                                            ) {
-                                                repeat(3) {
-                                                    Row(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .weight(1f),
-                                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                                    ) {
-                                                        repeat(3) {
-                                                            Box(
-                                                                modifier = Modifier
-                                                                    .weight(1f)
-                                                                    .fillMaxSize()
-                                                                    .clip(RoundedCornerShape(3.dp))
-                                                                    .background(Color.White)
-                                                                    .border(
-                                                                        width = 1.dp,
-                                                                        color = Color(0xFF7B1515),
-                                                                        shape = RoundedCornerShape(3.dp)
-                                                                    )
-                                                            )
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
+                                label = {
                                     Text(
                                         text = if (isUrduUi) layoutOption.titleUr else layoutOption.titleEn,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isSelected) crimsonHeaderColor else MaterialTheme.colorScheme.onSurface,
-                                        textAlign = TextAlign.Center,
+                                        fontSize = 11.sp,
                                         maxLines = 1
                                     )
-                                    Text(
-                                        text = layoutOption.description,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 10.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center,
-                                        maxLines = 2
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    // ROLLING PAGE ANIMATION SUBSECTION (Single Rolling Page System + Off/None)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Animation,
-                            contentDescription = null,
-                            tint = crimsonHeaderColor,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Column {
-                            Text(
-                                text = if (isUrduUi) "ورق گردانی اینیمیشن (Rolling Page Animation)" else "Rolling Page Animation",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = crimsonHeaderColor
-                            )
-                            Text(
-                                text = "Active: ${prefs.pageTransitionStyle.titleEn} (${prefs.pageTransitionDurationMs} ms)",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    // Live Interactive Preview Box
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        border = BorderStroke(1.dp, cardBorderColor),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                            .testTag("page_transition_preview_container")
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
+                                },
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(106.dp)
-                                    .clip(RoundedCornerShape(12.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                val currentPreviewOffset = previewOffsetAnim.value
-                                if (kotlin.math.abs(currentPreviewOffset) > 0.001f) {
-                                    val incomingFront = !previewCardFront
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = if (incomingFront) Color(0xFFFDF8EC) else Color(0xFFF6EFE0),
-                                        border = BorderStroke(1.5.dp, Color(0xFFB71C1C)),
-                                        shadowElevation = 4.dp,
-                                        modifier = Modifier
-                                            .fillMaxWidth(0.78f)
-                                            .height(92.dp)
-                                            .zIndex(resolveIncomingZIndex(pendingTransitionStyle, currentPreviewOffset))
-                                            .parchmentIncomingPageTransition(
-                                                style = pendingTransitionStyle,
-                                                turnOffset = currentPreviewOffset
-                                            )
-                                    ) {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxSize()
-                                                .padding(8.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
-                                        ) {
-                                            Text(
-                                                text = if (incomingFront) "قرآن • دُعاء" else "زِيارَت • نَماز",
-                                                fontFamily = ScheherazadeNewFontFamily,
-                                                fontSize = 24.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF9E0B0F)
-                                            )
-                                            Text(
-                                                text = "${pendingTransitionStyle.titleEn} • ${pendingTransitionStyle.titleUr}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = Color(0xFF333333)
-                                            )
-                                        }
-                                    }
-                                }
+                                    .weight(1f)
+                                    .height(32.dp)
+                                    .testTag(tag)
+                            )
+                        }
+                    }
 
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = if (previewCardFront) Color(0xFFFDF8EC) else Color(0xFFF6EFE0),
-                                    border = BorderStroke(1.5.dp, Color(0xFFB71C1C)),
-                                    shadowElevation = 4.dp,
+                    // Compact Page Turn Animation + Speed row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (isUrduUi) "ورق اینیمیشن:" else "Page Turn:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        PageTransitionStyle.entries.forEach { style ->
+                            val isSelected = prefs.pageTransitionStyle == style
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = {
+                                    pendingTransitionStyle = style
+                                    onSetPageTransitionStyle(style)
+                                },
+                                label = { Text(style.titleEn, fontSize = 11.sp, maxLines = 1) },
+                                modifier = Modifier
+                                    .height(30.dp)
+                                    .testTag("transition_style_${style.name.lowercase()}")
+                            )
+                        }
+                        if (prefs.pageTransitionStyle != PageTransitionStyle.NONE) {
+                            val speedPresets = listOf("Slow" to 700, "Norm" to 400, "Fast" to 200)
+                            speedPresets.forEach { (label, ms) ->
+                                FilterChip(
+                                    selected = prefs.pageTransitionDurationMs == ms,
+                                    onClick = { onSetPageTransitionDurationMs(ms) },
+                                    label = { Text(label, fontSize = 10.sp, maxLines = 1) },
                                     modifier = Modifier
-                                        .fillMaxWidth(0.78f)
-                                        .height(92.dp)
-                                        .zIndex(resolveOutgoingZIndex(pendingTransitionStyle, currentPreviewOffset))
-                                        .parchmentOutgoingPageTransition(
-                                            style = pendingTransitionStyle,
-                                            turnOffset = currentPreviewOffset
-                                        )
-                                        .clickable { triggerTransitionPreview(pendingTransitionStyle) }
-                                ) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(8.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.Center
-                                    ) {
-                                        Text(
-                                            text = if (previewCardFront) "قرآن • دُعاء" else "زِيارَت • نَماز",
-                                            fontFamily = ScheherazadeNewFontFamily,
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF9E0B0F)
-                                        )
-                                        Text(
-                                            text = "${pendingTransitionStyle.titleEn} • ${pendingTransitionStyle.titleUr}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color(0xFF333333)
-                                        )
-                                    }
-                                }
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                OutlinedButton(
-                                    onClick = { triggerTransitionPreview(pendingTransitionStyle) },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("transition_preview_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.PlayArrow,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(if (isUrduUi) "پریویو" else "Preview")
-                                }
-
-                                Button(
-                                    onClick = {
-                                        onSetPageTransitionStyle(pendingTransitionStyle)
-                                        transitionAppliedBanner = true
-                                        triggerTransitionPreview(pendingTransitionStyle)
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = crimsonHeaderColor),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("transition_apply_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(if (isUrduUi) "لاگو کریں (Apply)" else "Apply")
-                                }
-                            }
-
-                            if (transitionAppliedBanner) {
-                                Text(
-                                    text = "Applied: ${prefs.pageTransitionStyle.titleEn} (${prefs.pageTransitionDurationMs} ms)",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = crimsonHeaderColor,
-                                    fontWeight = FontWeight.Bold
+                                        .height(30.dp)
+                                        .testTag("transition_speed_$ms")
                                 )
                             }
                         }
                     }
-
-                    Text(
-                        text = if (isUrduUi) "پیپر اینیمیشن موڈ (صرف سلائیڈنگ پیپر لے آؤٹ کے لیے)" else "Paper Animation Mode (for Sliding Paper Layout)",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        PageTransitionStyle.entries.forEach { style ->
-                            val isApplied = prefs.pageTransitionStyle == style
-                            val isSelectedForPreview = pendingTransitionStyle == style
-                            FilterChip(
-                                selected = isSelectedForPreview,
-                                onClick = {
-                                    pendingTransitionStyle = style
-                                    onSetPageTransitionStyle(style)
-                                    triggerTransitionPreview(style)
-                                },
-                                label = {
-                                    Text(
-                                        text = if (isApplied) "${style.titleEn} ✓" else style.titleEn,
-                                        fontSize = 12.sp
-                                    )
-                                },
-                                modifier = Modifier.testTag("transition_style_${style.name.lowercase()}")
-                            )
-                        }
-                    }
-
-                    // Animation Speed Controls: Slow (700ms), Normal (400ms), Fast (200ms) + Custom Slider (100ms-1000ms)
-                    var localTransitionMs by remember(prefs.pageTransitionDurationMs) {
-                        mutableFloatStateOf(prefs.pageTransitionDurationMs.toFloat().coerceIn(100f, 1000f))
-                    }
-                    Text(
-                        text = if (isUrduUi) {
-                            "اینیمیشن کی رفتار: ${localTransitionMs.toInt()} ms"
-                        } else {
-                            "Animation Speed: ${localTransitionMs.toInt()} ms"
-                        },
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val speedPresets = listOf(
-                            "Slow (700ms)" to 700,
-                            "Normal (400ms)" to 400,
-                            "Fast (200ms)" to 200
-                        )
-                        speedPresets.forEach { (label, ms) ->
-                            FilterChip(
-                                selected = prefs.pageTransitionDurationMs == ms,
-                                onClick = {
-                                    localTransitionMs = ms.toFloat()
-                                    onSetPageTransitionDurationMs(ms)
-                                    triggerTransitionPreview(pendingTransitionStyle)
-                                },
-                                label = { Text(label, fontSize = 11.sp, maxLines = 1) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("transition_speed_$ms")
-                            )
-                        }
-                    }
-                    Slider(
-                        value = localTransitionMs,
-                        onValueChange = { localTransitionMs = it },
-                        onValueChangeFinished = { onSetPageTransitionDurationMs(localTransitionMs.toInt()) },
-                        valueRange = 100f..1000f,
-                        modifier = Modifier.testTag("transition_speed_slider")
-                    )
                 }
             }
 
             // =========================================================================
-            // B. LANGUAGE & TYPOGRAPHY
+            // 2. LANGUAGE & FONTS (COMPACT)
             // =========================================================================
             item(key = "section_language_typography") {
                 SettingsCategoryCard(
                     icon = Icons.Default.Language,
-                    titleEn = "B. Language & Typography",
-                    titleUr = "زبان اور خطاطی (فونٹس)",
+                    titleEn = "Language & Font Sizes",
+                    titleUr = "زبان اور فونٹ سائز",
                     crimsonColor = crimsonHeaderColor,
                     cardBgColor = cardBgColor,
                     cardBorderColor = cardBorderColor
                 ) {
-                    Text(
-                        text = if (isUrduUi) "ایپلی کیشن کی زبان" else "Application Language",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Text(
+                            text = if (isUrduUi) "ایپ زبان:" else "App Language:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(0.9f)
+                        )
                         FilterChip(
                             selected = prefs.appLanguage == "en",
                             onClick = { onSetAppLanguage("en") },
-                            label = { Text("English") },
+                            label = { Text("English", fontSize = 11.sp) },
                             modifier = Modifier
                                 .weight(1f)
+                                .height(32.dp)
                                 .testTag("app_lang_en")
                         )
                         FilterChip(
                             selected = prefs.appLanguage == "ur",
                             onClick = { onSetAppLanguage("ur") },
-                            label = { Text("اردو (Urdu)", fontFamily = JameelNooriNastaliqFontFamily) },
+                            label = { Text("اردو (Urdu)", fontFamily = JameelNooriNastaliqFontFamily, fontSize = 14.sp) },
                             modifier = Modifier
                                 .weight(1f)
+                                .height(32.dp)
                                 .testTag("app_lang_ur")
                         )
                     }
 
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Arabic Font Selection",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "Scheherazade New (Active • Offline Bundled)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Text(
-                            text = "بِسْمِ اللّٰهِ",
-                            fontFamily = ScheherazadeNewFontFamily,
-                            fontSize = 22.sp,
-                            color = crimsonHeaderColor,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(
-                                text = "Urdu Font Selection",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "Jameel Noori Nastaleeq (Active • Offline Bundled)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Text(
-                            text = "نستعلیق",
-                            fontFamily = JameelNooriNastaliqFontFamily,
-                            fontSize = 22.sp,
-                            color = crimsonHeaderColor,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
                     FontSizeSliderRow(
-                        label = "Arabic Font Size: ${prefs.arabicFontSizeSp.toInt()} px",
+                        label = "Arabic Font: ${prefs.arabicFontSizeSp.toInt()} px",
                         value = prefs.arabicFontSizeSp,
                         onValueChange = onSetArabicFontSize,
                         testTag = "arabic_font_slider"
                     )
 
                     FontSizeSliderRow(
-                        label = "Urdu Font Size: ${prefs.urduFontSizeSp.toInt()} px",
+                        label = "Urdu Font: ${prefs.urduFontSizeSp.toInt()} px",
                         value = prefs.urduFontSizeSp,
                         onValueChange = onSetUrduFontSize,
                         testTag = "urdu_font_slider"
                     )
 
                     FontSizeSliderRow(
-                        label = "English Font Size: ${prefs.englishFontSizeSp.toInt()} px",
+                        label = "English Font: ${prefs.englishFontSizeSp.toInt()} px",
                         value = prefs.englishFontSizeSp,
                         onValueChange = onSetEnglishFontSize,
                         testTag = "english_font_slider"
@@ -1376,291 +905,161 @@ fun SettingsScreen(
             }
 
             // =========================================================================
-            // C. QURAN PREFERENCES
+            // 3. QURAN, DUA & ZIYARAT (MERGED & COMPACT)
             // =========================================================================
             item(key = "section_quran_preferences") {
                 SettingsCategoryCard(
                     icon = Icons.Default.MenuBook,
-                    titleEn = "C. Quran Preferences",
-                    titleUr = "قرآنِ کریم کی ترتیبات",
+                    titleEn = "Quran, Dua & Ziyarat",
+                    titleUr = "قرآن، دعا اور زیارت",
                     crimsonColor = crimsonHeaderColor,
                     cardBgColor = cardBgColor,
                     cardBorderColor = cardBorderColor
                 ) {
                     SettingsToggleRow(
-                        title = "Show Translation in Quran Reader",
-                        subtitle = "Display Urdu / English translation underneath each Ayah",
+                        title = "Show Quran Translation",
+                        subtitle = null,
                         checked = prefs.showQuranTranslation,
                         onCheckedChange = onSetShowQuranTranslation,
                         testTag = "quran_show_translation_switch"
                     )
 
-                    Text(
-                        text = "Default Translation Language",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        FilterChip(
-                            selected = prefs.defaultTranslationLanguage == "URDU",
-                            onClick = { onSetDefaultTranslationLanguage("URDU") },
-                            label = { Text("Urdu Only") },
-                            modifier = Modifier.weight(1f)
+                        Text(
+                            text = "Translation:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
                         )
-                        FilterChip(
-                            selected = prefs.defaultTranslationLanguage == "ENGLISH",
-                            onClick = { onSetDefaultTranslationLanguage("ENGLISH") },
-                            label = { Text("English Only") },
-                            modifier = Modifier.weight(1f)
-                        )
-                        FilterChip(
-                            selected = prefs.defaultTranslationLanguage == "BOTH",
-                            onClick = { onSetDefaultTranslationLanguage("BOTH") },
-                            label = { Text("Both") },
-                            modifier = Modifier.weight(1f)
-                        )
+                        listOf("URDU" to "Urdu", "ENGLISH" to "English", "BOTH" to "Both").forEach { (key, label) ->
+                            FilterChip(
+                                selected = prefs.defaultTranslationLanguage == key,
+                                onClick = { onSetDefaultTranslationLanguage(key) },
+                                label = { Text(label, fontSize = 11.sp) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(30.dp)
+                            )
+                        }
                     }
 
                     SettingsToggleRow(
-                        title = "Show Transliteration",
-                        subtitle = "Display Roman pronunciation guide under verses",
+                        title = "Show Roman Transliteration",
+                        subtitle = null,
                         checked = prefs.showTransliteration,
                         onCheckedChange = onSetShowTransliteration,
                         testTag = "quran_show_transliteration_switch"
                     )
 
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    Text(
-                        text = if (isUrduUi) "انتخابِ تفسیرِ قرآن (آف لائن)" else "Quran Tafsir Selection (100% Offline)",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = crimsonHeaderColor
-                    )
-                    Text(
-                        text = if (isUrduUi) {
-                            "قرآنِ مجید کی تلاوت کے دوران جس تفسیر کا مطالعہ کرنا چاہیں اسے منتخب کریں (بغیر انٹرنیٹ کے مکمل آف لائن)"
-                        } else {
-                            "Choose which classical Shia Tafsir appears under Quran Ayahs (works 100% offline without internet)"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Compact side-by-side Tafsir selection
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (isUrduUi) "تفسیر:" else "Tafsir:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
                         QuranTafsirSelection.entries.forEach { tafsirOption ->
                             val selected = prefs.selectedQuranTafsir == tafsirOption
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (selected) {
-                                    crimsonHeaderColor.copy(alpha = 0.08f)
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onSetSelectedQuranTafsir(tafsirOption) },
+                                label = {
+                                    Text(
+                                        text = tafsirOption.urduTitle,
+                                        fontFamily = JameelNooriNastaliqFontFamily,
+                                        fontSize = 15.sp,
+                                        maxLines = 1
+                                    )
                                 },
-                                border = BorderStroke(
-                                    width = if (selected) 2.dp else 1.dp,
-                                    color = if (selected) crimsonHeaderColor else cardBorderColor
-                                ),
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { onSetSelectedQuranTafsir(tafsirOption) }
+                                    .weight(1f)
+                                    .height(34.dp)
                                     .testTag("settings_tafsir_${tafsirOption.name.lowercase()}")
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = tafsirOption.urduTitle,
-                                            fontFamily = JameelNooriNastaliqFontFamily,
-                                            fontSize = 21.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (selected) crimsonHeaderColor else MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = tafsirOption.urduAuthor,
-                                            fontFamily = JameelNooriNastaliqFontFamily,
-                                            fontSize = 16.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Text(
-                                            text = "${tafsirOption.englishTitle} • ${tafsirOption.englishAuthor}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    if (selected) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = tafsirOption.englishTitle,
-                                            tint = crimsonHeaderColor,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                            }
+                            )
                         }
                     }
 
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
+                    // Compact Dua Default Language & Alignment in two compact rows
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Dua Tab:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        listOf("ARABIC" to "عربي", "URDU" to "اردو", "ENGLISH" to "English").forEach { (key, label) ->
+                            FilterChip(
+                                selected = prefs.defaultDuaLanguage == key,
+                                onClick = { onSetDefaultDuaLanguage(key) },
+                                label = { Text(label, fontSize = 11.sp) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(30.dp)
+                                    .testTag("default_dua_lang_${key.lowercase()}")
+                            )
+                        }
+                    }
 
-                    SettingsToggleRow(
-                        title = "Remember Last Read Surah & Ayah",
-                        subtitle = "Last read: Surah #${prefs.lastReadSurahNumber}, Ayah #${prefs.lastReadAyahNumber}",
-                        checked = prefs.rememberLastReadQuran,
-                        onCheckedChange = onSetRememberLastReadQuran,
-                        testTag = "quran_remember_last_read_switch"
-                    )
-
+                    // Resume & Bookmarks row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedButton(
                             onClick = { onOpenSurah(prefs.lastReadSurahNumber) },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .height(36.dp)
                                 .testTag("resume_last_surah_button")
                         ) {
-                            Text("Resume Surah #${prefs.lastReadSurahNumber}")
+                            Text("Resume Surah #${prefs.lastReadSurahNumber}", fontSize = 11.sp, maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = { showBookmarksDialog = true },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .height(36.dp)
                                 .testTag("manage_bookmarks_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Bookmark,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Bookmarks (${prefs.quranBookmarks.size})")
+                            Text("Bookmarks (${prefs.quranBookmarks.size})", fontSize = 11.sp, maxLines = 1)
                         }
                     }
                 }
             }
 
             // =========================================================================
-            // D. DUA & ZIYARAT PREFERENCES
-            // =========================================================================
-            item(key = "section_dua_ziyarat_preferences") {
-                SettingsCategoryCard(
-                    icon = Icons.Default.Bookmark,
-                    titleEn = "D. Dua & Ziyarat Preferences",
-                    titleUr = "دعا اور زیارت کی ترتیبات",
-                    crimsonColor = crimsonHeaderColor,
-                    cardBgColor = cardBgColor,
-                    cardBorderColor = cardBorderColor
-                ) {
-                    Text(
-                        text = "Default Reading Language Tab",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf("ARABIC" to "عربي", "URDU" to "اردو", "ENGLISH" to "English").forEach { (key, label) ->
-                            FilterChip(
-                                selected = prefs.defaultDuaLanguage == key,
-                                onClick = { onSetDefaultDuaLanguage(key) },
-                                label = { Text(label) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("default_dua_lang_${key.lowercase()}")
-                            )
-                        }
-                    }
-
-                    var localLineSpacing by remember(prefs.lineSpacingMultiplier) {
-                        mutableFloatStateOf(prefs.lineSpacingMultiplier.coerceIn(1.4f, 2.4f))
-                    }
-                    val spacingFormatted = String.format(Locale.US, "%.1fx", localLineSpacing)
-                    Text(
-                        text = "Line Spacing: $spacingFormatted",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Slider(
-                        value = localLineSpacing,
-                        onValueChange = { localLineSpacing = it },
-                        onValueChangeFinished = { onSetLineSpacingMultiplier(localLineSpacing) },
-                        valueRange = 1.4f..2.4f,
-                        modifier = Modifier.testTag("line_spacing_slider")
-                    )
-
-                    Text(
-                        text = "Arabic / Urdu Text Alignment",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilterChip(
-                            selected = prefs.textAlignmentPref == "RIGHT",
-                            onClick = { onSetTextAlignmentPref("RIGHT") },
-                            label = { Text("Right Aligned (Mushaf)") },
-                            modifier = Modifier.weight(1f)
-                        )
-                        FilterChip(
-                            selected = prefs.textAlignmentPref == "CENTER",
-                            onClick = { onSetTextAlignmentPref("CENTER") },
-                            label = { Text("Centered") },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    SettingsToggleRow(
-                        title = "Remember Last Reading Position",
-                        subtitle = if (prefs.lastReadDuaTitle.isNotBlank()) {
-                            "Last read: ${prefs.lastReadDuaTitle}"
-                        } else {
-                            "Automatically save the last opened Dua or Ziyarat"
-                        },
-                        checked = prefs.rememberLastReadDua,
-                        onCheckedChange = onSetRememberLastReadDua,
-                        testTag = "dua_remember_last_read_switch"
-                    )
-
-                    if (prefs.lastReadDuaId.isNotBlank()) {
-                        OutlinedButton(
-                            onClick = { onOpenDuaZiarat(prefs.lastReadDuaId) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Resume: ${prefs.lastReadDuaTitle.ifBlank { prefs.lastReadDuaId }}")
-                        }
-                    }
-                }
-            }
-
-            // =========================================================================
-            // E. LOCATION, PRAYER CALCULATION, SOLAR DISPLAY & ISLAMIC CALENDAR
+            // 4. LOCATION, PRAYER CALCULATION & CALENDAR (COMPACT)
             // =========================================================================
             item(key = "section_location_calendar") {
                 SettingsCategoryCard(
                     icon = Icons.Default.LocationOn,
-                    titleEn = "E. Location, Prayer & Islamic Calendar",
-                    titleUr = "مقام، اوقاتِ نماز اور اسلامی کیلنڈر",
+                    titleEn = "Location, Prayer & Hijri",
+                    titleUr = "مقام، اوقاتِ نماز اور ہجری",
                     crimsonColor = crimsonHeaderColor,
                     cardBgColor = cardBgColor,
                     cardBorderColor = cardBorderColor
                 ) {
                     SettingsToggleRow(
-                        title = "Automatic GPS Location Detection",
-                        subtitle = "${summary.city.name}, ${summary.city.country} (${String.format(Locale.US, "%.4f, %.4f", summary.city.latitude, summary.city.longitude)}) • ${summary.city.timeZoneId}",
+                        title = "Auto GPS (${summary.city.name}, ${summary.city.country})",
+                        subtitle = null,
                         checked = prayerSettings.useGpsLocation,
                         onCheckedChange = { enabled ->
                             if (enabled) {
@@ -1688,17 +1087,19 @@ fun SettingsScreen(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         OutlinedButton(
                             onClick = { showCityPickerDialog = true },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .height(34.dp)
                                 .testTag("manual_city_selection_button")
                         ) {
-                            Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Select City")
+                            Text("Select City", fontSize = 11.sp)
                         }
 
                         OutlinedButton(
@@ -1718,246 +1119,73 @@ fun SettingsScreen(
                                     )
                                 }
                             },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .height(34.dp)
                                 .testTag("refresh_gps_button")
                         ) {
-                            Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Refresh GPS")
+                            Text("Refresh GPS", fontSize = 11.sp)
                         }
-                    }
 
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    Text(
-                        text = "Shia Ithna Ashari (Ja'fari) Calculation Method",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        JafariCalculationMethod.entries.forEach { method ->
-                            val selected = prayerSettings.jafariMethod == method
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (selected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                                },
-                                border = BorderStroke(
-                                    width = 1.dp,
-                                    color = if (selected) crimsonHeaderColor else cardBorderColor
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable { onSetJafariMethod(method) }
-                                    .testTag("jafari_method_${method.name.lowercase()}")
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = method.title,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                        )
-                                        Text(
-                                            text = "Fajr ${method.fajrAngleDeg}° • Maghrib ${method.maghribAngleDeg}° • Isha ${method.ishaAngleDeg}°",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    if (selected) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = null,
-                                            tint = crimsonHeaderColor,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    // Solar Arc Visualization Preferences
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.WbSunny,
-                            contentDescription = null,
-                            tint = Color(0xFFFFB300),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = "Solar Arc & Sunrise/Sunset Display",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    SettingsToggleRow(
-                        title = "Solar Arc Smooth Animation",
-                        subtitle = "Animate golden Sun along the dashed arc on the homepage",
-                        checked = prayerSettings.solarArcAnimationEnabled,
-                        onCheckedChange = onSetSolarArcAnimationEnabled,
-                        testTag = "solar_arc_animation_switch"
-                    )
-                    SettingsToggleRow(
-                        title = "Show Sunrise & Sunset Times",
-                        subtitle = "Sunrise: ${summary.sunriseFormatted} • Sunset: ${summary.sunsetFormatted}",
-                        checked = prayerSettings.showSunriseSunset,
-                        onCheckedChange = onSetShowSunriseSunset,
-                        testTag = "show_sunrise_sunset_switch"
-                    )
-                    SettingsToggleRow(
-                        title = "Show Live Sun Position",
-                        subtitle = "Move Sun dynamically from Sunrise (left, 0.0) to Solar Noon (0.5) to Sunset (right, 1.0)",
-                        checked = prayerSettings.showLiveSunPosition,
-                        onCheckedChange = onSetShowLiveSunPosition,
-                        testTag = "show_live_sun_position_switch"
-                    )
-
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    // Astronomical Sync & 7-Day Offline Data System
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Schedule,
-                            contentDescription = null,
-                            tint = crimsonHeaderColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = "7-Day Offline Astronomical Data & Sync",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    SettingsToggleRow(
-                        title = "Automatic Astronomical Sync (When Online)",
-                        subtitle = "Pre-fetches 7 days of Sun/Moon rise/set & phases for offline use",
-                        checked = prayerSettings.autoAstronomicalSyncEnabled,
-                        onCheckedChange = onSetAutoAstronomicalSyncEnabled,
-                        testTag = "auto_astro_sync_switch"
-                    )
-
-                    val cacheStatus = uiState.cacheStatus
-                    val lastSyncFormatted = if (prayerSettings.lastAstronomicalSyncMillis > 0L) {
-                        AstronomicalCalculator.formatDateTimeShort(
-                            prayerSettings.lastAstronomicalSyncMillis,
-                            summary.city.timeZoneId,
-                            prayerSettings.use24HourFormat
-                        )
-                    } else {
-                        "Not synced online yet (using local ephemeris)"
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        border = BorderStroke(0.8.dp, cardBorderColor),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        OutlinedButton(
+                            onClick = onOpenIslamicCalendar,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(34.dp)
+                                .testTag("open_islamic_calendar_from_settings")
                         ) {
-                            Text(
-                                text = "Last Sync: $lastSyncFormatted",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "Cached Availability: " + if (cacheStatus != null && cacheStatus.cachedDaysCount > 0) {
-                                    "${cacheStatus.cachedDaysCount} days (${cacheStatus.oldestDateIso ?: ""} to ${cacheStatus.newestDateIso ?: ""})"
-                                } else {
-                                    "Offline fallback ready"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "7-Day Offline Status: " + if (cacheStatus?.isOfflineReadyForSevenDays == true) {
-                                    "Ready (7 days cached • ${cacheStatus.lastSyncSource})"
-                                } else {
-                                    "Local Astronomical Fallback (${AstronomicalCalculator.SOURCE_LOCAL_SUNCALC})"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = crimsonHeaderColor,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            if (!uiState.lastSyncMessage.isNullOrBlank()) {
-                                Text(
-                                    text = uiState.lastSyncMessage,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            OutlinedButton(
-                                onClick = onSyncAstronomyNow,
-                                enabled = !uiState.isSyncingAstronomy,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("manual_sync_astro_button")
-                            ) {
-                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(if (uiState.isSyncingAstronomy) "Syncing 7-Day Data..." else "Sync Now")
-                            }
+                            Icon(Icons.Default.CalendarMonth, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Calendar", fontSize = 11.sp)
                         }
                     }
 
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    // Hijri Date & Adjustment (-2 to +2 days)
+                    // Compact Ja'fari Method chips
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text(
-                                text = "Islamic Hijri Date",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "${summary.hijriDate}  •  ${summary.hijriDateUrdu}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = crimsonHeaderColor,
-                                fontWeight = FontWeight.Bold
+                        Text(
+                            text = "Ja'fari:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        JafariCalculationMethod.entries.forEach { method ->
+                            val selected = prayerSettings.jafariMethod == method
+                            val shortTitle = if (method == JafariCalculationMethod.LEVA_QUM) "Qum (16°/4°)" else "Tehran (17.7°/4.5°)"
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onSetJafariMethod(method) },
+                                label = { Text(shortTitle, fontSize = 11.sp, maxLines = 1) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(32.dp)
+                                    .testTag("jafari_method_${method.name.lowercase()}")
                             )
                         }
                     }
 
-                    Text(
-                        text = "Hijri Date Adjustment (Moon Sighting: -2 to +2 days)",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    // Compact Hijri Date Adjustment (-2 to +2 days)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Text(
+                            text = "Hijri:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
                         listOf(-2, -1, 0, 1, 2).forEach { adj ->
                             val label = when {
-                                adj > 0 -> "+$adj d"
-                                adj == 0 -> "0 (Auto)"
-                                else -> "$adj d"
+                                adj > 0 -> "+$adj"
+                                adj == 0 -> "0"
+                                else -> "$adj"
                             }
                             FilterChip(
                                 selected = prayerSettings.hijriDateAdjustmentDays == adj,
@@ -1965,80 +1193,60 @@ fun SettingsScreen(
                                 label = { Text(label, fontSize = 11.sp) },
                                 modifier = Modifier
                                     .weight(1f)
+                                    .height(30.dp)
                                     .testTag("hijri_adj_$adj")
                             )
                         }
                     }
 
-                    Text(
-                        text = "Time Format",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    // Compact Time Format Row (12h / 24h)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Text(
+                            text = "Clock:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
                         FilterChip(
                             selected = !prayerSettings.use24HourFormat,
                             onClick = { onSetUse24HourFormat(false) },
-                            label = { Text("12-Hour (AM/PM)") },
+                            label = { Text("12-Hour (AM/PM)", fontSize = 11.sp) },
                             modifier = Modifier
                                 .weight(1f)
+                                .height(30.dp)
                                 .testTag("time_format_12h_chip")
                         )
                         FilterChip(
                             selected = prayerSettings.use24HourFormat,
                             onClick = { onSetUse24HourFormat(true) },
-                            label = { Text("24-Hour (HH:mm)") },
+                            label = { Text("24-Hour (HH:mm)", fontSize = 11.sp) },
                             modifier = Modifier
                                 .weight(1f)
+                                .height(30.dp)
                                 .testTag("time_format_24h_chip")
                         )
-                    }
-                    val sampleMorning = AstronomicalCalculator.formatHourMinute(2, 0, prayerSettings.use24HourFormat)
-                    val sampleAfternoon = AstronomicalCalculator.formatHourMinute(14, 0, prayerSettings.use24HourFormat)
-                    SettingsToggleRow(
-                        title = "24-Hour Clock",
-                        subtitle = "Live preview: $sampleMorning • $sampleAfternoon (Current: ${summary.currentLocalTimeFormatted})",
-                        checked = prayerSettings.use24HourFormat,
-                        onCheckedChange = onSetUse24HourFormat,
-                        testTag = "time_format_24h_switch"
-                    )
-
-                    Button(
-                        onClick = onOpenIslamicCalendar,
-                        colors = ButtonDefaults.buttonColors(containerColor = crimsonHeaderColor),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("open_islamic_calendar_from_settings")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CalendarMonth,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Open Complete Shia Islamic Calendar")
                     }
                 }
             }
 
             // =========================================================================
-            // F. NOTIFICATIONS, SMART ALARMS & SHIA ISLAMIC EVENTS
+            // 5. PRAYER ALARMS & NOTIFICATIONS (COMPACT)
             // =========================================================================
             item(key = "section_notifications") {
                 SettingsCategoryCard(
                     icon = Icons.Default.NotificationsActive,
-                    titleEn = "F. Smart Prayer Alarms & Islamic Events",
-                    titleUr = "نماز الارم اور اسلامی مواقع کی اطلاعات",
+                    titleEn = "Prayer Alarms & Alerts",
+                    titleUr = "نماز الارم اور نوٹیفکیشن",
                     crimsonColor = crimsonHeaderColor,
                     cardBgColor = cardBgColor,
                     cardBorderColor = cardBorderColor
                 ) {
                     SettingsToggleRow(
-                        title = "Master Prayer & Reminder Alerts",
-                        subtitle = "Enable offline exact-time prayer alarms & daily reminders",
+                        title = "Master Prayer & Event Alerts",
+                        subtitle = null,
                         checked = prayerSettings.masterEnabled,
                         onCheckedChange = { wantEnabled ->
                             if (wantEnabled) {
@@ -2050,165 +1258,112 @@ fun SettingsScreen(
                         testTag = "master_alerts_switch"
                     )
 
-                    // Alarm Mode Selector: Full Adhan, Notification Only, Silent, Custom Sound
-                    Text(
-                        text = "Prayer Alarm Sound / Mode",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    FlowRow(
+                    // Compact Sound & Vibrate + Alarm Mode chips
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         PrayerAlarmMode.entries.forEach { mode ->
                             FilterChip(
                                 selected = prayerSettings.alarmMode == mode,
                                 onClick = { onSetAlarmMode(mode) },
-                                label = { Text(mode.label, fontSize = 12.sp) },
-                                modifier = Modifier.testTag("alarm_mode_${mode.name.lowercase()}")
+                                label = { Text(mode.label, fontSize = 10.sp, maxLines = 1) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(30.dp)
+                                    .testTag("alarm_mode_${mode.name.lowercase()}")
                             )
                         }
                     }
 
-                    // Dedicated Section: Namaz Alarm Sound (نماز الارم ساؤنڈ)
+                    // Compact Custom Namaz Alarm Audio Row
+                    var resolvedFileName by remember(prayerSettings.customAdhanUri, prayerSettings.customAdhanTitle) {
+                        mutableStateOf(prayerSettings.customAdhanTitle)
+                    }
+                    LaunchedEffect(prayerSettings.customAdhanUri, prayerSettings.customAdhanTitle) {
+                        resolvedFileName = if (prayerSettings.customAdhanTitle.isNotBlank()) {
+                            prayerSettings.customAdhanTitle
+                        } else if (prayerSettings.customAdhanUri.isNotBlank()) {
+                            withContext(Dispatchers.IO) {
+                                resolveAudioFileName(context, prayerSettings.customAdhanUri)
+                            }
+                        } else {
+                            ""
+                        }
+                    }
+
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        border = BorderStroke(0.8.dp, cardBorderColor),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp)
                             .testTag("namaz_alarm_sound_section")
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.MusicNote,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Text(
-                                        text = "نماز الارم ساؤنڈ",
-                                        fontFamily = JameelNooriNastaliqFontFamily,
-                                        fontSize = 22.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
                                 Text(
-                                    text = "Namaz Alarm Sound",
+                                    text = if (resolvedFileName.isNotBlank()) "Audio: $resolvedFileName" else "Audio: Default System Sound",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            // 1. منتخب شدہ آڈیو کا نام (Selected Audio Filename — resolved off main thread)
-                            var resolvedFileName by remember(prayerSettings.customAdhanUri, prayerSettings.customAdhanTitle) {
-                                mutableStateOf(prayerSettings.customAdhanTitle)
-                            }
-                            LaunchedEffect(prayerSettings.customAdhanUri, prayerSettings.customAdhanTitle) {
-                                resolvedFileName = if (prayerSettings.customAdhanTitle.isNotBlank()) {
-                                    prayerSettings.customAdhanTitle
-                                } else if (prayerSettings.customAdhanUri.isNotBlank()) {
-                                    withContext(Dispatchers.IO) {
-                                        resolveAudioFileName(context, prayerSettings.customAdhanUri)
-                                    }
-                                } else {
-                                    ""
-                                }
-                            }
-
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
+                                        .weight(1f)
+                                        .testTag("selected_audio_filename_text")
+                                )
+                                if (prayerSettings.customAdhanUri.isNotBlank()) {
                                     Text(
-                                        text = "منتخب شدہ آڈیو کا نام:",
-                                        fontFamily = JameelNooriNastaliqFontFamily,
-                                        fontSize = 16.sp,
+                                        text = "Reset",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = crimsonHeaderColor,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        modifier = Modifier
+                                            .clickable {
+                                                if (isPreviewPlaying) {
+                                                    runCatching {
+                                                        previewMediaPlayer?.stop()
+                                                        previewMediaPlayer?.release()
+                                                    }
+                                                    previewMediaPlayer = null
+                                                    isPreviewPlaying = false
+                                                }
+                                                onSetCustomAdhanUri("", "")
+                                                onSetAlarmMode(PrayerAlarmMode.ADHAN_ALARM)
+                                            }
+                                            .padding(start = 8.dp)
+                                            .testTag("reset_default_audio_button")
                                     )
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (resolvedFileName.isNotBlank()) Icons.Default.Check else Icons.Default.NotificationsActive,
-                                            contentDescription = null,
-                                            tint = if (resolvedFileName.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Text(
-                                            text = if (resolvedFileName.isNotBlank()) {
-                                                resolvedFileName
-                                            } else {
-                                                "ڈیفالٹ سسٹم الارم ساؤنڈ (Default System Sound)"
-                                            },
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = if (resolvedFileName.isNotBlank()) FontWeight.Bold else FontWeight.Normal,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 2,
-                                            modifier = Modifier.testTag("selected_audio_filename_text")
-                                        )
-                                    }
                                 }
                             }
 
-                            // 2. Action Buttons: اپنی آڈیو منتخب کریں & Preview
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Button(
                                     onClick = {
-                                        adhanAudioPickerLauncher.launch(
-                                            arrayOf("audio/*", "application/ogg")
-                                        )
+                                        adhanAudioPickerLauncher.launch(arrayOf("audio/*", "application/ogg"))
                                     },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary
-                                    ),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                     modifier = Modifier
-                                        .weight(1.3f)
-                                        .height(44.dp)
+                                        .weight(1f)
+                                        .height(34.dp)
                                         .testTag("select_custom_audio_button")
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.FileUpload,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "اپنی آڈیو منتخب کریں",
-                                        fontFamily = JameelNooriNastaliqFontFamily,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                    Icon(Icons.Default.FileUpload, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("اپنی آڈیو منتخب کریں", fontFamily = JameelNooriNastaliqFontFamily, fontSize = 15.sp)
                                 }
 
                                 OutlinedButton(
@@ -2244,7 +1399,6 @@ fun SettingsScreen(
                                                         setOnErrorListener { _, _, _ ->
                                                             isPreviewPlaying = false
                                                             previewMediaPlayer = null
-                                                            Toast.makeText(context, "آڈیو چلانے میں ناکامی۔ فائل دستیاب نہیں ہے۔", Toast.LENGTH_SHORT).show()
                                                             true
                                                         }
                                                         prepare()
@@ -2252,460 +1406,217 @@ fun SettingsScreen(
                                                     }
                                                     previewMediaPlayer = mp
                                                     isPreviewPlaying = true
-                                                } else {
-                                                    Toast.makeText(context, "کوئی الارم آواز دستیاب نہیں ہے۔", Toast.LENGTH_SHORT).show()
                                                 }
-                                            } catch (e: Exception) {
+                                            } catch (_: Exception) {
                                                 isPreviewPlaying = false
                                                 previewMediaPlayer = null
-                                                Toast.makeText(context, "آڈیو چلانے میں خرابی: ${e.message}", Toast.LENGTH_SHORT).show()
                                             }
                                         }
                                     },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                                     modifier = Modifier
-                                        .weight(1.1f)
-                                        .height(44.dp)
+                                        .weight(0.85f)
+                                        .height(34.dp)
                                         .testTag("preview_audio_button")
                                 ) {
                                     Icon(
                                         imageVector = if (isPreviewPlaying) Icons.Default.Stop else Icons.Default.PlayArrow,
                                         contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
+                                        modifier = Modifier.size(14.dp),
                                         tint = if (isPreviewPlaying) Color(0xFFD32F2F) else MaterialTheme.colorScheme.primary
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = if (isPreviewPlaying) "روکیں (Stop)" else "آڈیو سن کر چیک کریں",
-                                        fontFamily = if (isPreviewPlaying) FontFamily.Default else JameelNooriNastaliqFontFamily,
-                                        fontSize = if (isPreviewPlaying) 13.sp else 16.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-
-                            // 3. Default Sound پر واپس جائیں (Reset to Default)
-                            if (prayerSettings.customAdhanUri.isNotBlank()) {
-                                TextButton(
-                                    onClick = {
-                                        if (isPreviewPlaying) {
-                                            runCatching {
-                                                previewMediaPlayer?.stop()
-                                                previewMediaPlayer?.release()
-                                            }
-                                            previewMediaPlayer = null
-                                            isPreviewPlaying = false
-                                        }
-                                        onSetCustomAdhanUri("", "")
-                                        onSetAlarmMode(PrayerAlarmMode.ADHAN_ALARM)
-                                        Toast.makeText(context, "ڈیفالٹ الارم ساؤنڈ بحال کر دیا گیا", Toast.LENGTH_SHORT).show()
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("reset_default_audio_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Restore,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "Default Sound پر واپس جائیں",
-                                        fontFamily = JameelNooriNastaliqFontFamily,
-                                        fontSize = 17.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
+                                    Text(if (isPreviewPlaying) "Stop" else "Preview", fontSize = 11.sp)
                                 }
                             }
                         }
                     }
 
-                    Text(
-                        text = "Pre-Prayer Advance Reminder",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    // Compact Pre-Prayer Reminder chips
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Text(
+                            text = "Remind:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
                         listOf(0, 5, 10, 15, 30).forEach { mins ->
                             FilterChip(
                                 selected = prayerSettings.reminderMinutesBefore == mins,
                                 onClick = { onSetReminderMinutes(mins) },
-                                label = { Text(if (mins == 0) "On Time" else "$mins m", fontSize = 11.sp) },
+                                label = { Text(if (mins == 0) "0m" else "${mins}m", fontSize = 10.sp) },
                                 modifier = Modifier
                                     .weight(1f)
+                                    .height(28.dp)
                                     .testTag("reminder_chip_$mins")
                             )
                         }
                     }
 
-                    SettingsToggleRow(
-                        title = "Notification Sound",
-                        subtitle = "Play alert tone when notifications arrive",
-                        checked = prayerSettings.soundEnabled,
-                        onCheckedChange = onSetSoundEnabled,
-                        testTag = "sound_switch"
-                    )
-
-                    SettingsToggleRow(
-                        title = "Vibration",
-                        subtitle = "Vibrate device on prayer and event alerts",
-                        checked = prayerSettings.vibrateEnabled,
-                        onCheckedChange = onSetVibrateEnabled,
-                        testTag = "vibrate_switch"
-                    )
-
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    Text(
-                        text = "Individual Prayer & Sunrise Alarms & Minute Offsets",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-
+                    // Compact Individual Prayer Switches & Minute Offsets
                     summary.allScheduleItems.forEach { prayer ->
                         val offset = prayerSettings.offsetFor(prayer.key)
                         val enabled = prayerSettings.isPrayerEnabled(prayer.key)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 4.dp),
+                                .padding(vertical = 1.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = prayer.key.displayName,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = prayer.formattedTime,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = crimsonHeaderColor,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                if (offset != 0) {
                                     Text(
-                                        text = prayer.key.displayName,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = prayer.key.arabicName,
-                                        fontFamily = JameelNooriNastaliqFontFamily,
-                                        fontSize = 16.sp,
-                                        color = crimsonHeaderColor
+                                        text = "(${if (offset > 0) "+$offset" else "$offset"}m)",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                Text(
-                                    text = "${prayer.formattedTime}  (Offset: ${if (offset >= 0) "+$offset" else "$offset"} min)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
                             }
 
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 IconButton(
                                     onClick = { onAdjustPrayerOffset(prayer.key, -1) },
-                                    modifier = Modifier.size(30.dp)
+                                    modifier = Modifier.size(24.dp)
                                 ) {
-                                    Icon(Icons.Default.Remove, contentDescription = "Decrease offset", modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Remove, contentDescription = "Decrease offset", modifier = Modifier.size(14.dp))
                                 }
                                 IconButton(
                                     onClick = { onAdjustPrayerOffset(prayer.key, 1) },
-                                    modifier = Modifier.size(30.dp)
+                                    modifier = Modifier.size(24.dp)
                                 ) {
-                                    Icon(Icons.Default.Add, contentDescription = "Increase offset", modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Add, contentDescription = "Increase offset", modifier = Modifier.size(14.dp))
                                 }
                                 Switch(
                                     checked = enabled,
                                     onCheckedChange = { onSetPrayerEnabled(prayer.key, it) },
-                                    modifier = Modifier.testTag("prayer_switch_${prayer.key.name.lowercase()}")
+                                    modifier = Modifier
+                                        .scale(0.78f)
+                                        .testTag("prayer_switch_${prayer.key.name.lowercase()}")
                                 )
                             }
                         }
                     }
 
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
+                    HorizontalDivider(color = dividerColor, thickness = 0.6.dp)
 
-                    // SHIA ISLAMIC EVENTS & MASUMEEN NOTIFICATIONS
-                    Text(
-                        text = "Shia Islamic Events & 14 Masumeen (ع) Notifications",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = crimsonHeaderColor
-                    )
-
+                    // Compact Islamic Event & Daily Reminder toggles
                     SettingsToggleRow(
-                        title = "Enable All Islamic Event Notifications",
-                        subtitle = "Master switch for Wiladat, Shahadat, and Karbala occasions",
+                        title = "14 Masumeen (ع) Wiladat & Shahadat Alerts",
+                        subtitle = null,
                         checked = prayerSettings.islamicEventsNotificationEnabled,
                         onCheckedChange = onSetIslamicEventsNotification,
                         testTag = "islamic_events_reminder_switch"
                     )
 
                     SettingsToggleRow(
-                        title = "Wiladat (Birth Anniversary) Notifications",
-                        subtitle = "Joyful greetings on Wiladat of 14 Masumeen (ع) & Ahlul Bayt (ع)",
-                        checked = prayerSettings.wiladatNotificationsEnabled,
-                        onCheckedChange = onSetWiladatNotifications,
-                        testTag = "wiladat_notifications_switch"
+                        title = "Daily Quran & Dua Reminder",
+                        subtitle = null,
+                        checked = prayerSettings.dailyQuranReminderEnabled,
+                        onCheckedChange = {
+                            onSetDailyQuranReminder(it)
+                            onSetDailyDuaReminder(it)
+                        },
+                        testTag = "daily_quran_reminder_switch"
                     )
 
-                    SettingsToggleRow(
-                        title = "Shahadat / Wafat Notifications",
-                        subtitle = "Respectful condolences on martyrdom dates of Masumeen (ع)",
-                        checked = prayerSettings.shahadatNotificationsEnabled,
-                        onCheckedChange = onSetShahadatNotifications,
-                        testTag = "shahadat_notifications_switch"
-                    )
-
-                    SettingsToggleRow(
-                        title = "Shuhada-e-Karbala & Ayyam-e-Aza Alerts",
-                        subtitle = "Notifications for Hazrat Abbas (ع), Ali Akbar (ع), Ashura & Arbaeen",
-                        checked = prayerSettings.shuhadaKarbalaNotificationsEnabled,
-                        onCheckedChange = onSetShuhadaKarbalaNotifications,
-                        testTag = "karbala_notifications_switch"
-                    )
-
-                    Text(
-                        text = "Advance Event Reminder Days",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    // Single Compact Row of Test & Reset Buttons
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        FilterChip(
-                            selected = prayerSettings.eventNotifyOnDay,
-                            onClick = { onSetEventNotifyOnDay(!prayerSettings.eventNotifyOnDay) },
-                            label = { Text("On Day", fontSize = 11.sp) },
-                            modifier = Modifier.weight(1f)
-                        )
-                        FilterChip(
-                            selected = prayerSettings.eventNotify1DayBefore,
-                            onClick = { onSetEventNotify1DayBefore(!prayerSettings.eventNotify1DayBefore) },
-                            label = { Text("1d Before", fontSize = 11.sp) },
-                            modifier = Modifier.weight(1f)
-                        )
-                        FilterChip(
-                            selected = prayerSettings.eventNotify3DaysBefore,
-                            onClick = { onSetEventNotify3DaysBefore(!prayerSettings.eventNotify3DaysBefore) },
-                            label = { Text("3d Before", fontSize = 11.sp) },
-                            modifier = Modifier.weight(1f)
-                        )
-                        FilterChip(
-                            selected = prayerSettings.eventNotify7DaysBefore,
-                            onClick = { onSetEventNotify7DaysBefore(!prayerSettings.eventNotify7DaysBefore) },
-                            label = { Text("7d Before", fontSize = 11.sp) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    Text(
-                        text = "Event Notification Language",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        listOf("URDU" to "اردو", "ARABIC" to "عربي", "ENGLISH" to "English").forEach { (langKey, label) ->
-                            FilterChip(
-                                selected = prayerSettings.eventNotificationLanguage == langKey,
-                                onClick = { onSetEventNotificationLanguage(langKey) },
-                                label = { Text(label) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("event_notif_lang_${langKey.lowercase()}")
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                    val customReminderTimeLabel = AstronomicalCalculator.formatHourMinute(
-                        prayerSettings.customNotificationHour,
-                        prayerSettings.customNotificationMinute,
-                        prayerSettings.use24HourFormat
-                    )
-                    SettingsToggleRow(
-                        title = "Daily Quran Recitation Reminder",
-                        subtitle = "Scheduled daily at $customReminderTimeLabel",
-                        checked = prayerSettings.dailyQuranReminderEnabled,
-                        onCheckedChange = onSetDailyQuranReminder,
-                        testTag = "daily_quran_reminder_switch"
-                    )
-
-                    SettingsToggleRow(
-                        title = "Daily Dua & Ziyarat Reminder",
-                        subtitle = "Reminder for morning/evening Duas and daily Ziyarat",
-                        checked = prayerSettings.dailyDuaReminderEnabled,
-                        onCheckedChange = onSetDailyDuaReminder,
-                        testTag = "daily_dua_reminder_switch"
-                    )
-
-                    Text(
-                        text = "Daily Notification Time",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val timePresets = listOf(
-                            6 to 0,
-                            9 to 0,
-                            20 to 0,
-                            21 to 30
-                        )
-                        timePresets.forEach { (h, m) ->
-                            val selected = prayerSettings.customNotificationHour == h &&
-                                prayerSettings.customNotificationMinute == m
-                            val dynamicLabel = AstronomicalCalculator.formatHourMinute(
-                                h,
-                                m,
-                                prayerSettings.use24HourFormat
-                            )
-                            FilterChip(
-                                selected = selected,
-                                onClick = { onSetCustomNotificationTime(h, m) },
-                                label = { Text(dynamicLabel, fontSize = 11.sp) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-
-                    // Demo Notification Test Option (ڈیمو نوٹیفکیشن ٹیسٹ)
-                    Button(
-                        onClick = { requestOrRunNotificationAction("DEMO_TEST") },
-                        colors = ButtonDefaults.buttonColors(containerColor = crimsonHeaderColor),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("demo_notification_test_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.NotificationsActive,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "ڈیمو نوٹیفکیشن ٹیسٹ (Demo Notification Test)",
-                            fontFamily = JameelNooriNastaliqFontFamily,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    // Test Buttons for Prayer Alarm, Wiladat Notification, Shahadat Notification, and Reset
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = { requestOrRunNotificationAction("WILADAT_TEST") },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("test_wiladat_alert_button")
-                        ) {
-                            Text("Test Wiladat", fontSize = 12.sp)
-                        }
-                        OutlinedButton(
-                            onClick = { requestOrRunNotificationAction("SHAHADAT_TEST") },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("test_shahadat_alert_button")
-                        ) {
-                            Text("Test Shahadat", fontSize = 12.sp)
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
                         Button(
                             onClick = { requestOrRunNotificationAction("PRAYER_TEST") },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = crimsonHeaderColor),
                             modifier = Modifier
                                 .weight(1f)
+                                .height(34.dp)
                                 .testTag("test_alert_button")
                         ) {
-                            Icon(Icons.Default.Alarm, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Test Prayer Alarm", fontSize = 12.sp)
+                            Icon(Icons.Default.Alarm, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Test Alarm", fontSize = 11.sp)
+                        }
+
+                        OutlinedButton(
+                            onClick = { requestOrRunNotificationAction("DEMO_TEST") },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(34.dp)
+                                .testTag("demo_notification_test_button")
+                        ) {
+                            Text("Demo Alert", fontSize = 11.sp)
                         }
 
                         OutlinedButton(
                             onClick = onResetNotificationSettings,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(0.8f)
+                                .height(34.dp)
                                 .testTag("reset_notifications_button")
                         ) {
-                            Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Reset Alerts", fontSize = 12.sp)
+                            Text("Reset", fontSize = 11.sp)
                         }
                     }
                 }
             }
 
             // =========================================================================
-            // G. DATA & STORAGE
+            // 6. STORAGE, BACKUP & ABOUT (MERGED COMPACT CARD)
             // =========================================================================
             item(key = "section_data_storage") {
                 SettingsCategoryCard(
                     icon = Icons.Default.Storage,
-                    titleEn = "G. Data & Storage",
-                    titleUr = "ڈیٹا، اسٹوریج اور بیک اپ",
+                    titleEn = "Storage, Backup & About",
+                    titleUr = "اسٹوریج، بیک اپ اور معلومات",
                     crimsonColor = crimsonHeaderColor,
                     cardBgColor = cardBgColor,
                     cardBorderColor = cardBorderColor
                 ) {
-                    val surahCount = (uiState.contentState as? ContentState.Ready)?.surahs?.size ?: 114
-                    val duaCount = (uiState.contentState as? ContentState.Ready)?.duas?.size ?: 26
-                    val ziaratCount = (uiState.contentState as? ContentState.Ready)?.ziarat?.size ?: 34
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Offline Sacred Library",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "$surahCount Surahs • $duaCount Duas • $ziaratCount Ziyaraat",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = crimsonHeaderColor,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Temporary App Cache",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = formatFileSize(cacheBytes),
-                            style = MaterialTheme.typography.bodySmall,
+                            text = "Offline Library: 114 Surahs • Duas • Ziyaraat",
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "Cache: ${formatFileSize(cacheBytes)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = crimsonHeaderColor,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
 
                     if (cacheClearedBanner) {
                         Text(
-                            text = "Temporary cache cleared safely. All Quran, Dua, Ziyarat & Calendar data is preserved.",
+                            text = "Cache cleared safely.",
                             style = MaterialTheme.typography.labelSmall,
                             color = crimsonHeaderColor
                         )
@@ -2713,7 +1624,7 @@ fun SettingsScreen(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         OutlinedButton(
                             onClick = {
@@ -2721,13 +1632,15 @@ fun SettingsScreen(
                                 cacheBytes = calculateCacheBytes(context.cacheDir)
                                 cacheClearedBanner = true
                             },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .height(34.dp)
                                 .testTag("clear_cache_button")
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Clear Cache")
+                            Text("Clear Cache", fontSize = 11.sp)
                         }
 
                         OutlinedButton(
@@ -2738,61 +1651,31 @@ fun SettingsScreen(
                                     showBackupDialog = true
                                 }
                             },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .height(34.dp)
                                 .testTag("backup_restore_button")
                         ) {
-                            Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Backup / Restore")
+                            Text("Backup", fontSize = 11.sp)
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                showAboutDialog = "Shia 360 Pro v1.0.0\n100% Offline Shia Ithna Ashari Quran, Dua, Ziyarat, Ja'fari Prayer Times & 14 Masumeen (ع) Calendar.\nPrivacy: Zero tracking, all data stored locally on device."
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier
+                                .weight(0.75f)
+                                .height(34.dp)
+                        ) {
+                            Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("About", fontSize = 11.sp)
                         }
                     }
-                }
-            }
-
-            // =========================================================================
-            // H. ABOUT APPLICATION
-            // =========================================================================
-            item(key = "section_about") {
-                SettingsCategoryCard(
-                    icon = Icons.Default.Info,
-                    titleEn = "H. About Application",
-                    titleUr = "ایپلی کیشن کے بارے میں",
-                    crimsonColor = crimsonHeaderColor,
-                    cardBgColor = cardBgColor,
-                    cardBorderColor = cardBorderColor
-                ) {
-                    SettingsInfoClickRow(
-                        title = "About Shia (360 Pro Edition)",
-                        subtitle = "100% Offline Shia Ithna Ashari Quran, Dua, Ziyarat & Calendar",
-                        onClick = {
-                            showAboutDialog = "Shia is a complete offline Shia Ithna Ashari Islamic companion featuring the complete Holy Quran (114 Surahs) with Urdu translation & Tafsir al-Kausar (Allama Mohsin Ali Najafi), authentic Duas & Ziyaraat from Mafatih al-Jinan, Ja'fari Prayer Times with Solar Arc visualization, and a complete 14 Masumeen (ع) & Shuhada-e-Karbala Calendar."
-                        }
-                    )
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-                    SettingsInfoClickRow(
-                        title = "Application Version",
-                        subtitle = "Version 1.0.0 (Offline Production Build)",
-                        onClick = {
-                            showAboutDialog = "Shia v1.0.0\nPlatform: Android (Jetpack Compose • Material 3)\nOffline Database: Bundled & Verified"
-                        }
-                    )
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-                    SettingsInfoClickRow(
-                        title = "Privacy Policy",
-                        subtitle = "Zero tracking • Location used strictly on-device for prayer times",
-                        onClick = {
-                            showAboutDialog = "Privacy Policy:\n• All Quran, Dua, Ziyarat, and Islamic Calendar records are stored 100% offline on your device.\n• GPS coordinates are used strictly on-device to compute accurate Ja'fari prayer times, Sunrise, and Sunset.\n• No personal data is uploaded or shared with third-party servers."
-                        }
-                    )
-                    HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-                    SettingsInfoClickRow(
-                        title = "Contact & Feedback",
-                        subtitle = "Share suggestions or report textual corrections",
-                        onClick = {
-                            showAboutDialog = "Contact & Feedback:\nThank you for using Shia. For suggestions on translations, Mafatih al-Jinan entries, or regional Hijri calendar adjustments, please reach out via the project repository or feedback channel."
-                        }
-                    )
                 }
             }
         }
@@ -3007,7 +1890,13 @@ fun SettingsScreen(
     if (showAboutDialog != null) {
         AlertDialog(
             onDismissRequest = { showAboutDialog = null },
-            title = { Text("Shia 360 Pro") },
+            title = {
+                Text(
+                    text = "Shia 360 Pro",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            },
             text = { Text(showAboutDialog!!) },
             confirmButton = {
                 TextButton(onClick = { showAboutDialog = null }) {
@@ -3088,7 +1977,7 @@ private fun SettingsCategoryCard(
     var expanded by remember(titleEn) { mutableStateOf(true) }
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = cardBgColor,
         border = BorderStroke(1.dp, cardBorderColor),
         modifier = Modifier.fillMaxWidth()
@@ -3096,45 +1985,45 @@ private fun SettingsCategoryCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { expanded = !expanded }
-                    .padding(vertical = 2.dp),
+                    .padding(vertical = 1.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = crimsonColor,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = titleEn,
                         fontFamily = FontFamily.Serif,
-                        fontSize = 17.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = crimsonColor
                     )
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = titleUr,
                         fontFamily = JameelNooriNastaliqFontFamily,
-                        fontSize = 20.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = crimsonColor
                     )
@@ -3142,7 +2031,7 @@ private fun SettingsCategoryCard(
                         imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                         contentDescription = if (expanded) "Collapse $titleEn" else "Expand $titleEn",
                         tint = crimsonColor.copy(alpha = 0.8f),
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -3150,13 +2039,13 @@ private fun SettingsCategoryCard(
             AnimatedVisibility(visible = expanded) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(1.2.dp)
-                            .background(crimsonColor.copy(alpha = 0.35f))
+                            .height(1.dp)
+                            .background(crimsonColor.copy(alpha = 0.3f))
                     )
 
                     content()
@@ -3169,7 +2058,7 @@ private fun SettingsCategoryCard(
 @Composable
 private fun SettingsToggleRow(
     title: String,
-    subtitle: String,
+    subtitle: String? = null,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     testTag: String
@@ -3178,27 +2067,36 @@ private fun SettingsToggleRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 2.dp),
+            .padding(vertical = 1.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            modifier = Modifier.testTag(testTag)
+            modifier = Modifier
+                .scale(0.8f)
+                .height(28.dp)
+                .testTag(testTag)
         )
     }
 }
@@ -3213,64 +2111,65 @@ private fun FontSizeSliderRow(
     var localValue by remember(value) { mutableFloatStateOf(value.coerceIn(8f, 54f)) }
     val liveLabel = remember(label, localValue) {
         val baseTitle = label.substringBefore(":")
-        if (label.contains(":")) "$baseTitle: ${localValue.toInt()} px" else label
+        if (label.contains(":")) "$baseTitle: ${localValue.toInt()}px" else label
     }
 
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = liveLabel,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable {
-                            val updated = (localValue - 2f).coerceIn(8f, 54f)
-                            localValue = updated
-                            onValueChange(updated)
-                        }
-                ) {
-                    Text(
-                        text = "A-",
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable {
-                            val updated = (localValue + 2f).coerceIn(8f, 54f)
-                            localValue = updated
-                            onValueChange(updated)
-                        }
-                ) {
-                    Text(
-                        text = "A+",
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-            }
-        }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = liveLabel,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            modifier = Modifier.width(110.dp)
+        )
         Slider(
             value = localValue,
             onValueChange = { localValue = it },
             onValueChangeFinished = { onValueChange(localValue) },
             valueRange = 8f..54f,
-            modifier = Modifier.testTag(testTag)
+            modifier = Modifier
+                .weight(1f)
+                .height(28.dp)
+                .testTag(testTag)
         )
+        Surface(
+            shape = RoundedCornerShape(6.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .clickable {
+                    val updated = (localValue - 2f).coerceIn(8f, 54f)
+                    localValue = updated
+                    onValueChange(updated)
+                }
+        ) {
+            Text(
+                text = "A-",
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+            )
+        }
+        Surface(
+            shape = RoundedCornerShape(6.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .clickable {
+                    val updated = (localValue + 2f).coerceIn(8f, 54f)
+                    localValue = updated
+                    onValueChange(updated)
+                }
+        ) {
+            Text(
+                text = "A+",
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+            )
+        }
     }
 }
 

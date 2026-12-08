@@ -1168,17 +1168,10 @@ fun HomeScreen(
     }
 
     if (showPrayerTimetableDialog) {
-        var showSevenDayTab by remember { mutableStateOf(false) }
-        val sevenDaySchedule = remember(prefs.prayerSettings, uiState.sevenDayForecast) {
-            ShiaPrayerTimeCalculator.calculateSevenDaySchedule(
-                settings = prefs.prayerSettings,
-                sevenDayForecast = uiState.sevenDayForecast
-            )
-        }
         AlertDialog(
             onDismissRequest = { showPrayerTimetableDialog = false },
             title = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = "${summary.city.name} • Ja'fari Prayer & Solar Times",
                         style = MaterialTheme.typography.titleMedium,
@@ -1190,191 +1183,61 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "✓ 7-Day Solar & Namaz Data Stored Offline (${sevenDaySchedule.size}/7 Days Ready)",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilterChip(
-                            selected = !showSevenDayTab,
-                            onClick = { showSevenDayTab = false },
-                            label = { Text("Today's Times") },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("prayer_dialog_today_tab")
-                        )
-                        FilterChip(
-                            selected = showSevenDayTab,
-                            onClick = { showSevenDayTab = true },
-                            label = { Text("7-Day Schedule (7 دن)") },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("prayer_dialog_7day_tab")
-                        )
-                    }
                 }
             },
             text = {
-                if (!showSevenDayTab) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        summary.allScheduleItems.forEach { item ->
-                            val isNext = item.key == summary.nextPrayer.key
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isNext) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                                },
-                                modifier = Modifier.fillMaxWidth()
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    summary.allScheduleItems.forEach { item ->
+                        val isNext = item.key == summary.nextPrayer.key
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (isNext) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Text(
-                                            text = item.key.displayName,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal
-                                        )
-                                        Text(
-                                            text = item.key.arabicName,
-                                            fontFamily = JameelNooriNastaliqFontFamily,
-                                            fontSize = 17.sp,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
                                     Text(
-                                        text = item.formattedTime,
+                                        text = item.key.displayName,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal
                                     )
-                                }
-                            }
-                        }
-                        HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
-                        Text(
-                            text = "Local Time: ${summary.currentLocalTimeFormatted} • Solar Noon: ${summary.solarNoonFormatted}\n" +
-                                "Civil Twilight: ${summary.civilTwilightBeginFormatted} – ${summary.civilTwilightEndFormatted} • Day Length: ${summary.dayLengthFormatted}\n" +
-                                "Method: ${prefs.prayerSettings.jafariMethod.title}\n" +
-                                (summary.astronomicalData?.sourceStatusBadge ?: ""),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 380.dp)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        sevenDaySchedule.forEach { dayItem ->
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (dayItem.isToday) {
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                                },
-                                border = if (dayItem.isToday) {
-                                    BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-                                } else {
-                                    null
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = if (dayItem.isToday) "Today • ${dayItem.gregorianDateDisplay}" else dayItem.gregorianDateDisplay,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = dayItem.hijriDateUrdu,
-                                            fontFamily = JameelNooriNastaliqFontFamily,
-                                            fontSize = 15.sp,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            text = "Fajr: ${dayItem.fajrFormatted}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                        Text(
-                                            text = "Sunrise: ${dayItem.sunriseFormatted}",
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
-                                        Text(
-                                            text = "Dhuhr: ${dayItem.dhuhrFormatted}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            text = "Sunset: ${dayItem.sunsetFormatted}",
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
-                                        Text(
-                                            text = "Maghrib: ${dayItem.maghribFormatted}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                        Text(
-                                            text = "Isha: ${dayItem.ishaFormatted}",
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
-                                    }
                                     Text(
-                                        text = "Asr: ${dayItem.asrFormatted} • Midnight: ${dayItem.midnightFormatted} • Day: ${dayItem.dayLengthFormatted}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        text = item.key.arabicName,
+                                        fontFamily = JameelNooriNastaliqFontFamily,
+                                        fontSize = 17.sp,
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
+                                Text(
+                                    text = item.formattedTime,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
                     }
+                    HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
+                    Text(
+                        text = "Local Time: ${summary.currentLocalTimeFormatted} • Solar Noon: ${summary.solarNoonFormatted}\n" +
+                            "Civil Twilight: ${summary.civilTwilightBeginFormatted} – ${summary.civilTwilightEndFormatted} • Day Length: ${summary.dayLengthFormatted}\n" +
+                            "Method: ${prefs.prayerSettings.jafariMethod.title}\n" +
+                            (summary.astronomicalData?.sourceStatusBadge ?: ""),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             },
             confirmButton = {
@@ -1587,10 +1450,10 @@ private fun SolarArcTracker(
 
             val arcGradientBrush = Brush.horizontalGradient(
                 colors = listOf(
-                    Color(0xFFFF1212),
-                    Color(0xFFFF4D00),
-                    Color(0xFFFF9500),
-                    Color(0xFFFFD000)
+                    Color(0xFF1B8A2A),
+                    Color(0xFF25A836),
+                    Color(0xFF2ECC40),
+                    Color(0xFF1B8A2A)
                 ),
                 startX = centerX - arcRadius,
                 endX = centerX + arcRadius
@@ -1598,10 +1461,10 @@ private fun SolarArcTracker(
 
             val baselineGradientBrush = Brush.horizontalGradient(
                 colors = listOf(
-                    Color(0xFFFF0D0D),
-                    Color(0xFFFF5900),
-                    Color(0xFFFF9800),
-                    Color(0xFFFFD600)
+                    Color(0xFF1B8A2A),
+                    Color(0xFF25A836),
+                    Color(0xFF2ECC40),
+                    Color(0xFF1B8A2A)
                 ),
                 startX = 0f,
                 endX = size.width
@@ -1617,7 +1480,7 @@ private fun SolarArcTracker(
                 pathEffect = dashEffect
             )
 
-            // Full Red -> Orange -> Yellow semicircular dashed arc
+            // Full Green semicircular dashed arc
             drawArc(
                 brush = arcGradientBrush,
                 startAngle = 180f,
@@ -1628,7 +1491,7 @@ private fun SolarArcTracker(
                 style = arcStroke
             )
 
-            // Vibrant Red -> Orange -> Yellow horizontal solid baseline
+            // Vibrant Green horizontal solid baseline (left-to-right)
             drawLine(
                 brush = baselineGradientBrush,
                 start = Offset(2.dp.toPx(), baselineY),
@@ -1925,7 +1788,7 @@ private fun ClassicIslamicMenuCard(
     modifier: Modifier = Modifier
 ) {
     val cardBgColor = if (isDark) Color(0xFF000000) else Color(0xFFFFFFFF)
-    val urduTextColor = if (isDark) Color(0xFFFFFFFF) else Color(0xFF9E0B0F)
+    val urduTextColor = Color(0xFFFF3030)
     val englishTextColor = if (isDark) Color(0xFFFFFFFF) else Color(0xFF111111)
     val urduFontSize = (31f * scaleFactor).coerceIn(22f, 34f).sp
     val urduLineHeight = (36f * scaleFactor).coerceIn(26f, 40f).sp

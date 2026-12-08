@@ -768,6 +768,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         val prefs = prefsRepo.userPreferencesFlow.first().prayerSettings
                         if (prefs.autoAstronomicalSyncEnabled) {
                             syncAstronomyInternal(force = false)
+                            _liveNowMillis.value = System.currentTimeMillis()
+                            val latest = prefsRepo.userPreferencesFlow.first().prayerSettings
+                            val activeCity = ShiaPrayerTimeCalculator.resolveActiveCity(latest)
+                            val todayData = runCatching {
+                                astroRepo.getTodayCachedOrCalculated(
+                                    city = activeCity,
+                                    hijriAdjustmentDays = latest.hijriDateAdjustmentDays
+                                )
+                            }.getOrNull()
+                            PrayerNotificationHelper.scheduleAllPrayerAlerts(
+                                context = getApplication(),
+                                settings = latest,
+                                cachedToday = todayData
+                            )
                         }
                         // Trigger automatic online discovery for pending offline searches
                         PendingSearchSyncScheduler.enqueueWhenConnected(getApplication())

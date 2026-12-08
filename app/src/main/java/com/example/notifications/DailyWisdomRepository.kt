@@ -161,15 +161,83 @@ object DailyWisdomRepository {
         DailyWisdomItem(125, "بھائی! جب آخری سانس آئے تو تمہاری سب سے بڑی خواہش یہی ہو کہ یا اللہ! مجھے ایمان، محبتِ محمدؐ و آلِ محمدؑ اور اپنی رحمت کے ساتھ اپنے پاس بلانا۔")
     )
 
+    enum class DailyWisdomSlot(val key: String) {
+        MORNING("MORNING"),
+        EVENING("EVENING");
+
+        companion object {
+            fun fromKey(key: String?): DailyWisdomSlot? =
+                entries.firstOrNull { it.key.equals(key, ignoreCase = true) }
+        }
+    }
+
+    private const val KEY_LAST_SENT_MORNING_DATE = "last_wisdom_sent_morning_date"
+    private const val KEY_LAST_SENT_EVENING_DATE = "last_wisdom_sent_evening_date"
+    private const val PREFIX_RANDOM_SLOT_MINUTE = "random_slot_minute_"
+
     fun getWisdomByNumber(number: Int): DailyWisdomItem? =
         allWisdoms.firstOrNull { it.number == number }
 
-    fun todayDateIso(timeZoneId: String? = null): String {
+    fun todayDateIso(timeZoneId: String? = null, epochMillis: Long = System.currentTimeMillis()): String {
         val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         if (!timeZoneId.isNullOrBlank()) {
             sdf.timeZone = TimeZone.getTimeZone(timeZoneId)
         }
-        return sdf.format(Date())
+        return sdf.format(Date(epochMillis))
+    }
+
+    /**
+     * Generates and persists a random minute-of-day (0..1439) for [dateIso] and [slot] so that:
+     * - Morning slot fires at a random non-fixed time after Subah / Sunrise (default 06:40 AM .. 11:25 AM).
+     * - Evening slot fires at a random non-fixed time after Sham / Isha (default 06:45 PM .. 10:40 PM).
+     * Every calendar day gets a fresh random time for both Morning and Evening slots.
+     */
+    @Synchronized
+    fun getOrAssignRandomSlotMinuteOfDay(
+        context: Context,
+        dateIso: String,
+        slot: DailyWisdomSlot,
+        earliestMinuteOfDay: Int? = null,
+        latestMinuteOfDay: Int? = null
+    ): Int {
+        val (defaultMin, defaultMax) = when (slot) {
+            DailyWisdomSlot.MORNING -> (6 * 60 + 40) to (11 * 60 + 25) // 06:40 AM .. 11:25 AM
+            DailyWisdomSlot.EVENING -> (18 * 60 + 45) to (22 * 60 + 40) // 06:45 PM .. 10:40 PM
+        }
+        val minBound = (earliestMinuteOfDay ?: defaultMin).coerceIn(defaultMin, defaultMax - 15)
+        val maxBound = (latestMinuteOfDay ?: defaultMax).coerceIn(minBound + 10, 23 * 60 + 30)
+
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val prefKey = "${PREFIX_RANDOM_SLOT_MINUTE}${dateIso}_${slot.key}"
+        val existing = prefs.getInt(prefKey, -1)
+        if (existing in minBound..maxBound) {
+            return existing
+        }
+
+        val chosenMinute = kotlin.random.Random.nextInt(minBound, maxBound + 1)
+        val editor = prefs.edit().putInt(prefKey, chosenMinute)
+        // Clean up older random minute keys from previous days
+        for (k in prefs.all.keys) {
+            if (k.startsWith(PREFIX_RANDOM_SLOT_MINUTE) && !k.startsWith("${PREFIX_RANDOM_SLOT_MINUTE}${dateIso}_")) {
+                editor.remove(k)
+            }
+        }
+        editor.apply()
+        return chosenMinute
+    }
+
+    @Synchronized
+    fun wasSlotDeliveredForDate(
+        context: Context,
+        dateIso: String = todayDateIso(),
+        slot: DailyWisdomSlot
+    ): Boolean {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val slotKey = when (slot) {
+            DailyWisdomSlot.MORNING -> KEY_LAST_SENT_MORNING_DATE
+            DailyWisdomSlot.EVENING -> KEY_LAST_SENT_EVENING_DATE
+        }
+        return prefs.getString(slotKey, null) == dateIso
     }
 
     @Synchronized
@@ -177,23 +245,26 @@ object DailyWisdomRepository {
         context: Context,
         dateIso: String = todayDateIso()
     ): Boolean {
-        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_LAST_SENT_DATE, null) == dateIso
+        return wasSlotDeliveredForDate(context, dateIso, DailyWisdomSlot.MORNING) &&
+            wasSlotDeliveredForDate(context, dateIso, DailyWisdomSlot.EVENING)
     }
 
     /**
-     * Returns today's unique daily Urdu reminder and advances the 125-day non-repeating rotation.
-     * After all 125 reminders have been shown over 125 days, automatically resets and repeats from #1.
-     * Returns null if today's reminder was already delivered on [dateIso].
+     * Claims the next non-repeating Urdu reminder (1..125) for [dateIso] and [slot]
+     * (MORNING or EVENING). Each slot fires at most once per day (total 2 notifications per day).
      */
     @Synchronized
-    fun claimNextDailyWisdomForDate(
+    fun claimNextDailyWisdomForSlot(
         context: Context,
-        dateIso: String = todayDateIso()
+        dateIso: String = todayDateIso(),
+        slot: DailyWisdomSlot
     ): DailyWisdomItem? {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val lastDate = prefs.getString(KEY_LAST_SENT_DATE, null)
-        if (lastDate == dateIso) {
+        val slotDateKey = when (slot) {
+            DailyWisdomSlot.MORNING -> KEY_LAST_SENT_MORNING_DATE
+            DailyWisdomSlot.EVENING -> KEY_LAST_SENT_EVENING_DATE
+        }
+        if (prefs.getString(slotDateKey, null) == dateIso) {
             return null
         }
 
@@ -219,6 +290,7 @@ object DailyWisdomRepository {
         val item = allWisdoms[chosenIdx]
 
         prefs.edit()
+            .putString(slotDateKey, dateIso)
             .putString(KEY_LAST_SENT_DATE, dateIso)
             .putInt(KEY_LAST_SENT_NUMBER, item.number)
             .putInt(KEY_NEXT_INDEX, nextIdx)
@@ -226,6 +298,17 @@ object DailyWisdomRepository {
             .commit()
 
         return item
+    }
+
+    @Synchronized
+    fun claimNextDailyWisdomForDate(
+        context: Context,
+        dateIso: String = todayDateIso()
+    ): DailyWisdomItem? {
+        if (!wasSlotDeliveredForDate(context, dateIso, DailyWisdomSlot.MORNING)) {
+            return claimNextDailyWisdomForSlot(context, dateIso, DailyWisdomSlot.MORNING)
+        }
+        return claimNextDailyWisdomForSlot(context, dateIso, DailyWisdomSlot.EVENING)
     }
 
     /**

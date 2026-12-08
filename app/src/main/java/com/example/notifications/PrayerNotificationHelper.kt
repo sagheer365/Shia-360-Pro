@@ -60,10 +60,12 @@ object PrayerNotificationHelper {
     const val EXTRA_ALARM_MODE = "extra_alarm_mode"
     const val EXTRA_CUSTOM_ADHAN_URI = "extra_custom_adhan_uri"
     const val EXTRA_DELIVERY_KEY = "extra_delivery_key"
+    const val EXTRA_WISDOM_SLOT = "extra_wisdom_slot"
 
     const val NOTIFICATION_ID_QURAN_REMINDER = 201
     const val NOTIFICATION_ID_DUA_REMINDER = 202
     const val NOTIFICATION_ID_DAILY_WISDOM = 203
+    const val NOTIFICATION_ID_DAILY_WISDOM_EVENING = 204
     const val NOTIFICATION_ID_SEARCH_SYNC = 240
     const val NOTIFICATION_ID_DEMO_TEST = 999
     private const val NOTIFICATION_ID_EVENT_CHECK = 300
@@ -520,56 +522,196 @@ object PrayerNotificationHelper {
             )
         }
 
-        // Daily Pure-Urdu Wisdom Reminder (50 non-repeating daily Islamic messages — scheduled every morning at 8:00 AM)
-        val dailyWisdomIntent = buildDailyWisdomPendingIntent(context)
-        alarmManager.cancel(dailyWisdomIntent)
-        val wisdomCal = Calendar.getInstance(tz).apply {
-            set(Calendar.HOUR_OF_DAY, 8)
-            set(Calendar.MINUTE, 0)
+        // Twice-Daily Pure-Urdu Wisdom Reminders (125 non-repeating Islamic messages):
+        // 1) Morning slot: random non-fixed time after Subah / Sunrise
+        // 2) Evening slot: random non-fixed time after Sham / Isha
+        val todayIso = DailyWisdomRepository.todayDateIso(summary.city.timeZoneId, nowMillis)
+        val tomorrowIso = DailyWisdomRepository.todayDateIso(summary.city.timeZoneId, nowMillis + 86_400_000L)
+
+        val sunriseItem = scheduleItems.firstOrNull { it.key == PrayerKey.SUNRISE }
+        val morningEarliestMin = sunriseItem?.let { (it.hour * 60 + it.minute + 15).coerceIn(6 * 60 + 20, 9 * 60 + 30) }
+            ?: (6 * 60 + 40)
+
+        val ishaItem = scheduleItems.firstOrNull { it.key == PrayerKey.ISHA }
+        val maghribItem = scheduleItems.firstOrNull { it.key == PrayerKey.MAGHRIB }
+        val eveningEarliestMin = ishaItem?.let { (it.hour * 60 + it.minute + 10).coerceIn(18 * 60 + 30, 21 * 60 + 30) }
+            ?: maghribItem?.let { (it.hour * 60 + it.minute + 20).coerceIn(18 * 60 + 30, 21 * 60 + 30) }
+            ?: (18 * 60 + 45)
+
+        // Schedule Morning random alarm (after Subah)
+        val morningWisdomIntent = buildDailyWisdomPendingIntent(
+            context = context,
+            slot = DailyWisdomRepository.DailyWisdomSlot.MORNING,
+            requestCode = NOTIFICATION_ID_DAILY_WISDOM
+        )
+        alarmManager.cancel(morningWisdomIntent)
+        val todayMorningMin = DailyWisdomRepository.getOrAssignRandomSlotMinuteOfDay(
+            context = context,
+            dateIso = todayIso,
+            slot = DailyWisdomRepository.DailyWisdomSlot.MORNING,
+            earliestMinuteOfDay = morningEarliestMin
+        )
+        val morningAlreadyDelivered = DailyWisdomRepository.wasSlotDeliveredForDate(
+            context = context,
+            dateIso = todayIso,
+            slot = DailyWisdomRepository.DailyWisdomSlot.MORNING
+        )
+        val morningCal = Calendar.getInstance(tz).apply {
+            timeInMillis = nowMillis
+            set(Calendar.HOUR_OF_DAY, todayMorningMin / 60)
+            set(Calendar.MINUTE, todayMorningMin % 60)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
-            if (timeInMillis <= nowMillis + 2_000L) {
+            if (morningAlreadyDelivered || timeInMillis <= nowMillis + 2_000L) {
+                val tomorrowMorningMin = DailyWisdomRepository.getOrAssignRandomSlotMinuteOfDay(
+                    context = context,
+                    dateIso = tomorrowIso,
+                    slot = DailyWisdomRepository.DailyWisdomSlot.MORNING,
+                    earliestMinuteOfDay = morningEarliestMin
+                )
                 add(Calendar.DAY_OF_MONTH, 1)
+                set(Calendar.HOUR_OF_DAY, tomorrowMorningMin / 60)
+                set(Calendar.MINUTE, tomorrowMorningMin % 60)
             }
         }
         scheduleExactOrAllowWhileIdle(
             context = context,
             alarmManager = alarmManager,
-            triggerAtMillis = wisdomCal.timeInMillis,
-            operation = dailyWisdomIntent
+            triggerAtMillis = morningCal.timeInMillis,
+            operation = morningWisdomIntent
         )
+
+        // Schedule Evening / After-Isha random alarm (after Sham / Isha)
+        val eveningWisdomIntent = buildDailyWisdomPendingIntent(
+            context = context,
+            slot = DailyWisdomRepository.DailyWisdomSlot.EVENING,
+            requestCode = NOTIFICATION_ID_DAILY_WISDOM_EVENING
+        )
+        alarmManager.cancel(eveningWisdomIntent)
+        val todayEveningMin = DailyWisdomRepository.getOrAssignRandomSlotMinuteOfDay(
+            context = context,
+            dateIso = todayIso,
+            slot = DailyWisdomRepository.DailyWisdomSlot.EVENING,
+            earliestMinuteOfDay = eveningEarliestMin
+        )
+        val eveningAlreadyDelivered = DailyWisdomRepository.wasSlotDeliveredForDate(
+            context = context,
+            dateIso = todayIso,
+            slot = DailyWisdomRepository.DailyWisdomSlot.EVENING
+        )
+        val eveningCal = Calendar.getInstance(tz).apply {
+            timeInMillis = nowMillis
+            set(Calendar.HOUR_OF_DAY, todayEveningMin / 60)
+            set(Calendar.MINUTE, todayEveningMin % 60)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (eveningAlreadyDelivered || timeInMillis <= nowMillis + 2_000L) {
+                val tomorrowEveningMin = DailyWisdomRepository.getOrAssignRandomSlotMinuteOfDay(
+                    context = context,
+                    dateIso = tomorrowIso,
+                    slot = DailyWisdomRepository.DailyWisdomSlot.EVENING,
+                    earliestMinuteOfDay = eveningEarliestMin
+                )
+                add(Calendar.DAY_OF_MONTH, 1)
+                set(Calendar.HOUR_OF_DAY, tomorrowEveningMin / 60)
+                set(Calendar.MINUTE, tomorrowEveningMin % 60)
+            }
+        }
+        scheduleExactOrAllowWhileIdle(
+            context = context,
+            alarmManager = alarmManager,
+            triggerAtMillis = eveningCal.timeInMillis,
+            operation = eveningWisdomIntent
+        )
+
         // 100% offline WorkManager safety net so daily messages never miss even after Doze/reboot
         DailyWisdomWorkScheduler.ensureScheduled(context)
     }
 
     /**
-     * Delivers today's single non-repeating Urdu Islamic reminder (1..50) if local time has reached
-     * [minHour] (default 8:00 AM) and today's reminder has not yet been delivered.
+     * Checks whether today's Morning (random time after Subah) or Evening (random time after Sham/Isha)
+     * Urdu Islamic reminder is due and delivers any due slot that has not yet fired today.
      */
     fun deliverDailyWisdomIfDueToday(
         context: Context,
         soundEnabled: Boolean = true,
         vibrateEnabled: Boolean = true,
-        timeZoneId: String? = null,
-        minHour: Int = 8
+        timeZoneId: String? = null
     ): Boolean {
         if (!areSystemNotificationsEnabled(context)) return false
         val tz = if (!timeZoneId.isNullOrBlank()) TimeZone.getTimeZone(timeZoneId) else TimeZone.getDefault()
-        val nowHour = Calendar.getInstance(tz).get(Calendar.HOUR_OF_DAY)
-        if (nowHour < minHour) return false
+        val nowCal = Calendar.getInstance(tz)
+        val nowMinuteOfDay = nowCal.get(Calendar.HOUR_OF_DAY) * 60 + nowCal.get(Calendar.MINUTE)
         val todayIso = DailyWisdomRepository.todayDateIso(timeZoneId)
-        if (DailyWisdomRepository.wasDeliveredForDate(context, todayIso)) return false
-        return deliverDailyWisdomForToday(
+
+        var deliveredAny = false
+
+        val morningRandomMin = DailyWisdomRepository.getOrAssignRandomSlotMinuteOfDay(
             context = context,
+            dateIso = todayIso,
+            slot = DailyWisdomRepository.DailyWisdomSlot.MORNING
+        )
+        if (nowMinuteOfDay >= morningRandomMin &&
+            !DailyWisdomRepository.wasSlotDeliveredForDate(context, todayIso, DailyWisdomRepository.DailyWisdomSlot.MORNING)
+        ) {
+            if (deliverDailyWisdomForSlot(
+                    context = context,
+                    slot = DailyWisdomRepository.DailyWisdomSlot.MORNING,
+                    soundEnabled = soundEnabled,
+                    vibrateEnabled = vibrateEnabled,
+                    timeZoneId = timeZoneId
+                )
+            ) {
+                deliveredAny = true
+            }
+        }
+
+        val eveningRandomMin = DailyWisdomRepository.getOrAssignRandomSlotMinuteOfDay(
+            context = context,
+            dateIso = todayIso,
+            slot = DailyWisdomRepository.DailyWisdomSlot.EVENING
+        )
+        if (nowMinuteOfDay >= eveningRandomMin &&
+            !DailyWisdomRepository.wasSlotDeliveredForDate(context, todayIso, DailyWisdomRepository.DailyWisdomSlot.EVENING)
+        ) {
+            if (deliverDailyWisdomForSlot(
+                    context = context,
+                    slot = DailyWisdomRepository.DailyWisdomSlot.EVENING,
+                    soundEnabled = soundEnabled,
+                    vibrateEnabled = vibrateEnabled,
+                    timeZoneId = timeZoneId
+                )
+            ) {
+                deliveredAny = true
+            }
+        }
+
+        return deliveredAny
+    }
+
+    /**
+     * Delivers the non-repeating Urdu Islamic reminder (1..125) for a specific daily [slot] (MORNING or EVENING).
+     */
+    fun deliverDailyWisdomForSlot(
+        context: Context,
+        slot: DailyWisdomRepository.DailyWisdomSlot,
+        soundEnabled: Boolean = true,
+        vibrateEnabled: Boolean = true,
+        timeZoneId: String? = null
+    ): Boolean {
+        if (!areSystemNotificationsEnabled(context)) return false
+        val todayIso = DailyWisdomRepository.todayDateIso(timeZoneId)
+        val item = DailyWisdomRepository.claimNextDailyWisdomForSlot(context, todayIso, slot) ?: return false
+        return showDailyWisdomNotification(
+            context = context,
+            item = item,
             soundEnabled = soundEnabled,
-            vibrateEnabled = vibrateEnabled,
-            timeZoneId = timeZoneId
+            vibrateEnabled = vibrateEnabled
         )
     }
 
     /**
-     * Delivers today's single non-repeating Urdu Islamic reminder (1..50).
-     * Never fires more than once on the same calendar date and never repeats until all 50 have been shown.
+     * Delivers the next due daily Urdu Islamic reminder (1..125) for today.
      */
     fun deliverDailyWisdomForToday(
         context: Context,
@@ -577,7 +719,6 @@ object PrayerNotificationHelper {
         vibrateEnabled: Boolean = true,
         timeZoneId: String? = null
     ): Boolean {
-        // Verify notifications are permitted BEFORE claiming today's slot so a day's wisdom is never lost
         if (!areSystemNotificationsEnabled(context)) return false
         val todayIso = DailyWisdomRepository.todayDateIso(timeZoneId)
         val item = DailyWisdomRepository.claimNextDailyWisdomForDate(context, todayIso) ?: return false
@@ -1353,16 +1494,21 @@ object PrayerNotificationHelper {
         )
     }
 
-    private fun buildDailyWisdomPendingIntent(context: Context): PendingIntent {
+    private fun buildDailyWisdomPendingIntent(
+        context: Context,
+        slot: DailyWisdomRepository.DailyWisdomSlot = DailyWisdomRepository.DailyWisdomSlot.MORNING,
+        requestCode: Int = NOTIFICATION_ID_DAILY_WISDOM
+    ): PendingIntent {
         val intent = Intent(context, PrayerNotificationReceiver::class.java).apply {
             action = ACTION_DAILY_WISDOM
             setPackage(context.packageName)
             addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
-            putExtra(EXTRA_NOTIFICATION_ID, NOTIFICATION_ID_DAILY_WISDOM)
+            putExtra(EXTRA_NOTIFICATION_ID, requestCode)
+            putExtra(EXTRA_WISDOM_SLOT, slot.key)
         }
         return PendingIntent.getBroadcast(
             context,
-            NOTIFICATION_ID_DAILY_WISDOM,
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

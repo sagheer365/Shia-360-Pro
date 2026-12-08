@@ -235,6 +235,7 @@ class AstronomicalRepository(
 
         val existing = dao.getValidForecasts(locKey, todayIso, nowMs)
         val recentlySyncedSameLocation = existing.size >= 7 &&
+            existing.all { it.isExternallyRetrieved } &&
             prefs.lastAstronomicalSyncLocationKey == locKey &&
             (nowMs - prefs.lastAstronomicalSyncMillis) < STALE_REFRESH_INTERVAL_MS
 
