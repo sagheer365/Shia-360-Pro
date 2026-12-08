@@ -309,23 +309,23 @@ fun QuranListScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                         .testTag("quran_bookmarks_bar"),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Default.Bookmark,
                         contentDescription = "Bookmarks",
                         tint = Color(0xFFD4AF37),
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                     sortedBookmarks.forEach { (sNum, aNum) ->
-                        val surahName = surahs.firstOrNull { it.number == sNum }?.englishName ?: "Surah $sNum"
+                        val surahName = surahs.firstOrNull { it.number == sNum }?.englishName ?: "S$sNum"
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
-                            border = BorderStroke(1.dp, Color(0xFFD4AF37).copy(alpha = 0.65f)),
+                            border = BorderStroke(0.75.dp, Color(0xFFD4AF37).copy(alpha = 0.65f)),
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .clickable {
@@ -338,11 +338,12 @@ fun QuranListScreen(
                                 .testTag("quran_bookmark_chip_${sNum}_${aNum}")
                         ) {
                             Text(
-                                text = "$surahName ($sNum:$aNum)",
-                                fontSize = 12.sp,
+                                text = "$surahName $sNum:$aNum",
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
                     }
@@ -1744,14 +1745,15 @@ private fun MushafAyahBlock(
         }
 
         if (showUrdu && ayah.urduTranslation.isNotBlank()) {
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 Text(
                     text = ayah.urduTranslation.trim(),
                     style = LocalTextStyle.current.copy(
                         fontFamily = JameelNooriNastaliqFontFamily,
                         fontSize = translationFontSizeSp.sp,
-                        lineHeight = (translationFontSizeSp * maxOf(lineSpacingMultiplier, 2.45f)).sp,
+                        lineHeight = (translationFontSizeSp * 1.42f).sp,
+                        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.92f),
                         textAlign = translationAlign,
                         lineBreak = LineBreak.Simple
@@ -1894,7 +1896,8 @@ private fun MushafAyahBlock(
                             style = LocalTextStyle.current.copy(
                                 fontFamily = JameelNooriNastaliqFontFamily,
                                 fontSize = translationFontSizeSp.sp,
-                                lineHeight = (translationFontSizeSp * lineSpacingMultiplier.coerceIn(1.4f, 2.4f)).sp,
+                                lineHeight = (translationFontSizeSp * 1.45f).sp,
+                                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Right,
                                 lineBreak = LineBreak.Simple
@@ -1924,11 +1927,11 @@ private fun AyahLongPressActionDialog(
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, goldAccent.copy(alpha = 0.55f)),
             tonalElevation = 6.dp,
-            shadowElevation = 10.dp,
+            shadowElevation = 8.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("ayah_long_press_dialog")
@@ -1936,221 +1939,181 @@ private fun AyahLongPressActionDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Header: Surah Name + Ayah Reference + Close button
+                // Compact single-line header: Surah + Ayah reference + Close button
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         Text(
-                            text = "${surah.arabicName} • آیت ${ayah.number}",
-                            fontFamily = JameelNooriNastaliqFontFamily,
-                            fontSize = 20.sp,
+                            text = "${surah.englishName} (${surah.number}:${ayah.number})",
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = crimsonAccent
+                            color = crimsonAccent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Surah ${surah.englishName} (${surah.number}:${ayah.number})",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "• ${surah.arabicName}",
+                            fontFamily = JameelNooriNastaliqFontFamily,
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
                     IconButton(
                         onClick = onDismiss,
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(26.dp)
                             .testTag("ayah_action_close_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Close",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
 
-                // Ayah Preview Box
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
+                // Compact 1-line Arabic snippet
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Text(
+                        text = ayah.arabic.trim(),
+                        fontFamily = ScheherazadeNewFontFamily,
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                            Text(
-                                text = ayah.arabic.trim(),
-                                fontFamily = ScheherazadeNewFontFamily,
-                                fontSize = 21.sp,
-                                lineHeight = 34.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth()
+                            .background(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                shape = RoundedCornerShape(8.dp)
                             )
-                            if (ayah.urduTranslation.isNotBlank()) {
-                                Text(
-                                    text = ayah.urduTranslation.trim(),
-                                    fontFamily = JameelNooriNastaliqFontFamily,
-                                    fontSize = 15.sp,
-                                    lineHeight = 25.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
-                    }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
                 }
 
-                // 1. Bookmark / Remove Bookmark Action Button
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (isBookmarked) {
-                        goldAccent.copy(alpha = 0.18f)
-                    } else {
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-                    },
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if (isBookmarked) goldAccent else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onToggleBookmark)
-                        .testTag("ayah_action_bookmark_button")
+                // Compact 3-button horizontal action row: Bookmark | Share | Copy
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
+                    // 1. Bookmark
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isBookmarked) {
+                            goldAccent.copy(alpha = 0.2f)
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                        },
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (isBookmarked) goldAccent else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                        ),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .weight(1.1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onToggleBookmark)
+                            .testTag("ayah_action_bookmark_button")
                     ) {
                         Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.Center
                         ) {
                             Icon(
                                 imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
                                 contentDescription = if (isBookmarked) "Remove Bookmark" else "Bookmark Ayah",
                                 tint = if (isBookmarked) goldAccent else MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(16.dp)
                             )
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = if (isBookmarked) "Remove Bookmark" else "Bookmark Ayah",
-                                style = MaterialTheme.typography.titleSmall,
+                                text = if (isBookmarked) "Saved" else "Bookmark",
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        Text(
-                            text = if (isBookmarked) "بک مارک ہٹائیں" else "بک مارک کریں",
-                            fontFamily = JameelNooriNastaliqFontFamily,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isBookmarked) goldAccent else MaterialTheme.colorScheme.primary
-                        )
                     }
-                }
 
-                // 2. Share Ayah Action Button
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onShareAyah)
-                        .testTag("ayah_action_share_button")
-                ) {
-                    Row(
+                    // 2. Share
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .weight(0.95f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onShareAyah)
+                            .testTag("ayah_action_share_button")
                     ) {
                         Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Share,
                                 contentDescription = "Share Ayah",
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(15.dp)
                             )
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Share Ayah",
-                                style = MaterialTheme.typography.titleSmall,
+                                text = "Share",
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        Text(
-                            text = "آیت شیئر کریں",
-                            fontFamily = JameelNooriNastaliqFontFamily,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
                     }
-                }
 
-                // 3. Copy Ayah Action Button
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onCopyAyah)
-                        .testTag("ayah_action_copy_button")
-                ) {
-                    Row(
+                    // 3. Copy
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .weight(0.95f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onCopyAyah)
+                            .testTag("ayah_action_copy_button")
                     ) {
                         Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ContentCopy,
                                 contentDescription = "Copy Ayah",
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(15.dp)
                             )
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Copy Ayah",
-                                style = MaterialTheme.typography.titleSmall,
+                                text = "Copy",
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        Text(
-                            text = "کاپی کریں",
-                            fontFamily = JameelNooriNastaliqFontFamily,
-                            fontSize = 16.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             }

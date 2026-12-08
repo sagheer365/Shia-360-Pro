@@ -309,8 +309,8 @@ fun SacredLibraryPagerScreen(
     ) {
         HorizontalPager(
             state = pagerState,
-            flingBehavior = flingBehavior,
-            beyondViewportPageCount = 1,
+            userScrollEnabled = false,
+            beyondViewportPageCount = 0,
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
