@@ -121,7 +121,8 @@ fun IslamicCalendarScreen(
     var selectedHijriDay by remember(summary.hijriDay) { mutableIntStateOf(summary.hijriDay) }
 
     var selectedCategoryFilter by remember { mutableStateOf("ALL") }
-    var selectedUpcomingHorizonDays by remember { mutableIntStateOf(30) } // 7, 15, 30, 365
+    var selectedUpcomingHorizonDays by remember { mutableIntStateOf(365) } // 7, 15, 30, 365 (default All Year for merged Calendar & Events)
+    var eventSearchQuery by remember { mutableStateOf("") }
     var showGregorianDatesOnGrid by remember { mutableStateOf(true) }
     var selectedRegionConvention by remember { mutableStateOf("Indo-Pak / Local Sighting") }
     var showCalendarSettingsDialog by remember { mutableStateOf(false) }
@@ -158,15 +159,23 @@ fun IslamicCalendarScreen(
     val filteredUpcomingEvents = remember(
         upcomingEvents,
         selectedCategoryFilter,
-        selectedUpcomingHorizonDays
+        selectedUpcomingHorizonDays,
+        eventSearchQuery
     ) {
+        val q = eventSearchQuery.trim()
         upcomingEvents.filter { item ->
-            val withinHorizon = if (selectedCategoryFilter != "ALL") {
+            val withinHorizon = if (selectedCategoryFilter != "ALL" || q.isNotEmpty()) {
                 true
             } else {
                 item.daysUntil <= selectedUpcomingHorizonDays
             }
-            withinHorizon && item.event.matchesFilter(selectedCategoryFilter)
+            val matchesQuery = q.isEmpty() ||
+                item.event.shortEnglishTagline().contains(q, ignoreCase = true) ||
+                item.event.hijriDateFormattedUr().contains(q, ignoreCase = true) ||
+                item.event.personalityNameEn.contains(q, ignoreCase = true) ||
+                item.event.personalityNameUr.contains(q, ignoreCase = true) ||
+                item.event.shortBiographyUr.contains(q, ignoreCase = true)
+            withinHorizon && item.event.matchesFilter(selectedCategoryFilter) && matchesQuery
         }
     }
 
@@ -202,9 +211,9 @@ fun IslamicCalendarScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "اسلامی کیلنڈر",
+                    text = "اسلامی کیلنڈر و مناسبات",
                     fontFamily = JameelNooriNastaliqFontFamily,
-                    fontSize = 36.sp,
+                    fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center
@@ -300,217 +309,7 @@ fun IslamicCalendarScreen(
                 }
             }
 
-            // 2. DAILY & TOMORROW ISLAMIC EVENT CARD ("آج اور کل کا اسلامی دن")
-            item(key = "daily_islamic_event_card") {
-                val tomorrowEvents = remember(upcomingEvents) {
-                    upcomingEvents.filter { it.daysUntil == 1 }.map { it.event }
-                }
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(
-                        width = 1.2.dp,
-                        color = when {
-                            todayEvents.any { it.eventType == ShiaEventType.SHAHADAT } ||
-                                tomorrowEvents.any { it.eventType == ShiaEventType.SHAHADAT } -> shahadatDarkRed
-                            todayEvents.any { it.eventType == ShiaEventType.WILADAT || it.eventType == ShiaEventType.EID } ||
-                                tomorrowEvents.any { it.eventType == ShiaEventType.WILADAT || it.eventType == ShiaEventType.EID } -> wiladatGreen
-                            else -> dividerColor
-                        }
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("daily_islamic_event_card")
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "ڈبل ریمائنڈر (کل اور آج)",
-                                fontFamily = JameelNooriNastaliqFontFamily,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = wiladatGreen
-                            )
-                            Text(
-                                text = "آج اور کل کا اسلامی دن",
-                                fontFamily = JameelNooriNastaliqFontFamily,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = crimsonColor
-                            )
-                        }
-
-                        HorizontalDivider(color = dividerColor, thickness = 0.7.dp)
-
-                        if (todayEvents.isEmpty() && tomorrowEvents.isEmpty()) {
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                Text(
-                                    text = "آج یا کل کوئی خاص مناسبت درج نہیں ہے۔ (${summary.hijriDateUrdu})",
-                                    fontFamily = JameelNooriNastaliqFontFamily,
-                                    fontSize = 20.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Right,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        } else {
-                            todayEvents.forEach { ev ->
-                                val badgeColor = when (ev.eventType) {
-                                    ShiaEventType.WILADAT, ShiaEventType.EID -> wiladatGreen
-                                    ShiaEventType.SHAHADAT -> shahadatDarkRed
-                                    ShiaEventType.OCCASION -> occasionGold
-                                }
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable { onSelectEvent(ev.id) }
-                                        .padding(vertical = 4.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = badgeColor.copy(alpha = 0.14f)
-                                        ) {
-                                            Text(
-                                                text = "آج • ${ev.eventType.labelUr}",
-                                                fontFamily = JameelNooriNastaliqFontFamily,
-                                                fontSize = 16.sp,
-                                                color = badgeColor,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                            )
-                                        }
-                                        Text(
-                                            text = ev.personalityNameUr,
-                                            fontFamily = JameelNooriNastaliqFontFamily,
-                                            fontSize = 22.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onBackground
-                                        )
-                                    }
-                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                        Text(
-                                            text = ev.buildPolishedUrduHeading(daysBefore = 0),
-                                            fontFamily = JameelNooriNastaliqFontFamily,
-                                            fontSize = 20.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = badgeColor,
-                                            textAlign = TextAlign.Right,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                        Text(
-                                            text = ev.shortBiographyUr,
-                                            fontFamily = JameelNooriNastaliqFontFamily,
-                                            fontSize = 18.sp,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            textAlign = TextAlign.Right,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = ev.shortEnglishTagline(),
-                                            fontFamily = FontFamily.Serif,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = badgeColor
-                                        )
-                                        TextButton(onClick = { onSelectEvent(ev.id) }) {
-                                            Text(
-                                                text = "تفصیل دیکھیں ←",
-                                                fontFamily = JameelNooriNastaliqFontFamily,
-                                                fontSize = 17.sp,
-                                                color = crimsonColor,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            tomorrowEvents.forEach { ev ->
-                                val badgeColor = when (ev.eventType) {
-                                    ShiaEventType.WILADAT, ShiaEventType.EID -> wiladatGreen
-                                    ShiaEventType.SHAHADAT -> shahadatDarkRed
-                                    ShiaEventType.OCCASION -> occasionGold
-                                }
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable { onSelectEvent(ev.id) }
-                                        .padding(vertical = 4.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = badgeColor.copy(alpha = 0.14f)
-                                        ) {
-                                            Text(
-                                                text = "کل • ${ev.eventType.labelUr}",
-                                                fontFamily = JameelNooriNastaliqFontFamily,
-                                                fontSize = 16.sp,
-                                                color = badgeColor,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                            )
-                                        }
-                                        Text(
-                                            text = ev.personalityNameUr,
-                                            fontFamily = JameelNooriNastaliqFontFamily,
-                                            fontSize = 22.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onBackground
-                                        )
-                                    }
-                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                        Text(
-                                            text = ev.buildPolishedUrduHeading(daysBefore = 1),
-                                            fontFamily = JameelNooriNastaliqFontFamily,
-                                            fontSize = 20.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = badgeColor,
-                                            textAlign = TextAlign.Right,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                    }
-                                    Text(
-                                        text = ev.shortEnglishTagline(),
-                                        fontFamily = FontFamily.Serif,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = badgeColor
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 3. MONTHLY HIJRI CALENDAR (7-DAY GRID)
+            // 2. MONTHLY HIJRI CALENDAR (7-DAY GRID)
             item(key = "monthly_hijri_calendar_grid") {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -781,9 +580,26 @@ fun IslamicCalendarScreen(
                 }
             }
 
-            // 4. CATEGORY FILTERS
+            // 4. CATEGORY FILTERS & INSTANT EVENT SEARCH
             item(key = "calendar_search_and_filters") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = eventSearchQuery,
+                        onValueChange = { eventSearchQuery = it },
+                        label = { Text("Search Wiladat, Shahadat & Islamic Events / مناسبات تلاش کریں") },
+                        singleLine = true,
+                        trailingIcon = {
+                            if (eventSearchQuery.isNotEmpty()) {
+                                IconButton(onClick = { eventSearchQuery = "" }) {
+                                    Icon(Icons.Default.Clear, contentDescription = "Clear Search")
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("calendar_event_search_input")
+                    )
+
                     // Category Filter Chips: All Events, Wiladat, Shahadat, Eid, Ayyam-e-Aza, Other Occasions
                     val filters = listOf(
                         "ALL" to "All Events",

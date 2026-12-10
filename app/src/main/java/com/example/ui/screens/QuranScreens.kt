@@ -522,14 +522,8 @@ fun SurahDetailScreen(
 
     var expandedTafsirAyah by remember { mutableStateOf<Int?>(null) }
     var longPressedAyah by remember(surah.number) { mutableStateOf<Ayah?>(null) }
-    var readerMode by remember(preferences.showQuranTranslation, initialAyahNumber) {
-        mutableStateOf(
-            if (initialAyahNumber > 0 || preferences.showQuranTranslation) {
-                QuranReaderMode.TRANSLATION
-            } else {
-                QuranReaderMode.READING
-            }
-        )
+    var readerMode by remember(surah.number, initialAyahNumber) {
+        mutableStateOf(QuranReaderMode.TRANSLATION)
     }
     var highlightedAyah by remember(surah.number, initialAyahNumber) {
         mutableStateOf(if (initialAyahNumber > 0) initialAyahNumber else null)
@@ -1046,9 +1040,9 @@ fun SurahDetailScreen(
                             englishFontSizeSp = preferences.englishFontSizeSp,
                             lineSpacingMultiplier = preferences.lineSpacingMultiplier,
                             textAlignmentPref = preferences.textAlignmentPref,
-                            showUrdu = preferences.showUrdu && preferences.showQuranTranslation,
+                            showUrdu = true,
                             showTransliteration = preferences.showTransliteration,
-                            showTranslation = preferences.showTranslation && preferences.showQuranTranslation,
+                            showTranslation = preferences.showTranslation,
                             selectedQuranTafsir = preferences.selectedQuranTafsir,
                             isBookmarked = isBookmarked,
                             isTafsirExpanded = isTafsirOpen,
@@ -1752,8 +1746,7 @@ private fun MushafAyahBlock(
                     style = LocalTextStyle.current.copy(
                         fontFamily = JameelNooriNastaliqFontFamily,
                         fontSize = translationFontSizeSp.sp,
-                        lineHeight = (translationFontSizeSp * 1.42f).sp,
-                        platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                        lineHeight = (translationFontSizeSp * 1.65f).sp,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.92f),
                         textAlign = translationAlign,
                         lineBreak = LineBreak.Simple

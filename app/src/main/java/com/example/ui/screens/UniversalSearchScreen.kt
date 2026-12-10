@@ -126,8 +126,9 @@ private fun categorySectionTarteebTitle(cat: SearchCategory): String = when (cat
     SearchCategory.QURAN_AYAT -> "Holy Quran • Surah Order"
     SearchCategory.DUAS -> "Duas • Summary & Sections"
     SearchCategory.ZIARAT -> "Ziyarat • Summary & Sections"
+    SearchCategory.AMAAL -> "Amal & PDF Index • صفحہ وار فہرست"
+    SearchCategory.MASAIL -> "Verified Islamic Masail • مستند فقہی مسائل (توضیح المسائل)"
     SearchCategory.NAMAZ -> "Namaz Guides • Step Order"
-    SearchCategory.AMAAL -> "Amaal Guides • Step Order"
     SearchCategory.MASUMEEN -> "14 Masumeen (ع) • Biography Order"
     SearchCategory.HADITH -> "Hadith & Golden Sayings"
     SearchCategory.SHUHADA_KARBALA -> "Shuhada-e-Karbala"
@@ -264,7 +265,7 @@ fun UniversalSearchScreen(
                             },
                             placeholder = {
                                 Text(
-                                    text = "Search Quran, Duas, Ziyarat, Namaz, Masumeen, 2:255...",
+                                    text = "Search Quran, Dua, Ziyarat, Amal, Masail (e.g. Safar mein roza?)...",
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     fontSize = 14.sp
@@ -315,39 +316,47 @@ fun UniversalSearchScreen(
                         )
                     }
 
-                    // Filter Chips Row with result counts
-                    if (uiState.query.isNotBlank()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            SearchFilterGroup.entries.forEach { group ->
-                                val count = if (group == SearchFilterGroup.ALL) {
-                                    uiState.response.results.size
-                                } else {
-                                    uiState.response.filterCounts[group] ?: 0
-                                }
-                                if (group == SearchFilterGroup.ALL || count > 0) {
-                                    val selected = uiState.selectedFilter == group
-                                    FilterChip(
-                                        selected = selected,
-                                        onClick = { onSelectFilter(group) },
-                                        label = {
-                                            Text(
-                                                text = if (count > 0) "${group.label} ($count)" else group.label,
-                                                fontSize = 12.sp,
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                            )
-                                        },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = crimsonColor,
-                                            selectedLabelColor = Color.White
-                                        ),
-                                        modifier = Modifier.testTag("search_filter_${group.name.lowercase()}")
-                                    )
-                                }
+                    // Filter Chips Row with result counts (All, Quran, Dua, Ziyarat, Amal, Masail + active groups)
+                    val primaryFilterGroups = remember {
+                        setOf(
+                            SearchFilterGroup.ALL,
+                            SearchFilterGroup.QURAN,
+                            SearchFilterGroup.DUA,
+                            SearchFilterGroup.ZIARAT,
+                            SearchFilterGroup.AMAL,
+                            SearchFilterGroup.MASAIL
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        SearchFilterGroup.entries.forEach { group ->
+                            val count = if (group == SearchFilterGroup.ALL) {
+                                uiState.response.results.size
+                            } else {
+                                uiState.response.filterCounts[group] ?: 0
+                            }
+                            if (group in primaryFilterGroups || count > 0 || uiState.selectedFilter == group) {
+                                val selected = uiState.selectedFilter == group
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { onSelectFilter(group) },
+                                    label = {
+                                        Text(
+                                            text = if (uiState.query.isNotBlank() && count > 0) "${group.label} ($count)" else group.label,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = crimsonColor,
+                                        selectedLabelColor = Color.White
+                                    ),
+                                    modifier = Modifier.testTag("search_filter_${group.name.lowercase()}")
+                                )
                             }
                         }
                     }
@@ -1229,8 +1238,22 @@ fun UniversalSearchScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                    Text(
+                                        text = com.example.data.VerifiedMasailRepository.UNVERIFIED_FALLBACK_MESSAGE_UR,
+                                        fontFamily = JameelNooriNastaliqFontFamily,
+                                        fontSize = 20.sp,
+                                        lineHeight = 30.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = crimsonColor,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("unverified_masala_fallback_text")
+                                    )
+                                }
                                 Text(
-                                    text = "No Results Found — No matching offline records found for \"${uiState.query}\"",
+                                    text = "No Results Found — No matching verified offline records found for \"${uiState.query}\"",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center
@@ -1239,7 +1262,7 @@ fun UniversalSearchScreen(
                                     text = if (uiState.selectedFilter != SearchFilterGroup.ALL) {
                                         "Try switching the category filter to 'All' or search with a shorter keyword or Quran format like '2:255'."
                                     } else {
-                                        "Check spelling or try Urdu, Arabic, English, Roman Urdu (e.g. Sabr, Gham, Kumayl), or a Quran reference (e.g. 2 255)."
+                                        "Check spelling or try Urdu, Arabic, English, Roman Urdu (e.g. Safar mein roza, Sabr, Gham, Kumayl), or a Quran reference (e.g. 2:255)."
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1619,15 +1642,23 @@ private fun SearchResultCard(
             }
 
             if (result.titleEn.isNotBlank() && result.category != SearchCategory.NAMAZ) {
-                Text(
-                    text = result.titleEn,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                val isUrduQuestion = containsUrduScript(result.titleEn)
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides if (isUrduQuestion) LayoutDirection.Rtl else LayoutDirection.Ltr
+                ) {
+                    Text(
+                        text = result.titleEn,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontFamily = if (isUrduQuestion) JameelNooriNastaliqFontFamily else FontFamily.Serif,
+                        fontSize = if (isUrduQuestion) 17.sp else 14.sp,
+                        lineHeight = if (isUrduQuestion) 25.sp else 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
             val hasStructuredContent = result.arabicText.isNotBlank() ||
@@ -1659,6 +1690,8 @@ private fun SearchResultCard(
                     }
                 }
                 if (result.urduTranslation.isNotBlank()) {
+                    val isMasalaOrAmalPdf = result.category == SearchCategory.MASAIL ||
+                        result.masalaVerificationStatus.isNotBlank()
                     val highlightedUr = remember(result.urduTranslation, result.matchedTerms, query, crimsonColor, highlightBg) {
                         buildHighlightedSnippet(
                             snippet = result.urduTranslation.trim(),
@@ -1672,16 +1705,16 @@ private fun SearchResultCard(
                         Text(
                             text = highlightedUr,
                             fontFamily = JameelNooriNastaliqFontFamily,
-                            fontSize = 16.sp,
-                            lineHeight = 25.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 3,
+                            fontSize = if (isMasalaOrAmalPdf) 18.sp else 16.sp,
+                            lineHeight = if (isMasalaOrAmalPdf) 28.sp else 25.sp,
+                            color = if (isMasalaOrAmalPdf) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = if (result.category == SearchCategory.MASAIL) Int.MAX_VALUE else 4,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
-                if (result.englishTranslation.isNotBlank()) {
+                if (result.englishTranslation.isNotBlank() && result.category != SearchCategory.MASAIL) {
                     val highlightedEn = remember(result.englishTranslation, result.matchedTerms, query, crimsonColor, highlightBg) {
                         buildHighlightedSnippet(
                             snippet = result.englishTranslation.trim(),
@@ -1730,10 +1763,80 @@ private fun SearchResultCard(
                         fontSize = if (snippetIsRtl) 17.sp else 14.sp,
                         lineHeight = if (snippetIsRtl) 26.sp else 20.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 4,
+                        maxLines = if (result.category == SearchCategory.MASAIL) Int.MAX_VALUE else 4,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth()
                     )
+                }
+            }
+
+            // Verified Masala / Amal PDF Source Attribution & Direct PDF Page Jump Footer
+            if (result.category == SearchCategory.MASAIL || result.masalaVerificationStatus.isNotBlank()) {
+                HorizontalDivider(color = cardBorder.copy(alpha = 0.65f))
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = Color(0xFF1B5E20).copy(alpha = 0.16f)
+                            ) {
+                                Text(
+                                    text = "✓ مستند و تصدیق شدہ (${result.masalaVerificationStatus.ifBlank { "Verified" }})",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (cardBg.luminance() < 0.5f) Color(0xFF81C784) else Color(0xFF1B5E20),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                            if (result.masalaPdfPageNumber != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = crimsonColor
+                                ) {
+                                    Text(
+                                        text = "اصل PDF صفحہ ${result.masalaPdfPageNumber} کھولیں ←",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+                        }
+                        if (result.masalaBookName.isNotBlank()) {
+                            Text(
+                                text = "ماخذ و کتاب: ${result.masalaBookName}" +
+                                    if (result.masalaChapter.isNotBlank()) " • باب: ${result.masalaChapter}" else "",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        if (result.masalaSourceName.isNotBlank() || result.masalaOfficialUrl.isNotBlank()) {
+                            Text(
+                                text = listOf(
+                                    result.masalaSourceName,
+                                    result.masalaNumberLabel,
+                                    result.masalaOfficialUrl
+                                ).filter { it.isNotBlank() }.joinToString(" • "),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
 

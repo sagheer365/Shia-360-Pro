@@ -28,10 +28,15 @@ import com.example.data.model.PrayerKey
 import com.example.data.model.QuranTafsirSelection
 import com.example.data.model.Surah
 import com.example.data.model.ThemeMode
+import com.example.data.model.UrduMasumResearchBiography
+import com.example.data.model.UrduResearchProjectMetadata
 import com.example.data.model.UserPreferences
+import com.example.data.local.PersonalDuaEntity
 import com.example.data.repository.AstronomicalRepository
 import com.example.data.repository.OfflineContentRepository
 import com.example.data.repository.ShiaIslamicEventsRepository
+import com.example.data.repository.SpiritualJournalRepository
+import com.example.data.repository.SpiritualJournalSnapshot
 import com.example.data.repository.UserPreferencesRepository
 import android.net.NetworkCapabilities
 import com.example.data.local.ShiaAppDatabase
@@ -67,6 +72,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.time.Instant
 import java.util.TimeZone
 import kotlin.math.abs
@@ -81,6 +87,8 @@ sealed interface ContentState {
         val amalList: List<AmalEntry> = emptyList(),
         val masumeen: List<MasumInfo> = emptyList(),
         val masumeenBiographies: List<MasumBiography> = emptyList(),
+        val urduResearchBiographies: List<UrduMasumResearchBiography> = emptyList(),
+        val urduResearchMetadata: UrduResearchProjectMetadata? = null,
         val occasions: List<IslamicOccasion> = emptyList()
     ) : ContentState
 
@@ -132,6 +140,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val searchRepo by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         UniversalSearchRepository(application, contentRepo = contentRepo)
     }
+    private val journalRepo by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        SpiritualJournalRepository(application)
+    }
+
+    val journalSnapshot: StateFlow<SpiritualJournalSnapshot> = flow {
+        emitAll(journalRepo.journalSnapshotFlow)
+    }
+        .flowOn(Dispatchers.IO)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = SpiritualJournalSnapshot()
+        )
 
     private val _contentState = MutableStateFlow<ContentState>(ContentState.Ready())
     private val _liveNowMillis = MutableStateFlow(System.currentTimeMillis())
@@ -172,6 +193,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             amalList = amalCatalog?.amalList.orEmpty(),
             masumeen = amalCatalog?.masumeen.orEmpty(),
             masumeenBiographies = contentRepo.peekCachedMasumeenBiographies().orEmpty(),
+            urduResearchBiographies = contentRepo.peekCachedUrduResearchBiographies().orEmpty(),
+            urduResearchMetadata = contentRepo.peekCachedUrduResearchMetadata(),
             occasions = amalCatalog?.occasions.orEmpty()
         )
     }
@@ -345,12 +368,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun ensureAmalNamazLoaded() {
         val current = _contentState.value as? ContentState.Ready
-        if (current != null && current.namazGuides.isNotEmpty() && current.masumeenBiographies.isNotEmpty()) return
+        if (current != null &&
+            current.namazGuides.isNotEmpty() &&
+            current.masumeenBiographies.isNotEmpty() &&
+            current.urduResearchBiographies.isNotEmpty()
+        ) return
         viewModelScope.launch(Dispatchers.IO) {
             contentLoadMutex.withLock {
                 try {
                     contentRepo.getAmalNamazCatalog()
                     contentRepo.getMasumeenBiographies()
+                    contentRepo.getUrduMasumeenResearchBiographies()
+                    contentRepo.getUrduResearchProjectMetadata()
                     _contentState.value = buildInitialContentState()
                 } catch (e: Exception) {
                     _contentState.value = ContentState.Error(
@@ -379,6 +408,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 try {
                     contentRepo.getAmalNamazCatalog()
                     contentRepo.getMasumeenBiographies()
+                    contentRepo.getUrduMasumeenResearchBiographies()
+                    contentRepo.getUrduResearchProjectMetadata()
                     contentRepo.getDuaZiaratEntries()
                     contentRepo.getQuranSurahs()
                     _contentState.value = buildInitialContentState()
@@ -649,9 +680,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refreshLiveClockNow() {
+        val prevMs = _liveNowMillis.value
         val nowMs = System.currentTimeMillis()
-        if (nowMs / 60_000L != _liveNowMillis.value / 60_000L) {
+        if (nowMs / 60_000L != prevMs / 60_000L) {
             _liveNowMillis.value = nowMs
+        }
+        if (_contentState.value is ContentState.Error) {
+            _contentState.value = buildInitialContentState()
+            loadOfflineContent()
+        }
+        if (nowMs - prevMs > 15 * 60_000L) {
+            viewModelScope.launch(Dispatchers.IO) {
+                runPeriodicStorageMaintenance()
+                syncAstronomyInternal(force = false)
+                refreshCacheStatus()
+                rescheduleAndCheckNotificationsInternal()
+            }
         }
     }
 
@@ -720,6 +764,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     if ((lastDateIso != null && dateIso != lastDateIso) || systemTz != lastTimeZoneId) {
                         lastTimeZoneId = systemTz
                         _liveNowMillis.value = nowMs
+                        runPeriodicStorageMaintenance()
                         syncAstronomyInternal(force = false)
                         refreshCacheStatus()
                         rescheduleAndCheckNotificationsInternal()
@@ -862,12 +907,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             }
-            // 2. Cap temporary Dua/Ziarat paragraph WAV cache at 35 MB and remove legacy pre-v4 WAV files
+            // 2. Cap temporary Dua/Ziarat paragraph WAV cache at 35 MB and remove legacy/tmp WAV files
             val duaWavDir = java.io.File(app.filesDir, "dua_paragraph_wav_cache")
             if (duaWavDir.exists()) {
                 duaWavDir.listFiles()?.forEach { file ->
-                    if (file.isFile && !file.name.startsWith("p_v4_")) {
-                        runCatching { file.delete() }
+                    if (file.isFile) {
+                        val isCurrentCache = file.name.startsWith("p_v18_") || file.name.startsWith("p_v7_")
+                        val isStaleTmp = file.name.endsWith(".tmp.wav") && (nowMs - file.lastModified() > 30L * 60_000L)
+                        if (!isCurrentCache || isStaleTmp) {
+                            runCatching { file.delete() }
+                        }
                     }
                 }
                 val files = duaWavDir.listFiles()?.filter { it.isFile } ?: emptyList()
@@ -1308,10 +1357,181 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    // G. Backup Export & Import
-    suspend fun exportBackupJson(): String = prefsRepo.exportBackupJson()
+    fun matchUrduResearchForBiography(
+        biography: MasumBiography,
+        urduResearchList: List<UrduMasumResearchBiography>
+    ): UrduMasumResearchBiography? =
+        contentRepo.matchUrduResearchForBiography(biography, urduResearchList)
 
-    suspend fun importBackupJson(json: String): Boolean = prefsRepo.importBackupJson(json)
+    // H. Spiritual Journal Offline Actions
+    fun saveDiaryEntry(
+        id: Long = 0L,
+        title: String,
+        content: String,
+        moodKey: String = "",
+        dateIso: String = SpiritualJournalRepository.todayIso(),
+        createdAtMillis: Long = System.currentTimeMillis()
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            journalRepo.saveDiaryEntry(
+                id = id,
+                title = title,
+                content = content,
+                moodKey = moodKey,
+                dateIso = dateIso,
+                createdAtMillis = createdAtMillis
+            )
+        }
+    }
+
+    fun deleteDiaryEntry(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            journalRepo.deleteDiaryEntry(id)
+        }
+    }
+
+    fun savePersonalDua(
+        id: Long = 0L,
+        title: String,
+        arabicText: String,
+        personalText: String,
+        category: String = "Personal",
+        isFavorite: Boolean = false,
+        createdAtMillis: Long = System.currentTimeMillis()
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            journalRepo.savePersonalDua(
+                id = id,
+                title = title,
+                arabicText = arabicText,
+                personalText = personalText,
+                category = category,
+                isFavorite = isFavorite,
+                createdAtMillis = createdAtMillis
+            )
+        }
+    }
+
+    fun togglePersonalDuaFavorite(dua: PersonalDuaEntity) {
+        viewModelScope.launch(Dispatchers.IO) {
+            journalRepo.togglePersonalDuaFavorite(dua)
+        }
+    }
+
+    fun deletePersonalDua(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            journalRepo.deletePersonalDua(id)
+        }
+    }
+
+    fun setPrayerCompleted(dateIso: String, prayerName: String, completed: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            journalRepo.setPrayerCompleted(dateIso, prayerName, completed)
+        }
+    }
+
+    fun saveQuranReadingLog(
+        id: Long = 0L,
+        dateIso: String = SpiritualJournalRepository.todayIso(),
+        surahNumber: Int,
+        surahName: String,
+        startAyah: Int,
+        endAyah: Int,
+        versesReadCount: Int,
+        notes: String = "",
+        createdAtMillis: Long = System.currentTimeMillis()
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            journalRepo.saveQuranReadingLog(
+                id = id,
+                dateIso = dateIso,
+                surahNumber = surahNumber,
+                surahName = surahName,
+                startAyah = startAyah,
+                endAyah = endAyah,
+                versesReadCount = versesReadCount,
+                notes = notes,
+                createdAtMillis = createdAtMillis
+            )
+        }
+    }
+
+    fun deleteQuranReadingLog(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            journalRepo.deleteQuranReadingLog(id)
+        }
+    }
+
+    fun saveDailyMood(dateIso: String, moodKey: String, note: String = "") {
+        viewModelScope.launch(Dispatchers.IO) {
+            journalRepo.saveDailyMood(dateIso, moodKey, note)
+        }
+    }
+
+    fun saveGoodDeed(
+        id: Long = 0L,
+        dateIso: String = SpiritualJournalRepository.todayIso(),
+        title: String,
+        details: String = "",
+        createdAtMillis: Long = System.currentTimeMillis()
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            journalRepo.saveGoodDeed(
+                id = id,
+                dateIso = dateIso,
+                title = title,
+                details = details,
+                createdAtMillis = createdAtMillis
+            )
+        }
+    }
+
+    fun deleteGoodDeed(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            journalRepo.deleteGoodDeed(id)
+        }
+    }
+
+    fun setJournalLock(enabled: Boolean, pinCode: String) {
+        journalRepo.setJournalLock(enabled, pinCode)
+    }
+
+    fun verifyJournalPin(pinInput: String): Boolean =
+        journalRepo.verifyPin(pinInput)
+
+    fun exportJournalBackupSync(): String {
+        val snap = journalSnapshot.value
+        val root = JSONObject()
+        root.put("backupType", "spiritual_journal_offline_backup")
+        root.put("exportedAtMillis", System.currentTimeMillis())
+        root.put("diaryCount", snap.diaryEntries.size)
+        root.put("personalDuasCount", snap.personalDuas.size)
+        root.put("prayerDaysCount", snap.prayerTracks.size)
+        root.put("quranLogsCount", snap.quranLogs.size)
+        root.put("goodDeedsCount", snap.goodDeeds.size)
+        return root.toString(2)
+    }
+
+    // G. Backup Export & Import (includes Spiritual Journal offline data)
+    suspend fun exportBackupJson(): String = withContext(Dispatchers.IO) {
+        val baseJson = prefsRepo.exportBackupJson()
+        runCatching {
+            val root = JSONObject(baseJson)
+            root.put("spiritual_journal", journalRepo.exportJournalJsonObject())
+            root.toString(2)
+        }.getOrDefault(baseJson)
+    }
+
+    suspend fun importBackupJson(json: String): Boolean = withContext(Dispatchers.IO) {
+        val prefsOk = prefsRepo.importBackupJson(json)
+        runCatching {
+            val root = JSONObject(json)
+            root.optJSONObject("spiritual_journal")?.let { journalObj ->
+                journalRepo.importJournalJsonObject(journalObj)
+            }
+        }
+        prefsOk
+    }
 
     private suspend fun rescheduleAndCheckNotificationsInternal() {
         val latest = prefsRepo.userPreferencesFlow.first()

@@ -173,6 +173,7 @@ fun HomeScreen(
     onOpenTasbih: () -> Unit,
     onOpenMasumeen: () -> Unit = onOpenAmal,
     onOpenIslamicCalendar: () -> Unit = onOpenMasumeen,
+    onOpenSpiritualJournal: () -> Unit = {},
     onOpenPrayerSettings: () -> Unit,
     onOpenSearch: () -> Unit = {},
     onSyncAstronomyNow: () -> Unit = {},
@@ -241,6 +242,7 @@ fun HomeScreen(
         onOpenTasbih,
         onOpenMasumeen,
         onOpenIslamicCalendar,
+        onOpenSpiritualJournal,
         onOpenPrayerSettings
     ) {
         listOf(
@@ -301,6 +303,13 @@ fun HomeScreen(
                 onClick = onOpenIslamicCalendar
             ),
             ParchmentPageItem(
+                id = "spiritual_journal",
+                scriptTitle = "روحانی ڈائری",
+                testTag = "tile_spiritual_journal",
+                useNastaliq = true,
+                onClick = onOpenSpiritualJournal
+            ),
+            ParchmentPageItem(
                 id = "settings",
                 scriptTitle = "Settings",
                 testTag = "tile_settings",
@@ -318,6 +327,7 @@ fun HomeScreen(
         onOpenNamaz,
         onOpenIslamicCalendar,
         onOpenMasumeen,
+        onOpenSpiritualJournal,
         onOpenPrayerSettings
     ) {
         listOf(
@@ -385,13 +395,13 @@ fun HomeScreen(
                 onClick = onOpenMasumeen
             ),
             ClassicGridMenuItem(
-                id = "events",
-                urduTitle = "مناسبات",
-                englishTitle = "Events",
+                id = "spiritual_journal",
+                urduTitle = "روحانی ڈائری",
+                englishTitle = "Spiritual Journal",
                 lightBorderColor = Color(0xFF1C658C),
                 darkBorderColor = Color(0xFF4FC3F7),
-                testTag = "tile_events",
-                onClick = onOpenIslamicCalendar
+                testTag = "tile_spiritual_journal",
+                onClick = onOpenSpiritualJournal
             ),
             ClassicGridMenuItem(
                 id = "settings",
@@ -1790,8 +1800,21 @@ private fun ClassicIslamicMenuCard(
     val cardBgColor = if (isDark) Color(0xFF000000) else Color(0xFFFFFFFF)
     val urduTextColor = Color(0xFFFF3030)
     val englishTextColor = if (isDark) Color(0xFFFFFFFF) else Color(0xFF111111)
-    val urduFontSize = (31f * scaleFactor).coerceIn(22f, 34f).sp
-    val urduLineHeight = (36f * scaleFactor).coerceIn(26f, 40f).sp
+    val urduFontSize = if (item.urduTitle.length > 8) {
+        (24.5f * scaleFactor).coerceIn(18.5f, 27.5f).sp
+    } else {
+        (31f * scaleFactor).coerceIn(22f, 34f).sp
+    }
+    val urduLineHeight = if (item.urduTitle.length > 8) {
+        (30f * scaleFactor).coerceIn(22f, 34f).sp
+    } else {
+        (36f * scaleFactor).coerceIn(26f, 40f).sp
+    }
+    val englishFontSize = if (item.englishTitle.length > 10) {
+        (13.2f * scaleFactor).coerceIn(11f, 14.5f).sp
+    } else {
+        (16f * scaleFactor).coerceIn(13f, 17.5f).sp
+    }
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -1844,7 +1867,6 @@ private fun ClassicIslamicMenuCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // Pure crisp white Urdu text in Dark Mode (no red glow/shadow), rich crimson in Light Mode
             Text(
                 text = item.urduTitle,
                 fontFamily = JameelNooriNastaliqFontFamily,
@@ -1861,7 +1883,7 @@ private fun ClassicIslamicMenuCard(
                 text = item.englishTitle,
                 fontFamily = FontFamily.Serif,
                 fontWeight = FontWeight.Bold,
-                fontSize = (16f * scaleFactor).coerceIn(13f, 17.5f).sp,
+                fontSize = englishFontSize,
                 color = englishTextColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1,

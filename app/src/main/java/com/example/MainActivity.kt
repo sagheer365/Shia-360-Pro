@@ -94,6 +94,7 @@ import com.example.ui.screens.MasumBiographyDetailScreen
 import com.example.ui.screens.NamazDetailScreen
 import com.example.ui.screens.SacredLibraryPagerScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SpiritualJournalScreen
 import com.example.ui.screens.SurahDetailScreen
 import com.example.ui.screens.UniversalSearchScreen
 import com.example.ui.theme.NoorAlHudaTheme
@@ -180,6 +181,56 @@ class MainActivity : ComponentActivity() {
                         pendingSearchRefineMode = false
                     }
                 )
+
+                val firstLaunchPrefs = remember {
+                    applicationContext.getSharedPreferences(
+                        "shia_app_first_launch_prefs",
+                        android.content.Context.MODE_PRIVATE
+                    )
+                }
+                var showFirstInstallAboutDialog by remember {
+                    mutableStateOf(!firstLaunchPrefs.getBoolean("has_seen_initial_about_popup", false))
+                }
+                val dismissFirstInstallAboutDialog = {
+                    firstLaunchPrefs.edit().putBoolean("has_seen_initial_about_popup", true).apply()
+                    showFirstInstallAboutDialog = false
+                }
+
+                if (showFirstInstallAboutDialog) {
+                    AlertDialog(
+                        onDismissRequest = dismissFirstInstallAboutDialog,
+                        title = {
+                            Text(
+                                text = "About Shia",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        text = {
+                            Text(
+                                text = """
+                                    Shia is your Islamic companion, bringing you closer to Allah and the teachings of Ahlul Bayt (ع). Explore the Holy Quran, Duas, Ziyarat, Islamic Calendar, and more — all in one place.
+
+                                    Our mission is to make Islamic knowledge and spirituality accessible to everyone.
+
+                                    For reporting errors or requesting new features, contact us at:
+
+                                    sagheersangi@gmail.com
+
+                                    © 2026 Shia. All Rights Reserved.
+                                """.trimIndent()
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(
+                                onClick = dismissFirstInstallAboutDialog,
+                                modifier = Modifier.testTag("first_install_about_close_button")
+                            ) {
+                                Text("Close")
+                            }
+                        }
+                    )
+                }
 
                 val activeWisdom = pendingWisdomNumber?.let { DailyWisdomRepository.getWisdomByNumber(it) }
                 if (activeWisdom != null) {
@@ -509,6 +560,9 @@ fun NoorAlHudaApp(
                                     onOpenIslamicCalendar = {
                                         navigateTop(TopNavDestination.IslamicCalendar.route)
                                     },
+                                    onOpenSpiritualJournal = {
+                                        navigateTop("spiritual_journal")
+                                    },
                                     onOpenPrayerSettings = { navigateTop(TopNavDestination.Settings.route) },
                                     onOpenSearch = { navigateTop("universal_search") },
                                     onSyncAstronomyNow = { viewModel.syncAstronomyNow() },
@@ -570,6 +624,11 @@ fun NoorAlHudaApp(
                                             is SearchNavigationTarget.Amal -> {
                                                 navController.navigate(
                                                     "amal/${Uri.encode(target.amalId)}?itemIndex=${target.itemIndex}"
+                                                )
+                                            }
+                                            is SearchNavigationTarget.AmalPdfPage -> {
+                                                navController.navigate(
+                                                    "amal_pdf/${target.pdfPageNumber}?title=${Uri.encode(target.titleUr)}&question=${Uri.encode(target.questionUr)}"
                                                 )
                                             }
                                             is SearchNavigationTarget.MasumBiography -> {
@@ -735,16 +794,28 @@ fun NoorAlHudaApp(
                                         CircularProgressIndicator()
                                     }
                                 } else {
+                                    LaunchedEffect(content.urduResearchBiographies.isEmpty()) {
+                                        if (content.urduResearchBiographies.isEmpty()) {
+                                            viewModel.ensureAmalNamazLoaded()
+                                        }
+                                    }
                                     AmalNamazHubScreen(
                                         namazGuides = content.namazGuides,
                                         amalList = content.amalList,
                                         masumeen = content.masumeen,
                                         occasions = content.occasions,
                                         preferences = uiState.preferences,
+                                        urduResearchBiographies = content.urduResearchBiographies,
+                                        urduResearchMetadata = content.urduResearchMetadata,
                                         initialTab = amalInitialTab,
                                         onBack = { navController.popBackStack() },
                                         onSelectNamaz = { id -> navController.navigate("namaz/$id") },
                                         onSelectAmal = { id -> navController.navigate("amal/$id") },
+                                        onOpenAmalPdf = { pageNum, titleUr, questionUr ->
+                                            navController.navigate(
+                                                "amal_pdf/$pageNum?title=${Uri.encode(titleUr)}&question=${Uri.encode(questionUr)}"
+                                            )
+                                        },
                                         onSelectMasum = { order -> navController.navigate("masum_bio/$order") },
                                         onIncrementTasbih = { viewModel.incrementTasbih() },
                                         onResetTasbih = { viewModel.resetTasbih() },
@@ -752,6 +823,34 @@ fun NoorAlHudaApp(
                                         onOpenSearch = { navigateTop("universal_search") }
                                     )
                                 }
+                            }
+
+                            composable(
+                                route = "amal_pdf/{pageNumber}?title={title}&question={question}",
+                                arguments = listOf(
+                                    navArgument("pageNumber") {
+                                        type = NavType.IntType
+                                        defaultValue = 16
+                                    },
+                                    navArgument("title") {
+                                        type = NavType.StringType
+                                        defaultValue = ""
+                                    },
+                                    navArgument("question") {
+                                        type = NavType.StringType
+                                        defaultValue = ""
+                                    }
+                                )
+                            ) { backStackEntry ->
+                                val pageNumber = backStackEntry.arguments?.getInt("pageNumber") ?: 16
+                                val title = backStackEntry.arguments?.getString("title").orEmpty()
+                                val question = backStackEntry.arguments?.getString("question").orEmpty()
+                                com.example.ui.screens.AmalPdfViewerScreen(
+                                    initialPageNumber = pageNumber,
+                                    selectedTitle = title,
+                                    selectedQuestion = question,
+                                    onBack = { navController.popBackStack() }
+                                )
                             }
 
                             composable(
@@ -767,10 +866,23 @@ fun NoorAlHudaApp(
                                 val order = backStackEntry.arguments?.getInt("masumOrder") ?: 1
                                 val section = backStackEntry.arguments?.getString("section").orEmpty()
                                 val bio = content.masumeenBiographies.firstOrNull { it.order == order }
+                                val urduResearchBio = remember(bio, content.urduResearchBiographies) {
+                                    if (bio != null) {
+                                        viewModel.matchUrduResearchForBiography(bio, content.urduResearchBiographies)
+                                    } else {
+                                        null
+                                    }
+                                }
                                 if (bio != null) {
+                                    LaunchedEffect(content.urduResearchBiographies.isEmpty()) {
+                                        if (content.urduResearchBiographies.isEmpty()) {
+                                            viewModel.ensureAmalNamazLoaded()
+                                        }
+                                    }
                                     MasumBiographyDetailScreen(
                                         biography = bio,
                                         preferences = uiState.preferences,
+                                        urduResearchBiography = urduResearchBio,
                                         initialSectionKey = section,
                                         onBack = { navController.popBackStack() },
                                         onAdjustFont = { viewModel.adjustArabicFontSize(it) }
@@ -866,6 +978,48 @@ fun NoorAlHudaApp(
                                     onSetEventNotify3Days = { viewModel.setEventNotify3DaysBefore(it) },
                                     onSetEventNotify7Days = { viewModel.setEventNotify7DaysBefore(it) },
                                     onSetEventLanguage = { viewModel.setEventNotificationLanguage(it) }
+                                )
+                            }
+
+                            composable("spiritual_journal") {
+                                val journalSnap by viewModel.journalSnapshot.collectAsStateWithLifecycle()
+                                LaunchedEffect(content.surahs.isEmpty()) {
+                                    if (content.surahs.isEmpty()) {
+                                        viewModel.ensureQuranLoaded()
+                                    }
+                                }
+                                SpiritualJournalScreen(
+                                    snapshot = journalSnap,
+                                    surahs = content.surahs,
+                                    onBack = { navController.popBackStack() },
+                                    onSaveDiaryEntry = { id, title, body, mood, dateIso, createdAt ->
+                                        viewModel.saveDiaryEntry(id, title, body, mood, dateIso, createdAt)
+                                    },
+                                    onDeleteDiaryEntry = { viewModel.deleteDiaryEntry(it) },
+                                    onSavePersonalDua = { id, title, arabic, personal, cat, fav, createdAt ->
+                                        viewModel.savePersonalDua(id, title, arabic, personal, cat, fav, createdAt)
+                                    },
+                                    onTogglePersonalDuaFavorite = { viewModel.togglePersonalDuaFavorite(it) },
+                                    onDeletePersonalDua = { viewModel.deletePersonalDua(it) },
+                                    onSetPrayerCompleted = { dateIso, prayer, done ->
+                                        viewModel.setPrayerCompleted(dateIso, prayer, done)
+                                    },
+                                    onSaveQuranLog = { id, dateIso, sNum, sName, sAyah, eAyah, cnt, notes, createdAt ->
+                                        viewModel.saveQuranReadingLog(id, dateIso, sNum, sName, sAyah, eAyah, cnt, notes, createdAt)
+                                    },
+                                    onDeleteQuranLog = { viewModel.deleteQuranReadingLog(it) },
+                                    onSaveDailyMood = { dateIso, mood, note ->
+                                        viewModel.saveDailyMood(dateIso, mood, note)
+                                    },
+                                    onSaveGoodDeed = { id, dateIso, title, details, createdAt ->
+                                        viewModel.saveGoodDeed(id, dateIso, title, details, createdAt)
+                                    },
+                                    onDeleteGoodDeed = { viewModel.deleteGoodDeed(it) },
+                                    onSetJournalLock = { enabled, pin ->
+                                        viewModel.setJournalLock(enabled, pin)
+                                    },
+                                    onVerifyPin = { viewModel.verifyJournalPin(it) },
+                                    onExportJournalBackup = { viewModel.exportJournalBackupSync() }
                                 )
                             }
 

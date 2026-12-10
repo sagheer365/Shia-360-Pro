@@ -15,15 +15,22 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         SearchIndexMetaEntity::class,
         SearchHistoryEntity::class,
         PendingSearchEntity::class,
-        OfflineDiscoveredTopicEntity::class
+        OfflineDiscoveredTopicEntity::class,
+        JournalDiaryEntity::class,
+        PersonalDuaEntity::class,
+        DailyPrayerTrackEntity::class,
+        QuranReadingLogEntity::class,
+        DailyMoodEntity::class,
+        GoodDeedEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class ShiaAppDatabase : RoomDatabase() {
     abstract fun astronomicalForecastDao(): AstronomicalForecastDao
     abstract fun searchDao(): SearchDao
     abstract fun smartDiscoveryDao(): SmartDiscoveryDao
+    abstract fun spiritualJournalDao(): SpiritualJournalDao
 
     companion object {
         @Volatile
@@ -161,6 +168,106 @@ abstract class ShiaAppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Schema version 5 aligned table metadata
+            }
+        }
+
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `journal_diary_entries` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `content` TEXT NOT NULL,
+                        `moodKey` TEXT NOT NULL,
+                        `dateIso` TEXT NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_journal_diary_entries_dateIso` ON `journal_diary_entries` (`dateIso`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_journal_diary_entries_createdAtMillis` ON `journal_diary_entries` (`createdAtMillis`)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `personal_duas` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `arabicText` TEXT NOT NULL,
+                        `personalText` TEXT NOT NULL,
+                        `category` TEXT NOT NULL,
+                        `isFavorite` INTEGER NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_personal_duas_updatedAtMillis` ON `personal_duas` (`updatedAtMillis`)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `daily_prayer_tracker` (
+                        `dateIso` TEXT NOT NULL,
+                        `fajrCompleted` INTEGER NOT NULL,
+                        `dhuhrCompleted` INTEGER NOT NULL,
+                        `asrCompleted` INTEGER NOT NULL,
+                        `maghribCompleted` INTEGER NOT NULL,
+                        `ishaCompleted` INTEGER NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`dateIso`)
+                    )
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `quran_reading_logs` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `dateIso` TEXT NOT NULL,
+                        `surahNumber` INTEGER NOT NULL,
+                        `surahName` TEXT NOT NULL,
+                        `startAyah` INTEGER NOT NULL,
+                        `endAyah` INTEGER NOT NULL,
+                        `versesReadCount` INTEGER NOT NULL,
+                        `notes` TEXT NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_quran_reading_logs_dateIso` ON `quran_reading_logs` (`dateIso`)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `daily_mood_logs` (
+                        `dateIso` TEXT NOT NULL,
+                        `moodKey` TEXT NOT NULL,
+                        `note` TEXT NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`dateIso`)
+                    )
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `daily_good_deeds` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `dateIso` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `details` TEXT NOT NULL,
+                        `createdAtMillis` INTEGER NOT NULL,
+                        `updatedAtMillis` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_daily_good_deeds_dateIso` ON `daily_good_deeds` (`dateIso`)")
+            }
+        }
+
         fun getInstance(context: Context): ShiaAppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -168,7 +275,7 @@ abstract class ShiaAppDatabase : RoomDatabase() {
                     ShiaAppDatabase::class.java,
                     "shia_astronomical_cache.db"
                 )
-                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }

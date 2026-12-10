@@ -1664,12 +1664,23 @@ fun SettingsScreen(
 
                         OutlinedButton(
                             onClick = {
-                                showAboutDialog = "Shia 360 Pro v1.0.0\n100% Offline Shia Ithna Ashari Quran, Dua, Ziyarat, Ja'fari Prayer Times & 14 Masumeen (ع) Calendar.\nPrivacy: Zero tracking, all data stored locally on device."
+                                showAboutDialog = """
+                                    Shia is your Islamic companion, bringing you closer to Allah and the teachings of Ahlul Bayt (ع). Explore the Holy Quran, Duas, Ziyarat, Islamic Calendar, and more — all in one place.
+
+                                    Our mission is to make Islamic knowledge and spirituality accessible to everyone.
+
+                                    For reporting errors or requesting new features, contact us at:
+
+                                    sagheersangi@gmail.com
+
+                                    © 2026 Shia. All Rights Reserved.
+                                """.trimIndent()
                             },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                             modifier = Modifier
                                 .weight(0.75f)
                                 .height(34.dp)
+                                .testTag("about_button")
                         ) {
                             Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
@@ -1892,7 +1903,7 @@ fun SettingsScreen(
             onDismissRequest = { showAboutDialog = null },
             title = {
                 Text(
-                    text = "Shia 360 Pro",
+                    text = "About Shia",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )

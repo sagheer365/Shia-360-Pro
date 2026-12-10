@@ -64,7 +64,12 @@ class UniversalSearchRepository(
         SearchSuggestionItem("Ziyarat Ashura", "Salutation to Imam Hussain (ع)", true),
         SearchSuggestionItem("Dua Tawassul", "Supplication through the 14 Masumeen (ع)", true),
         SearchSuggestionItem("Hadith-e-Kisa", "Tradition of the Cloak (حدیثِ کساء)", true),
-        SearchSuggestionItem("14 Masumeen", "Complete biographies & Hadith of Infallibles", true)
+        SearchSuggestionItem("14 Masumeen", "Complete biographies & Hadith of Infallibles", true),
+        SearchSuggestionItem("Safar mein roza?", "مسافر کے روزے کا حکم • Verified Masala (Page 321)", true),
+        SearchSuggestionItem("Musafir ka roza", "حکمِ روزہ در سفر • توضیح المسائل", true),
+        SearchSuggestionItem("Agar safar mein hon tu roza rakh sakty hain?", "Natural language Fiqh search • Verified Masala", true),
+        SearchSuggestionItem("سفر میں روزہ رکھ سکتے ہیں؟", "مسافر کے روزوں کے احکام • مسئلہ ۱۷۲۳", true),
+        SearchSuggestionItem("احکام تقلید", "توضیح المسائل • مسائل ۱ تا ۱۴ (PDF صفحہ ۱۶)", true)
     )
 
     private val normalizedPhraseCatalog: List<Pair<SearchSuggestionItem, String>> by lazy {
@@ -484,6 +489,40 @@ class UniversalSearchRepository(
                 )
                 chunkStart = chunkEnd
             }
+
+            // Index "Urdu Translation 2" paragraphs for Duas that carry a second Urdu translation
+            if (com.example.data.repository.DuaUrduTranslationRepository.hasSecondUrduTranslation(entry.id)) {
+                val structuredUr2 = com.example.data.repository.DuaUrduTranslationRepository.getStructuredUrduForEntry(appContext, entry.id)
+                if (structuredUr2 != null && structuredUr2.paragraphs.isNotEmpty()) {
+                    val paraChunkSize = 6
+                    var pStart = 0
+                    while (pStart < structuredUr2.paragraphs.size) {
+                        val pEnd = minOf(pStart + paraChunkSize, structuredUr2.paragraphs.size)
+                        val chunkParas = structuredUr2.paragraphs.subList(pStart, pEnd)
+                        val ur2Joined = chunkParas.joinToString(" ") { it.text }
+                        addDoc(
+                            buildDoc(
+                                docKey = "dz_${entry.id}_ur2_$pStart",
+                                category = cat,
+                                titleEn = "${entry.title} — Urdu Translation 2",
+                                titleAr = entry.arabicTitle,
+                                titleUr = "${entry.urduTitle.ifBlank { entry.title }} • اردو ترجمہ 2",
+                                bodyText = "${entry.title} ${entry.urduTitle} Urdu Translation 2 اردو ترجمہ 2 — $ur2Joined",
+                                arabicText = entry.arabicTitle,
+                                urduTranslation = ur2Joined.take(420),
+                                englishTranslation = "Urdu Translation 2 • ${entry.title}",
+                                referenceLabel = "${entry.title} • Urdu Translation 2 (${entry.source})",
+                                targetType = "DUA_ZIARAT",
+                                targetId = entry.id,
+                                targetSubIndex = pStart,
+                                targetSectionKey = "URDU_2",
+                                tokenPool = tokenPool
+                            )
+                        )
+                        pStart = pEnd
+                    }
+                }
+            }
         }
 
         // 4. All Namaz Guides (overview + steps)
@@ -559,7 +598,7 @@ class UniversalSearchRepository(
             }
         }
 
-        // 5. All Amaal (overview + items)
+        // 5. All Amaal: Existing Amaal guides + Extracted 15-page Tozih ul Masail PDF Index
         for (amal in amalNamaz.amalList) {
             val overviewUrdu = listOf(
                 amal.urduTiming,
@@ -583,7 +622,8 @@ class UniversalSearchRepository(
                     targetType = "AMAAL",
                     targetId = amal.id,
                     targetSubIndex = -1,
-                    targetSectionKey = "OVERVIEW"
+                    targetSectionKey = "OVERVIEW",
+                    tokenPool = tokenPool
                 )
             )
             amal.items.forEachIndexed { idx, item ->
@@ -616,10 +656,58 @@ class UniversalSearchRepository(
                         targetType = "AMAAL",
                         targetId = amal.id,
                         targetSubIndex = idx,
-                        targetSectionKey = "ITEM"
+                        targetSectionKey = "ITEM",
+                        tokenPool = tokenPool
                     )
                 )
             }
+        }
+
+        val amalTozihItems = com.example.data.AmalTozihRepository.loadAllItems(appContext)
+        for (item in amalTozihItems) {
+            addDoc(
+                buildDoc(
+                    docKey = "amal_tozih_${item.id}",
+                    category = SearchCategory.AMAAL,
+                    titleEn = item.question,
+                    titleAr = "",
+                    titleUr = "عنوان: ${item.title}",
+                    bodyText = "${item.title} — ${item.question} — ${item.answer} — صفحہ ${item.pdfPageNumber}",
+                    arabicText = "",
+                    urduTranslation = item.answer,
+                    englishTranslation = "PDF Page ${item.pdfPageNumber} • ${item.category}",
+                    referenceLabel = "PDF صفحہ نمبر ${item.pdfPageNumber}",
+                    targetType = "AMAL_PDF_PAGE",
+                    targetId = item.id,
+                    targetSubIndex = item.pdfPageNumber,
+                    targetSectionKey = item.title,
+                    tokenPool = tokenPool
+                )
+            )
+        }
+
+        // 5b. Verified Islamic Masail (Ayatollah Sayyid Ali al-Sistani — Tozih ul Masail & authenticated rulings)
+        val verifiedMasail = com.example.data.VerifiedMasailRepository.loadAllVerifiedMasail(appContext)
+        for (masala in verifiedMasail) {
+            addDoc(
+                buildDoc(
+                    docKey = "verified_masala_${masala.id}",
+                    category = SearchCategory.MASAIL,
+                    titleEn = masala.originalQuestion,
+                    titleAr = "",
+                    titleUr = "${masala.chapter} • ${masala.masalaNumber}",
+                    bodyText = "${masala.chapter} — ${masala.masalaNumber} — ${masala.originalQuestion} — ${masala.verifiedAnswer} — ${masala.searchAliases} — ${masala.bookName} — صفحہ ${masala.pageNumber}",
+                    arabicText = "",
+                    urduTranslation = masala.verifiedAnswer,
+                    englishTranslation = "${masala.bookName} • ${masala.sourceName} • PDF Page ${masala.pageNumber}",
+                    referenceLabel = "${masala.masalaNumber} • PDF صفحہ ${masala.pageNumber} (${masala.verificationStatus})",
+                    targetType = "VERIFIED_MASALA",
+                    targetId = masala.id,
+                    targetSubIndex = masala.pageNumber,
+                    targetSectionKey = masala.chapter,
+                    tokenPool = tokenPool
+                )
+            )
         }
 
         // 6 & 7. 14 Masumeen Biographies + Historical Events + Teachings + Hadith
@@ -1318,6 +1406,130 @@ class UniversalSearchRepository(
                 }
             }
 
+            // Also run direct Urdu partial-word / title / question / answer matching on the 15-page Amal PDF dataset
+            val directAmalMatches = com.example.data.AmalTozihRepository.searchExtractedItems(appContext, trimmed)
+            directAmalMatches.forEachIndexed { rankIdx, item ->
+                val docKey = "amal_tozih_${item.id}"
+                if (!seenDocKeys.contains(docKey)) {
+                    val score = (2_600 - rankIdx * 25).coerceAtLeast(1_500)
+                    val ready = UniversalSearchResult(
+                        docKey = docKey,
+                        category = SearchCategory.AMAAL,
+                        titleEn = item.question,
+                        titleAr = "",
+                        titleUr = "عنوان: ${item.title}",
+                        previewSnippet = item.answer,
+                        referenceLabel = "PDF صفحہ نمبر ${item.pdfPageNumber}",
+                        matchedTerms = listOf(trimmed),
+                        matchType = MatchType.EXACT_PHRASE,
+                        relevanceScore = score,
+                        target = SearchNavigationTarget.AmalPdfPage(
+                            itemId = item.id,
+                            pdfPageNumber = item.pdfPageNumber,
+                            titleUr = item.title,
+                            questionUr = item.question
+                        ),
+                        urduTranslation = item.answer,
+                        englishTranslation = "PDF Page ${item.pdfPageNumber} • ${item.category}",
+                        masalaBookName = "توضیح المسائل (اردو) — آیت اللہ العظمیٰ سید علی حسینی سیستانی",
+                        masalaChapter = item.title,
+                        masalaPdfPageNumber = item.pdfPageNumber,
+                        masalaVerificationStatus = "Verified"
+                    )
+                    candidates.add(
+                        RankedSearchCandidate(
+                            relevanceScore = score,
+                            matchType = MatchType.EXACT_PHRASE,
+                            category = SearchCategory.AMAAL,
+                            surahNumber = null,
+                            ayahNumber = null,
+                            parentId = item.title,
+                            subIndex = item.pdfPageNumber,
+                            sectionKey = item.title,
+                            isSummaryDoc = false,
+                            isDirectQuranTier = false,
+                            preBuiltResult = ready
+                        )
+                    )
+                    seenDocKeys.add(docKey)
+                }
+            }
+
+            // Natural language & multilingual matching across Verified Masail (Urdu, Roman Urdu, English)
+            val allVerifiedMasail = com.example.data.VerifiedMasailRepository.loadAllVerifiedMasail(appContext)
+            val masailSearchTerms = (meaningfulRawTokens + expandedForConcepts).filter { it.length >= 2 }.toSet()
+            val scoredMasail = allVerifiedMasail.mapNotNull { masala ->
+                val normCombined = SearchTextNormalizer.normalizeForSearch(
+                    "${masala.chapter} ${masala.masalaNumber} ${masala.originalQuestion} ${masala.verifiedAnswer} ${masala.searchAliases}"
+                )
+                var mScore = 0
+                if (effectiveNormQuery.length >= 3 && normCombined.contains(effectiveNormQuery)) {
+                    mScore += 2_800
+                }
+                var meaningfulHits = 0
+                for (rawTok in meaningfulRawTokens) {
+                    val tokEquivs = SearchTextNormalizer.expandMultilingualTokens(listOf(rawTok))
+                    if (tokEquivs.any { eq -> eq.length >= 2 && normCombined.contains(eq) }) {
+                        meaningfulHits++
+                        mScore += 420
+                    }
+                }
+                if (meaningfulRawTokens.isNotEmpty() && meaningfulHits == meaningfulRawTokens.size) {
+                    mScore += 1_400
+                } else if (meaningfulRawTokens.size >= 2 && meaningfulHits < 2 && mScore < 2_000) {
+                    mScore = 0
+                }
+                if (mScore > 0) masala to mScore else null
+            }.sortedByDescending { it.second }.take(20)
+
+            for ((masala, mScore) in scoredMasail) {
+                val docKey = "verified_masala_${masala.id}"
+                seenDocKeys.add(docKey)
+                val ready = UniversalSearchResult(
+                    docKey = docKey,
+                    category = SearchCategory.MASAIL,
+                    titleEn = masala.originalQuestion,
+                    titleAr = "",
+                    titleUr = "${masala.chapter} • ${masala.masalaNumber}",
+                    previewSnippet = masala.verifiedAnswer,
+                    referenceLabel = "${masala.masalaNumber} • PDF صفحہ ${masala.pageNumber}",
+                    matchedTerms = masailSearchTerms.take(6),
+                    matchType = if (mScore >= 2_500) MatchType.EXACT_PHRASE else MatchType.SEMANTIC_CONCEPT,
+                    relevanceScore = mScore,
+                    target = SearchNavigationTarget.AmalPdfPage(
+                        itemId = masala.id,
+                        pdfPageNumber = masala.pageNumber,
+                        titleUr = masala.chapter,
+                        questionUr = masala.originalQuestion
+                    ),
+                    urduTranslation = masala.verifiedAnswer,
+                    englishTranslation = "${masala.bookName} • ${masala.sourceName} • PDF Page ${masala.pageNumber}",
+                    masalaSourceName = masala.sourceName,
+                    masalaBookName = masala.bookName,
+                    masalaChapter = masala.chapter,
+                    masalaNumberLabel = masala.masalaNumber,
+                    masalaPdfPageNumber = masala.pageNumber,
+                    masalaOfficialUrl = masala.officialSourceUrl,
+                    masalaVerificationStatus = masala.verificationStatus
+                )
+                candidates.removeAll { it.idxDoc?.docKey == docKey }
+                candidates.add(
+                    RankedSearchCandidate(
+                        relevanceScore = mScore,
+                        matchType = ready.matchType,
+                        category = SearchCategory.MASAIL,
+                        surahNumber = null,
+                        ayahNumber = null,
+                        parentId = masala.chapter,
+                        subIndex = masala.pageNumber,
+                        sectionKey = masala.chapter,
+                        isSummaryDoc = false,
+                        isDirectQuranTier = false,
+                        preBuiltResult = ready
+                    )
+                )
+            }
+
             val totalMatchedQuranVerses = candidates.count {
                 it.category == SearchCategory.QURAN_AYAT && it.sectionKey != "SURAH_META"
             }
@@ -1772,7 +1984,8 @@ class UniversalSearchRepository(
                 SearchCategory.DUAS,
                 SearchCategory.ZIARAT,
                 SearchCategory.NAMAZ,
-                SearchCategory.AMAAL -> {
+                SearchCategory.AMAAL,
+                SearchCategory.MASAIL -> {
                     val parentBestScore = HashMap<String, Int>(catList.size)
                     for (c in catList) {
                         val cur = parentBestScore[c.parentId] ?: Int.MIN_VALUE
@@ -1876,6 +2089,11 @@ class UniversalSearchRepository(
                 relatedReferences = topicRelatedByKey[key].orEmpty()
             )
         } else {
+            val verifiedMasala = if (idxDoc.targetType == "VERIFIED_MASALA") {
+                com.example.data.VerifiedMasailRepository.findById(appContext, idxDoc.targetId)
+            } else {
+                null
+            }
             UniversalSearchResult(
                 docKey = idxDoc.docKey,
                 category = category,
@@ -1890,7 +2108,14 @@ class UniversalSearchRepository(
                 target = target,
                 arabicText = idxDoc.arabicText,
                 urduTranslation = idxDoc.urduTranslation,
-                englishTranslation = idxDoc.englishTranslation
+                englishTranslation = idxDoc.englishTranslation,
+                masalaSourceName = verifiedMasala?.sourceName.orEmpty(),
+                masalaBookName = verifiedMasala?.bookName.orEmpty(),
+                masalaChapter = verifiedMasala?.chapter.orEmpty(),
+                masalaNumberLabel = verifiedMasala?.masalaNumber.orEmpty(),
+                masalaPdfPageNumber = verifiedMasala?.pageNumber,
+                masalaOfficialUrl = verifiedMasala?.officialSourceUrl.orEmpty(),
+                masalaVerificationStatus = verifiedMasala?.verificationStatus.orEmpty()
             )
         }
     }
@@ -2072,6 +2297,7 @@ class UniversalSearchRepository(
                 val hasAsciiMatch = matchedTerms.any { term -> term.any { it in 'a'..'z' } }
                 val hasUrduScriptMatch = matchedTerms.any { term -> term.any { it in '\u0600'..'\u06FF' } }
                 val prefTab = when {
+                    doc.targetSectionKey == "URDU_2" -> "URDU_2"
                     hasAsciiMatch && !hasUrduScriptMatch -> "ENGLISH"
                     else -> ""
                 }
@@ -2085,6 +2311,24 @@ class UniversalSearchRepository(
                 namazId = doc.targetId,
                 stepIndex = doc.targetSubIndex
             )
+            "AMAL_PDF_PAGE" -> {
+                val item = com.example.data.AmalTozihRepository.findById(appContext, doc.targetId)
+                SearchNavigationTarget.AmalPdfPage(
+                    itemId = doc.targetId,
+                    pdfPageNumber = item?.pdfPageNumber ?: doc.targetSubIndex.coerceAtLeast(1),
+                    titleUr = item?.title ?: doc.targetSectionKey,
+                    questionUr = item?.question ?: doc.titleEn
+                )
+            }
+            "VERIFIED_MASALA" -> {
+                val masala = com.example.data.VerifiedMasailRepository.findById(appContext, doc.targetId)
+                SearchNavigationTarget.AmalPdfPage(
+                    itemId = doc.targetId,
+                    pdfPageNumber = masala?.pageNumber ?: doc.targetSubIndex.coerceAtLeast(1),
+                    titleUr = masala?.chapter ?: doc.targetSectionKey,
+                    questionUr = masala?.originalQuestion ?: doc.titleEn
+                )
+            }
             "AMAAL" -> SearchNavigationTarget.Amal(
                 amalId = doc.targetId,
                 itemIndex = doc.targetSubIndex
@@ -2207,7 +2451,7 @@ class UniversalSearchRepository(
         val totalSteps = namazGuides.sumOf { it.steps.size }
         val totalAmalItems = amalList.sumOf { it.items.size }
         val totalHadith = biographies.sumOf { it.famous_hadith.size }
-        return "v5_${surahs.size}_${totalAyahs}_${duaZiarat.size}_${totalVerses}_${namazGuides.size}_${totalSteps}_${amalList.size}_${totalAmalItems}_${biographies.size}_${totalHadith}_${eventsCount}_$occasionsCount"
+        return "v8_${surahs.size}_${totalAyahs}_${duaZiarat.size}_${totalVerses}_${namazGuides.size}_${totalSteps}_${amalList.size}_${totalAmalItems}_${biographies.size}_${totalHadith}_${eventsCount}_$occasionsCount"
     }
 
     private class ResolvedTokenBuckets(

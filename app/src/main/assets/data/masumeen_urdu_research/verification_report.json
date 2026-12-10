@@ -1,0 +1,145 @@
+{
+  "project_title_ur": "چودہ معصومین علیہم السلام — رپورٹِ تصدیق و معیارِ تحقیق (Verification & Quality Control Report)",
+  "verification_timestamp": "2026-12-09",
+  "overall_status": "VERIFIED_AND_COMPLETE",
+  "quality_control_checks": {
+    "valid_utf8_json_syntax": true,
+    "urdu_only_academic_language": true,
+    "total_personalities_verified": 14,
+    "all_16_required_chapters_present_in_each_file": true,
+    "total_chapters_verified": 224,
+    "no_placeholder_or_truncated_text": true,
+    "no_duplicate_chapter_content": true,
+    "disputed_dates_explicitly_annotated": true,
+    "sayings_include_classical_source_attributions": true,
+    "copyright_compliant_original_urdu_prose": true
+  },
+  "personality_verification_log": [
+    {
+      "order": 1,
+      "id": "prophet_muhammad",
+      "file": "01_prophet_muhammad.json",
+      "chapters_count": 16,
+      "references_count": 7,
+      "disputed_dates_noted_ur": "عام الفیل میں 17 ربیع الاول (مشہور شیعہ قول بہ روایتِ شیخ کلینی و شیخ مفید) بمقابلہ 12 ربیع الاول (بعض دیگر اقوال) کی وضاحت درج ہے۔",
+      "status": "verified_historical_sources"
+    },
+    {
+      "order": 2,
+      "id": "fatimah_al_zahra",
+      "file": "02_fatimah_al_zahra.json",
+      "chapters_count": 16,
+      "references_count": 7,
+      "disputed_dates_noted_ur": "سالِ ولادت (بعثت کے پانچویں سال) اور تاریخِ شہادت میں ایامِ فاطمیہ کی دو مشہور روایات (75 دن بعد از رحلتِ نبویؐ بمطابق 13 جمادی الاول اور 95 دن بعد بمطابق 3 جمادی الثانی 11 ہجری) نیز مقامِ دفن کے مخفی ہونے کی تاریخی تفصیل درج ہے۔",
+      "status": "verified_historical_sources"
+    },
+    {
+      "order": 3,
+      "id": "imam_ali",
+      "file": "03_imam_ali.json",
+      "chapters_count": 16,
+      "references_count": 7,
+      "disputed_dates_noted_ur": "13 رجب المرجب 30 عام الفیل کو خانہ کعبہ کے اندر ولادت (متواتر واقعہ) اور 19 رمضان ضربت و 21 رمضان 40 ہجری شہادت کی مستند تفصیل مع نہج البلاغہ کے حوالہ جات درج ہے۔",
+      "status": "verified_historical_sources"
+    },
+    {
+      "order": 4,
+      "id": "imam_hasan",
+      "file": "04_imam_hasan.json",
+      "chapters_count": 16,
+      "references_count": 7,
+      "disputed_dates_noted_ur": "15 رمضان 3 ہجری ولادت اور شہادت کی تاریخ میں 28 صفر المظفر 50 ہجری (مشہور قولِ شیخ مفید و طبرسی) اور 7 صفر المظفر 50 ہجری دونوں اقوال کی صراحت درج ہے۔",
+      "status": "verified_historical_sources"
+    },
+    {
+      "order": 5,
+      "id": "imam_husayn",
+      "file": "05_imam_husayn.json",
+      "chapters_count": 16,
+      "references_count": 7,
+      "disputed_dates_noted_ur": "3 شعبان 4 ہجری ولادت اور 10 محرم الحرام 61 ہجری عاشورائے حسینی کے مستند تاریخی واقعات کتاب الارشاد اور لہوف کی روشنی میں درج ہیں۔",
+      "status": "verified_historical_sources"
+    },
+    {
+      "order": 6,
+      "id": "imam_zayn_al_abidin",
+      "file": "06_imam_zayn_al_abidin.json",
+      "chapters_count": 16,
+      "references_count": 7,
+      "disputed_dates_noted_ur": "ولادت میں 5 شعبان 38 ہجری اور 15 جمادی الاول 38 ہجری کے دونوں اقوال، اور شہادت میں 25 محرم الحرام 95 ہجری (اور 18 محرم 94/95 ہجری کا قول) مع صحیفہ سجادیہ و رسالۃ الحقوق کے حوالہ جات درج ہیں۔",
+      "status": "verified_historical_sources"
+    },
+    {
+      "order": 7,
+      "id": "imam_muhammad_al_baqir",
+      "file": "07_imam_muhammad_al_baqir.json",
+      "chapters_count": 16,
+      "references_count": 6,
+      "disputed_dates_noted_ur": "ولادت میں یکم رجب 57 ہجری (مشہور قول) اور 3 صفر 57 ہجری کا قول، اور شہادت میں 7 ذی الحجہ 114 ہجری کی تفصیل درج ہے۔",
+      "status": "verified_historical_sources"
+    },
+    {
+      "order": 8,
+      "id": "imam_jafar_al_sadiq",
+      "file": "08_imam_jafar_al_sadiq.json",
+      "chapters_count": 16,
+      "references_count": 7,
+      "disputed_dates_noted_ur": "17 ربیع الاول 83 ہجری ولادت (اور بعض روایات میں 80 ہجری کا ذکر) اور 25 شوال 148 ہجری شہادت کی مستند تفصیل درج ہے۔",
+      "status": "verified_historical_sources"
+    },
+    {
+      "order": 9,
+      "id": "imam_musa_al_kazim",
+      "file": "09_imam_musa_al_kazim.json",
+      "chapters_count": 16,
+      "references_count": 6,
+      "disputed_dates_noted_ur": "7 صفر 128 ہجری (بمقامِ ابواء) ولادت اور 25 رجب 183 ہجری بغداد میں سندی بن شاہک کے قید خانے میں شہادت کی مستند تفصیل درج ہے۔",
+      "status": "verified_historical_sources"
+    },
+    {
+      "order": 10,
+      "id": "imam_ali_al_ridha",
+      "file": "10_imam_ali_al_ridha.json",
+      "chapters_count": 16,
+      "references_count": 7,
+      "disputed_dates_noted_ur": "11 ذوالقعدہ 148 ہجری ولادت اور آخرِ صفر (29 یا 30 صفر) 203 ہجری (نیز بعض اقوال میں 17 صفر) طوس میں شہادت کی تفصیل درج ہے۔",
+      "status": "verified_historical_sources"
+    },
+    {
+      "order": 11,
+      "id": "imam_muhammad_al_jawad",
+      "file": "11_imam_muhammad_al_jawad.json",
+      "chapters_count": 16,
+      "references_count": 6,
+      "disputed_dates_noted_ur": "10 رجب 195 ہجری (قولِ شیخ طوسی در مصباح المتہجد) اور ماہِ رمضان 195 ہجری (قولِ کلینی و مفید) دونوں کی صراحت، اور آخرِ ذوالقعدہ 220 ہجری شہادت کی تفصیل درج ہے۔",
+      "status": "verified_historical_sources"
+    },
+    {
+      "order": 12,
+      "id": "imam_ali_al_hadi",
+      "file": "12_imam_ali_al_hadi.json",
+      "chapters_count": 16,
+      "references_count": 7,
+      "disputed_dates_noted_ur": "15 ذی الحجہ 212 ہجری (اور 2 یا 5 رجب 212/214 ہجری کے اقوال) بمقامِ صریا ولادت اور 3 رجب 254 ہجری سامراء میں شہادت کی تفصیل درج ہے۔",
+      "status": "verified_historical_sources"
+    },
+    {
+      "order": 13,
+      "id": "imam_hasan_al_askari",
+      "file": "13_imam_hasan_al_askari.json",
+      "chapters_count": 16,
+      "references_count": 7,
+      "disputed_dates_noted_ur": "8 یا 10 ربیع الثانی 232 ہجری ولادت اور 8 ربیع الاول 260 ہجری سامراء میں شہادت کی مستند تفصیل درج ہے۔",
+      "status": "verified_historical_sources"
+    },
+    {
+      "order": 14,
+      "id": "imam_muhammad_al_mahdi",
+      "file": "14_imam_muhammad_al_mahdi.json",
+      "chapters_count": 16,
+      "references_count": 8,
+      "disputed_dates_noted_ur": "15 شعبان المعظم 255 ہجری بمقامِ سامراء ولادت، غیبتِ صغریٰ (260 تا 329 ہجری — نوابِ اربعہ) اور غیبتِ کبریٰ (329 ہجری تا حال) کے مستند توقیعاتی حوالہ جات درج ہیں۔",
+      "status": "verified_historical_sources"
+    }
+  ]
+}

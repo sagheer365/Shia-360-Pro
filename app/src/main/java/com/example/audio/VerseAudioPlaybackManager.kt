@@ -686,7 +686,9 @@ object VerseAudioPlaybackManager {
                 val wavCacheDir = File(app.filesDir, "dua_paragraph_wav_cache").apply {
                     if (!exists()) mkdirs()
                     listFiles()?.forEach { f ->
-                        if (!f.name.startsWith("p_v18_")) runCatching { f.delete() }
+                        if (!f.name.startsWith("p_v18_") && !f.name.startsWith("p_v7_")) {
+                            runCatching { f.delete() }
+                        }
                     }
                 }
                 val genderTag = OfflineMisharyReciter.voiceGenderState.value.name
@@ -723,7 +725,9 @@ object VerseAudioPlaybackManager {
                 val wavCacheDir = File(app.filesDir, "dua_paragraph_wav_cache").apply {
                     if (!exists()) mkdirs()
                     listFiles()?.forEach { f ->
-                        if (!f.name.startsWith("p_v7_")) runCatching { f.delete() }
+                        if (!f.name.startsWith("p_v18_") && !f.name.startsWith("p_v7_")) {
+                            runCatching { f.delete() }
+                        }
                     }
                 }
                 val items = mutableListOf<MediaItem>()
@@ -770,11 +774,21 @@ object VerseAudioPlaybackManager {
             val cacheDir = File(app.filesDir, "media3_audio_cache").apply {
                 if (!exists()) mkdirs()
             }
-            val created = SimpleCache(
-                cacheDir,
-                LeastRecentlyUsedCacheEvictor(MAX_CACHE_BYTES),
-                StandaloneDatabaseProvider(app)
-            )
+            val created = runCatching {
+                SimpleCache(
+                    cacheDir,
+                    LeastRecentlyUsedCacheEvictor(MAX_CACHE_BYTES),
+                    StandaloneDatabaseProvider(app)
+                )
+            }.getOrElse {
+                runCatching { cacheDir.deleteRecursively() }
+                runCatching { cacheDir.mkdirs() }
+                SimpleCache(
+                    cacheDir,
+                    LeastRecentlyUsedCacheEvictor(MAX_CACHE_BYTES),
+                    StandaloneDatabaseProvider(app)
+                )
+            }
             simpleCache = created
             return created
         }

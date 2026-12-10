@@ -2,9 +2,11 @@ package com.example.data.repository
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -21,12 +23,16 @@ import com.example.data.model.QuranTafsirSelection
 import com.example.data.model.ThemeMode
 import com.example.data.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val Context.noorDataStore: DataStore<Preferences> by preferencesDataStore(name = "noor_al_huda_prefs")
+private val Context.noorDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "noor_al_huda_prefs",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+)
 
 class UserPreferencesRepository(private val context: Context) {
 
@@ -139,7 +145,9 @@ class UserPreferencesRepository(private val context: Context) {
         val DELIVERED_EVENT_KEYS = stringSetPreferencesKey("delivered_event_keys")
     }
 
-    val userPreferencesFlow: Flow<UserPreferences> = context.noorDataStore.data.map { prefs ->
+    val userPreferencesFlow: Flow<UserPreferences> = context.noorDataStore.data
+        .catch { emit(emptyPreferences()) }
+        .map { prefs ->
         val themeStr = prefs[Keys.THEME_MODE] ?: ThemeMode.AUTO.name
         val theme = runCatching { ThemeMode.valueOf(themeStr) }.getOrDefault(ThemeMode.AUTO)
 
@@ -178,10 +186,10 @@ class UserPreferencesRepository(private val context: Context) {
             arabicFontSizeSp = (prefs[Keys.ARABIC_FONT_SIZE] ?: 24f).coerceIn(8f, 54f),
             urduFontSizeSp = urduSize,
             englishFontSizeSp = englishSize,
-            showUrdu = prefs[Keys.SHOW_URDU] ?: true,
+            showUrdu = true,
             showTransliteration = prefs[Keys.SHOW_TRANSLITERATION] ?: false,
             showTranslation = prefs[Keys.SHOW_TRANSLATION] ?: false,
-            showQuranTranslation = prefs[Keys.SHOW_QURAN_TRANSLATION] ?: true,
+            showQuranTranslation = true,
             defaultTranslationLanguage = prefs[Keys.DEFAULT_TRANSLATION_LANGUAGE] ?: "URDU",
             selectedQuranTafsir = selectedQuranTafsir,
             rememberLastReadQuran = prefs[Keys.REMEMBER_LAST_READ_QURAN] ?: true,
@@ -320,13 +328,14 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun setDefaultTranslationLanguage(lang: String) {
         context.noorDataStore.edit {
             it[Keys.DEFAULT_TRANSLATION_LANGUAGE] = lang
+            it[Keys.SHOW_QURAN_TRANSLATION] = true
             when (lang) {
                 "URDU" -> {
                     it[Keys.SHOW_URDU] = true
                     it[Keys.SHOW_TRANSLATION] = false
                 }
                 "ENGLISH" -> {
-                    it[Keys.SHOW_URDU] = false
+                    it[Keys.SHOW_URDU] = true
                     it[Keys.SHOW_TRANSLATION] = true
                 }
                 "BOTH" -> {
@@ -623,7 +632,12 @@ class UserPreferencesRepository(private val context: Context) {
         context.noorDataStore.edit { prefs ->
             val current = prefs[Keys.DELIVERED_EVENT_KEYS]?.toMutableSet() ?: mutableSetOf()
             current.add(uniqueDeliveryKey)
-            prefs[Keys.DELIVERED_EVENT_KEYS] = current
+            val trimmed = if (current.size > 120) {
+                current.toList().takeLast(120).toSet()
+            } else {
+                current
+            }
+            prefs[Keys.DELIVERED_EVENT_KEYS] = trimmed
         }
     }
 

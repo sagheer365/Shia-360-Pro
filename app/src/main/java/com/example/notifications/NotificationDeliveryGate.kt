@@ -103,8 +103,10 @@ object NotificationDeliveryGate {
         return runCatching {
             val nm = context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return false
+            val nowMs = System.currentTimeMillis()
+            val maxActiveBlockAgeMs = 8L * 3600_000L
             nm.activeNotifications.any { sbn ->
-                sbn.id != excludingId
+                sbn.id != excludingId && (nowMs - sbn.postTime) < maxActiveBlockAgeMs
             }
         }.getOrDefault(false)
     }
@@ -238,12 +240,23 @@ object NotificationDeliveryGate {
         val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_QUEUE_JSON, null) ?: return mutableListOf()
         val list = mutableListOf<QueuedNotification>()
+        val nowMs = System.currentTimeMillis()
+        val maxQueueItemAgeMs = 18L * 3600_000L
+        var prunedAny = false
         runCatching {
             val arr = JSONArray(raw)
             for (i in 0 until arr.length()) {
                 val obj = arr.optJSONObject(i) ?: continue
-                QueuedNotification.fromJson(obj)?.let { list.add(it) }
+                val parsed = QueuedNotification.fromJson(obj) ?: continue
+                if (nowMs - parsed.queuedAtMillis <= maxQueueItemAgeMs) {
+                    list.add(parsed)
+                } else {
+                    prunedAny = true
+                }
             }
+        }
+        if (prunedAny) {
+            writeQueue(appContext, list)
         }
         return list
     }

@@ -3,11 +3,12 @@ package com.example.search
 import com.example.data.model.Surah
 
 enum class SearchCategory(val displayLabel: String, val filterGroup: SearchFilterGroup) {
-    QURAN_AYAT("Quran Ayat", SearchFilterGroup.QURAN),
-    DUAS("Duas", SearchFilterGroup.DUA),
+    QURAN_AYAT("Quran", SearchFilterGroup.QURAN),
+    DUAS("Dua", SearchFilterGroup.DUA),
     ZIARAT("Ziyarat", SearchFilterGroup.ZIARAT),
+    AMAAL("Amal", SearchFilterGroup.AMAL),
+    MASAIL("Masala", SearchFilterGroup.MASAIL),
     NAMAZ("Namaz", SearchFilterGroup.NAMAZ),
-    AMAAL("Amaal", SearchFilterGroup.OTHER),
     HADITH("Hadith", SearchFilterGroup.HADITH),
     MASUMEEN("14 Masumeen", SearchFilterGroup.HISTORY),
     SHUHADA_KARBALA("Shuhada-e-Karbala", SearchFilterGroup.HISTORY),
@@ -20,6 +21,8 @@ enum class SearchFilterGroup(val label: String) {
     QURAN("Quran"),
     DUA("Dua"),
     ZIARAT("Ziyarat"),
+    AMAL("Amal"),
+    MASAIL("Masail"),
     NAMAZ("Namaz"),
     HADITH("Hadith"),
     HISTORY("History"),
@@ -39,6 +42,12 @@ sealed interface SearchNavigationTarget {
     data class DuaZiarat(val entryId: String, val verseIndex: Int, val preferredTab: String = "") : SearchNavigationTarget
     data class Namaz(val namazId: String, val stepIndex: Int) : SearchNavigationTarget
     data class Amal(val amalId: String, val itemIndex: Int) : SearchNavigationTarget
+    data class AmalPdfPage(
+        val itemId: String,
+        val pdfPageNumber: Int,
+        val titleUr: String,
+        val questionUr: String
+    ) : SearchNavigationTarget
     data class MasumBiography(val masumOrder: Int, val sectionKey: String = "bio") : SearchNavigationTarget
     data class IslamicEvent(val eventId: String) : SearchNavigationTarget
 }
@@ -119,7 +128,14 @@ data class UniversalSearchResult(
     val shortTafseer: String = "",
     val eventContext: String = "",
     val isDirectQuranMention: Boolean? = null,
-    val relatedReferences: List<String> = emptyList()
+    val relatedReferences: List<String> = emptyList(),
+    val masalaSourceName: String = "",
+    val masalaBookName: String = "",
+    val masalaChapter: String = "",
+    val masalaNumberLabel: String = "",
+    val masalaPdfPageNumber: Int? = null,
+    val masalaOfficialUrl: String = "",
+    val masalaVerificationStatus: String = ""
 )
 
 data class ParsedQuranReference(

@@ -195,6 +195,42 @@ object SearchSemanticEngine {
                 "mercy", "merciful", "compassion", "compassionate", "grateful", "thankful", "thanks", "gratitude", "trust", "rely",
                 "رحمت", "رحمه", "رحيم", "رحمن", "شكر", "شاكر", "توكل", "وكيل"
             )
+        ),
+        SemanticConcept(
+            id = "FASTING_TRAVEL_MASAIL",
+            displayTitle = "Traveler's Fast & Fasting Rulings (مسافر کے روزے کے احکام)",
+            queryTriggers = setOf(
+                "safar", "musafir", "roza", "rozay", "roze", "fast", "fasting", "travelling", "traveling", "travel",
+                "سفر", "مسافر", "روزہ", "روزے", "روزوں", "حد ترخص"
+            ),
+            contentSignals = setOf(
+                "safar", "musafir", "roza", "fast", "fasting", "travelling",
+                "سفر", "مسافر", "روزہ", "روزے", "قصر", "وطن", "حد ترخص", "کفارہ", "ظہر سے پہلے", "ظہر کے بعد"
+            )
+        ),
+        SemanticConcept(
+            id = "TAQLID_FIQH_MASAIL",
+            displayTitle = "Taqlid & Mujtahid Rulings (احکام تقلید)",
+            queryTriggers = setOf(
+                "taqlid", "taqleed", "mujtahid", "aalam", "fatwa", "ihtiyat", "sistani",
+                "تقلید", "مجتہد", "اعلم", "فتوی", "احتیاط", "سیستانی"
+            ),
+            contentSignals = setOf(
+                "taqlid", "taqleed", "mujtahid", "fatwa",
+                "تقلید", "مجتہد", "اعلم", "فتوی", "احتیاط واجب", "احتیاط مستحب", "مقلد"
+            )
+        ),
+        SemanticConcept(
+            id = "TAHARAT_WATER_NAJASAT_MASAIL",
+            displayTitle = "Taharat, Water & Najasat Rulings (احکام طہارت، پانی اور نجاسات)",
+            queryTriggers = setOf(
+                "taharat", "kur", "qalil", "qaleel", "muzaf", "mutlaq", "najasat", "najis", "istibra", "peshab", "pakhana",
+                "طہارت", "پانی", "کُر", "قلیل", "مضاف", "مطلق", "جاری", "بارش", "کنویں", "نجاسات", "نجس", "استبراء", "بیت الخلاء"
+            ),
+            contentSignals = setOf(
+                "taharat", "kur", "qalil", "najasat", "istibra",
+                "طہارت", "کُر", "قلیل", "مضاف", "مطلق", "جاری", "بارش", "نجس", "پاک", "استبراء", "بیت الخلاء", "پیشاب", "پاخانہ"
+            )
         )
     )
 

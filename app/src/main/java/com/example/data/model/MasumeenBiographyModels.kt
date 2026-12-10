@@ -102,3 +102,61 @@ data class HadithQuoteItem(
     val english: String,
     val reference: String
 )
+
+data class UrduMasumResearchBiography(
+    val id: String,
+    val name_ur: String,
+    val name_ar: String,
+    val title_ur: String,
+    val kunya_ur: String,
+    val order: Int,
+    val father_ur: String,
+    val mother_ur: String,
+    val birth: UrduBioBirthInfo,
+    val martyrdom: UrduBioMartyrdomInfo,
+    val biography: List<UrduBioChapter>,
+    val references: List<String>,
+    val verification_status: String
+)
+
+data class UrduBioBirthInfo(
+    val date_hijri_ur: String,
+    val date_gregorian_ur: String,
+    val location_ur: String,
+    val disputed_notes_ur: String = ""
+)
+
+data class UrduBioMartyrdomInfo(
+    val status_ur: String,
+    val date_hijri_ur: String,
+    val date_gregorian_ur: String,
+    val age_ur: String,
+    val location_ur: String,
+    val cause_ur: String,
+    val burial_place_ur: String
+)
+
+data class UrduBioChapter(
+    val id: String,
+    val title_ur: String,
+    val content_ur: String
+)
+
+data class UrduResearchSourceEntry(
+    val id: String,
+    val title_en: String,
+    val title_ur: String,
+    val author_ur: String,
+    val category_ur: String,
+    val usage_notes_ur: String
+)
+
+data class UrduResearchProjectMetadata(
+    val projectTitleUr: String,
+    val methodologyUr: String,
+    val sources: List<UrduResearchSourceEntry>,
+    val totalPersonalitiesVerified: Int,
+    val totalChaptersVerified: Int,
+    val verificationStatus: String
+)
+

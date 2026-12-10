@@ -95,11 +95,14 @@ import com.example.ui.components.CompactVersePlayButton
 import com.example.ui.components.MushafJustifiedArabicText
 import com.example.ui.components.buildMushafTextModel
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.lazy.LazyListScope
 import com.example.data.model.DuaZiaratEntry
 import com.example.data.model.PageTransitionStyle
 import com.example.data.model.Surah
 import com.example.data.model.ThemeMode
 import com.example.data.model.UserPreferences
+import com.example.data.repository.DuaStructuredUrduTranslation
+import com.example.data.repository.DuaUrduTranslationRepository
 import com.example.ui.components.UniversalSearchFab
 import com.example.ui.components.bookPageTurnEffect
 import com.example.ui.theme.ArabicTypography
@@ -591,6 +594,7 @@ private fun DuaZiaratListRow(
 private enum class DuaReaderLanguageTab {
     ARABIC,
     URDU,
+    URDU_2,
     ENGLISH
 }
 
@@ -740,8 +744,14 @@ fun DuaZiaratDetailScreen(
 
     // Check if the dataset genuinely has complete Urdu translation for this entry
     val context = LocalContext.current
-    val hasCompleteUrduTranslation = remember(entry.id, entry.verses) {
-        if (entry.id == "dua_abu_hamza_thumali" || entry.id == "hadith_e_kisa") {
+    val structuredUrdu = remember(entry.id) {
+        DuaUrduTranslationRepository.getStructuredUrduForEntry(context, entry.id)
+    }
+    val hasUrduTranslation2 = remember(entry.id, structuredUrdu) {
+        DuaUrduTranslationRepository.hasSecondUrduTranslation(entry.id) && structuredUrdu != null
+    }
+    val hasCompleteUrduTranslation = remember(entry.id, entry.verses, structuredUrdu) {
+        if (structuredUrdu != null || entry.id == "dua_abu_hamza_thumali" || entry.id == "hadith_e_kisa") {
             true
         } else {
             entry.verses.isNotEmpty() && entry.verses.all { v ->
@@ -751,10 +761,11 @@ fun DuaZiaratDetailScreen(
         }
     }
 
-    var selectedTab by remember(preferences.defaultDuaLanguage, initialLanguageTab, hasCompleteUrduTranslation) {
+    var selectedTab by remember(preferences.defaultDuaLanguage, initialLanguageTab, hasCompleteUrduTranslation, hasUrduTranslation2) {
         val chosen = initialLanguageTab.ifBlank { preferences.defaultDuaLanguage }.uppercase()
         mutableStateOf(
             when (chosen) {
+                "URDU_2", "URDU2" -> if (hasUrduTranslation2) DuaReaderLanguageTab.URDU_2 else DuaReaderLanguageTab.URDU
                 "URDU" -> if (hasCompleteUrduTranslation || initialLanguageTab.isBlank()) DuaReaderLanguageTab.URDU else DuaReaderLanguageTab.ARABIC
                 "ENGLISH" -> DuaReaderLanguageTab.ENGLISH
                 else -> DuaReaderLanguageTab.ARABIC
@@ -813,8 +824,22 @@ fun DuaZiaratDetailScreen(
                         val pIdx = (safeVerse * DUA_ABU_HAMZA_THUMALI_URDU_PARAGRAPHS.size) / entry.verses.size.coerceAtLeast(1)
                         1 + pIdx.coerceIn(0, DUA_ABU_HAMZA_THUMALI_URDU_PARAGRAPHS.lastIndex)
                     }
+                    entry.id == "dua_sabah" && structuredUrdu != null -> {
+                        val count = structuredUrdu.paragraphs.size.coerceAtLeast(1)
+                        val pIdx = (safeVerse - 1).coerceIn(0, count - 1)
+                        2 + pIdx
+                    }
                     hasCompleteUrduTranslation -> 1 + safeVerse
                     else -> 0
+                }
+                DuaReaderLanguageTab.URDU_2 -> {
+                    val count = structuredUrdu?.paragraphs?.size?.coerceAtLeast(1) ?: 1
+                    val pIdx = if (initialLanguageTab.equals("URDU_2", ignoreCase = true)) {
+                        initialVerseIndex.coerceIn(0, count - 1)
+                    } else {
+                        ((safeVerse * count) / entry.verses.size.coerceAtLeast(1)).coerceIn(0, count - 1)
+                    }
+                    2 + pIdx
                 }
                 DuaReaderLanguageTab.ENGLISH -> 1 + safeVerse
             }
@@ -914,6 +939,28 @@ fun DuaZiaratDetailScreen(
                             .weight(1f)
                             .testTag("dua_tab_urdu")
                     )
+
+                    if (hasUrduTranslation2) {
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(22.dp)
+                                .background(verticalDividerColor)
+                        )
+
+                        // Tab 2b: اردو 2 (Urdu Translation 2)
+                        DuaTopLanguageTab(
+                            label = "اردو 2",
+                            fontFamily = JameelNooriNastaliqFontFamily,
+                            fontSizeSp = 21f,
+                            selected = selectedTab == DuaReaderLanguageTab.URDU_2,
+                            activeColor = activeTabRed,
+                            onClick = { selectedTab = DuaReaderLanguageTab.URDU_2 },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("dua_tab_urdu_2")
+                        )
+                    }
 
                     Box(
                         modifier = Modifier
@@ -1229,6 +1276,75 @@ fun DuaZiaratDetailScreen(
                 .background(Color(0xFFD32F2F))
         )
 
+        // When a Dua has both an existing Urdu translation and "Urdu Translation 2",
+        // display a prominent pinned switcher right under the header whenever Urdu or Urdu 2 is active
+        if (hasUrduTranslation2 && (selectedTab == DuaReaderLanguageTab.URDU || selectedTab == DuaReaderLanguageTab.URDU_2)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(if (isDark) Color(0xFF151E1A) else Color(0xFFF7F2E8))
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .testTag("dua_urdu_translation_switcher"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val isTr1 = selectedTab == DuaReaderLanguageTab.URDU
+                val isTr2 = selectedTab == DuaReaderLanguageTab.URDU_2
+
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isTr1) activeTabRed else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (isTr1) activeTabRed else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { selectedTab = DuaReaderLanguageTab.URDU }
+                        .testTag("dua_switch_urdu_translation_1")
+                ) {
+                    Text(
+                        text = "Urdu Translation 1 (اردو ترجمہ 1)",
+                        fontFamily = JameelNooriNastaliqFontFamily,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isTr1) Color.White else MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isTr2) activeTabRed else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = if (isTr2) activeTabRed else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { selectedTab = DuaReaderLanguageTab.URDU_2 }
+                        .testTag("dua_switch_urdu_translation_2")
+                ) {
+                    Text(
+                        text = "Urdu Translation 2 (اردو ترجمہ 2)",
+                        fontFamily = JameelNooriNastaliqFontFamily,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isTr2) Color.White else MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+
         LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
@@ -1469,7 +1585,21 @@ fun DuaZiaratDetailScreen(
                     }
 
                     DuaReaderLanguageTab.URDU -> {
-                        if (entry.id == "dua_abu_hamza_thumali") {
+                        if (entry.id == "dua_sabah" && structuredUrdu != null) {
+                            // Dua Sabah did not have an existing Urdu translation ("Coming Soon"),
+                            // so render the complete 101-paragraph structured Urdu translation directly.
+                            renderStructuredUrduTranslationItems(
+                                structured = structuredUrdu,
+                                headerLabel = null,
+                                keyPrefix = "sabah_primary_ur",
+                                urduFontSizeSp = preferences.urduFontSizeSp,
+                                lineSpacingMultiplier = preferences.lineSpacingMultiplier,
+                                arabicAlign = arabicAlign,
+                                crimsonColor = crimsonColor,
+                                isDark = isDark,
+                                showParagraphNumbers = true
+                            )
+                        } else if (entry.id == "dua_abu_hamza_thumali") {
                             items(DUA_ABU_HAMZA_THUMALI_URDU_PARAGRAPHS.indices.toList(), key = { "abu_hamza_p_$it" }) { pIdx ->
                                 val paragraphText = DUA_ABU_HAMZA_THUMALI_URDU_PARAGRAPHS[pIdx]
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -1641,6 +1771,22 @@ fun DuaZiaratDetailScreen(
                         }
                     }
 
+                    DuaReaderLanguageTab.URDU_2 -> {
+                        if (structuredUrdu != null) {
+                            renderStructuredUrduTranslationItems(
+                                structured = structuredUrdu,
+                                headerLabel = "Urdu Translation 2 — اردو ترجمہ 2",
+                                keyPrefix = "${entry.id}_ur2_dedicated",
+                                urduFontSizeSp = preferences.urduFontSizeSp,
+                                lineSpacingMultiplier = preferences.lineSpacingMultiplier,
+                                arabicAlign = arabicAlign,
+                                crimsonColor = crimsonColor,
+                                isDark = isDark,
+                                showParagraphNumbers = true
+                            )
+                        }
+                    }
+
                     DuaReaderLanguageTab.ENGLISH -> {
                         items(entry.verses.indices.toList(), key = { "eng_v_$it" }) { idx ->
                             val verse = entry.verses[idx]
@@ -1729,6 +1875,210 @@ private fun DuaTopLanguageTab(
                 .height(3.5.dp)
                 .background(if (selected) activeColor else Color.Transparent)
         )
+    }
+}
+
+private fun LazyListScope.renderStructuredUrduTranslationItems(
+    structured: DuaStructuredUrduTranslation,
+    headerLabel: String?,
+    keyPrefix: String,
+    urduFontSizeSp: Float,
+    lineSpacingMultiplier: Float,
+    arabicAlign: TextAlign,
+    crimsonColor: Color,
+    isDark: Boolean,
+    showParagraphNumbers: Boolean
+) {
+    item(key = "${keyPrefix}_header_card") {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (!headerLabel.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isDark) Color(0xFF281818) else Color(0xFFFFEBEE),
+                        border = BorderStroke(1.dp, crimsonColor.copy(alpha = 0.45f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("${keyPrefix}_header_badge")
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = headerLabel,
+                                style = LocalTextStyle.current.copy(
+                                    fontFamily = JameelNooriNastaliqFontFamily,
+                                    fontSize = (urduFontSizeSp + 2f).sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = crimsonColor,
+                                    textAlign = TextAlign.Center
+                                )
+                            )
+                            val subInfo = listOf(
+                                structured.title,
+                                structured.subtitle,
+                                structured.attribution,
+                                structured.reciterCompanion,
+                                structured.recommendedTime,
+                                structured.source
+                            ).filter { it.isNotBlank() }.joinToString(" • ")
+                            if (subInfo.isNotBlank()) {
+                                Text(
+                                    text = subInfo,
+                                    style = LocalTextStyle.current.copy(
+                                        fontFamily = JameelNooriNastaliqFontFamily,
+                                        fontSize = (urduFontSizeSp - 2f).coerceAtLeast(14f).sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center,
+                                        lineBreak = LineBreak.Simple
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (structured.bismillahTranslation.isNotBlank()) {
+                    Text(
+                        text = structured.bismillahTranslation,
+                        style = LocalTextStyle.current.copy(
+                            fontFamily = JameelNooriNastaliqFontFamily,
+                            fontSize = (urduFontSizeSp + 1f).sp,
+                            fontWeight = FontWeight.Bold,
+                            color = crimsonColor,
+                            textAlign = TextAlign.Center
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                    )
+                }
+            }
+        }
+    }
+
+    items(
+        items = structured.paragraphs.indices.toList(),
+        key = { "${keyPrefix}_para_$it" }
+    ) { idx ->
+        val para = structured.paragraphs[idx]
+        val lineHeightSp = (urduFontSizeSp * lineSpacingMultiplier.coerceIn(1.45f, 2.4f)).sp
+        val displayLine = if (showParagraphNumbers && structured.paragraphs.size > 1) {
+            "${para.number}. ${para.text}"
+        } else {
+            para.text
+        }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 6.dp)
+            ) {
+                if (!para.sectionNoteBefore.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (isDark) Color(0xFF1E2A24) else Color(0xFFF3EFE6),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                    ) {
+                        Text(
+                            text = para.sectionNoteBefore,
+                            style = LocalTextStyle.current.copy(
+                                fontFamily = JameelNooriNastaliqFontFamily,
+                                fontSize = (urduFontSizeSp + 1f).sp,
+                                fontWeight = FontWeight.Bold,
+                                color = crimsonColor,
+                                textAlign = arabicAlign,
+                                lineBreak = LineBreak.Simple
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = displayLine,
+                    style = LocalTextStyle.current.copy(
+                        fontFamily = JameelNooriNastaliqFontFamily,
+                        fontSize = urduFontSizeSp.sp,
+                        lineHeight = lineHeightSp,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = arabicAlign,
+                        lineBreak = LineBreak.Simple
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+
+    if (structured.closingNote.isNotBlank() || structured.recommendedReadingNote.isNotBlank() || structured.sourceNote.isNotBlank()) {
+        item(key = "${keyPrefix}_closing_footer") {
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                thickness = 0.8.dp,
+                modifier = Modifier.padding(vertical = 12.dp)
+            )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (structured.closingNote.isNotBlank()) {
+                        Text(
+                            text = structured.closingNote,
+                            style = LocalTextStyle.current.copy(
+                                fontFamily = JameelNooriNastaliqFontFamily,
+                                fontSize = (urduFontSizeSp * 0.9f).coerceAtLeast(14f).sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                textAlign = arabicAlign,
+                                lineBreak = LineBreak.Simple
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else if (structured.recommendedReadingNote.isNotBlank()) {
+                        Text(
+                            text = structured.recommendedReadingNote,
+                            style = LocalTextStyle.current.copy(
+                                fontFamily = JameelNooriNastaliqFontFamily,
+                                fontSize = (urduFontSizeSp * 0.9f).coerceAtLeast(14f).sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = arabicAlign,
+                                lineBreak = LineBreak.Simple
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (structured.sourceNote.isNotBlank()) {
+                        Text(
+                            text = structured.sourceNote,
+                            style = LocalTextStyle.current.copy(
+                                fontFamily = JameelNooriNastaliqFontFamily,
+                                fontSize = (urduFontSizeSp * 0.84f).coerceAtLeast(13f).sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = arabicAlign,
+                                lineBreak = LineBreak.Simple
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

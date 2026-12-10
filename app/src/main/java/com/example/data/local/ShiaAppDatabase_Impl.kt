@@ -39,9 +39,13 @@ public class ShiaAppDatabase_Impl : ShiaAppDatabase() {
     SmartDiscoveryDao_Impl(this)
   }
 
+  private val _spiritualJournalDao: Lazy<SpiritualJournalDao> = lazy {
+    SpiritualJournalDao_Impl(this)
+  }
+
   protected override fun createOpenDelegate(): RoomOpenDelegate {
-    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(5,
-        "4f25f46364dc673b7b8fd81c19c9bd1f", "4c0ebec0763b68a61209ce29813ad0fb") {
+    val _openDelegate: RoomOpenDelegate = object : RoomOpenDelegate(6,
+        "7e91a542bc8310f4d26a9c8e1f03b7a1", "9d34f7120a5c88e1b4927c0e3a61d5f8") {
       public override fun createAllTables(connection: SQLiteConnection) {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `astronomical_forecasts` (`dateIso` TEXT NOT NULL, `locationKey` TEXT NOT NULL, `cityId` TEXT NOT NULL, `locationName` TEXT NOT NULL, `countryName` TEXT NOT NULL, `latitude` REAL NOT NULL, `longitude` REAL NOT NULL, `elevationMeters` REAL NOT NULL, `timeZoneId` TEXT NOT NULL, `gregorianDateDisplay` TEXT NOT NULL, `hijriYear` INTEGER NOT NULL, `hijriMonth` INTEGER NOT NULL, `hijriDay` INTEGER NOT NULL, `hijriDateUrdu` TEXT NOT NULL, `hijriDateEnglish` TEXT NOT NULL, `sunriseEpochMillis` INTEGER NOT NULL, `sunsetEpochMillis` INTEGER NOT NULL, `solarNoonEpochMillis` INTEGER NOT NULL, `dayLengthSeconds` INTEGER NOT NULL, `civilTwilightBeginEpochMillis` INTEGER, `civilTwilightEndEpochMillis` INTEGER, `solarNoonAltitudeDeg` REAL NOT NULL, `sunriseAzimuthDeg` REAL NOT NULL, `sunsetAzimuthDeg` REAL NOT NULL, `moonriseEpochMillis` INTEGER, `moonsetEpochMillis` INTEGER, `moonPhaseName` TEXT NOT NULL, `moonIlluminationPercent` REAL NOT NULL, `moonAgeDays` REAL NOT NULL, `moonPhaseAngleDeg` REAL NOT NULL, `isWaxing` INTEGER NOT NULL, `nextFullMoonEpochMillis` INTEGER NOT NULL, `nextNewMoonEpochMillis` INTEGER NOT NULL, `moonAltitudeDeg` REAL NOT NULL, `moonAzimuthDeg` REAL NOT NULL, `moonDistanceKm` REAL NOT NULL, `moonPhaseDateIso` TEXT NOT NULL, `retrievedAtMillis` INTEGER NOT NULL, `expiresAtMillis` INTEGER NOT NULL, `dataSource` TEXT NOT NULL, `isExternallyRetrieved` INTEGER NOT NULL, PRIMARY KEY(`dateIso`, `locationKey`))")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `search_index` (`rowid` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `docKey` TEXT NOT NULL, `category` TEXT NOT NULL, `filterGroup` TEXT NOT NULL, `titleEn` TEXT NOT NULL, `titleAr` TEXT NOT NULL, `titleUr` TEXT NOT NULL, `bodyText` TEXT NOT NULL, `normalizedSearchText` TEXT NOT NULL, `semanticTags` TEXT NOT NULL, `referenceLabel` TEXT NOT NULL, `targetType` TEXT NOT NULL, `targetId` TEXT NOT NULL, `targetSubIndex` INTEGER NOT NULL, `targetSectionKey` TEXT NOT NULL)")
@@ -58,8 +62,19 @@ public class ShiaAppDatabase_Impl : ShiaAppDatabase() {
         connection.execSQL("CREATE TABLE IF NOT EXISTS `pending_search_queue` (`normalizedQuery` TEXT NOT NULL, `originalQuery` TEXT NOT NULL, `createdAtMillis` INTEGER NOT NULL, `preferredLanguage` TEXT NOT NULL, `contentType` TEXT NOT NULL, `status` TEXT NOT NULL, `retryCount` INTEGER NOT NULL, `lastAttemptMillis` INTEGER NOT NULL, `resultCount` INTEGER NOT NULL, `sourceSummary` TEXT NOT NULL, `userConfirmed` INTEGER NOT NULL, `userDismissed` INTEGER NOT NULL, `errorMessage` TEXT NOT NULL, PRIMARY KEY(`normalizedQuery`))")
         connection.execSQL("CREATE INDEX IF NOT EXISTS `index_pending_search_queue_status` ON `pending_search_queue` (`status`)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS `offline_discovered_topics` (`normalizedQuery` TEXT NOT NULL, `originalQuery` TEXT NOT NULL, `displayTitleEn` TEXT NOT NULL, `displayTitleUr` TEXT NOT NULL, `displayTitleAr` TEXT NOT NULL, `sectionCategory` TEXT NOT NULL, `isDirectQuranMention` INTEGER NOT NULL, `mentionNoteEn` TEXT NOT NULL, `mentionNoteUr` TEXT NOT NULL, `contextSummaryEn` TEXT NOT NULL, `contextSummaryUr` TEXT NOT NULL, `tafseerNotes` TEXT NOT NULL, `verifiedReferencesJson` TEXT NOT NULL, `relatedTopicsCsv` TEXT NOT NULL, `sourcesUsed` TEXT NOT NULL, `downloadedAtMillis` INTEGER NOT NULL, `userConfirmed` INTEGER NOT NULL, `needsReview` INTEGER NOT NULL, PRIMARY KEY(`normalizedQuery`))")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `journal_diary_entries` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `content` TEXT NOT NULL, `moodKey` TEXT NOT NULL, `dateIso` TEXT NOT NULL, `createdAtMillis` INTEGER NOT NULL, `updatedAtMillis` INTEGER NOT NULL)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_journal_diary_entries_dateIso` ON `journal_diary_entries` (`dateIso`)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_journal_diary_entries_createdAtMillis` ON `journal_diary_entries` (`createdAtMillis`)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `personal_duas` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `arabicText` TEXT NOT NULL, `personalText` TEXT NOT NULL, `category` TEXT NOT NULL, `isFavorite` INTEGER NOT NULL, `createdAtMillis` INTEGER NOT NULL, `updatedAtMillis` INTEGER NOT NULL)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_personal_duas_updatedAtMillis` ON `personal_duas` (`updatedAtMillis`)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `daily_prayer_tracker` (`dateIso` TEXT NOT NULL, `fajrCompleted` INTEGER NOT NULL, `dhuhrCompleted` INTEGER NOT NULL, `asrCompleted` INTEGER NOT NULL, `maghribCompleted` INTEGER NOT NULL, `ishaCompleted` INTEGER NOT NULL, `updatedAtMillis` INTEGER NOT NULL, PRIMARY KEY(`dateIso`))")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `quran_reading_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateIso` TEXT NOT NULL, `surahNumber` INTEGER NOT NULL, `surahName` TEXT NOT NULL, `startAyah` INTEGER NOT NULL, `endAyah` INTEGER NOT NULL, `versesReadCount` INTEGER NOT NULL, `notes` TEXT NOT NULL, `createdAtMillis` INTEGER NOT NULL)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_quran_reading_logs_dateIso` ON `quran_reading_logs` (`dateIso`)")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `daily_mood_logs` (`dateIso` TEXT NOT NULL, `moodKey` TEXT NOT NULL, `note` TEXT NOT NULL, `updatedAtMillis` INTEGER NOT NULL, PRIMARY KEY(`dateIso`))")
+        connection.execSQL("CREATE TABLE IF NOT EXISTS `daily_good_deeds` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `dateIso` TEXT NOT NULL, `title` TEXT NOT NULL, `details` TEXT NOT NULL, `createdAtMillis` INTEGER NOT NULL, `updatedAtMillis` INTEGER NOT NULL)")
+        connection.execSQL("CREATE INDEX IF NOT EXISTS `index_daily_good_deeds_dateIso` ON `daily_good_deeds` (`dateIso`)")
         connection.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
-        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4f25f46364dc673b7b8fd81c19c9bd1f')")
+        connection.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7e91a542bc8310f4d26a9c8e1f03b7a1')")
       }
 
       public override fun dropAllTables(connection: SQLiteConnection) {
@@ -70,6 +85,12 @@ public class ShiaAppDatabase_Impl : ShiaAppDatabase() {
         connection.execSQL("DROP TABLE IF EXISTS `search_history`")
         connection.execSQL("DROP TABLE IF EXISTS `pending_search_queue`")
         connection.execSQL("DROP TABLE IF EXISTS `offline_discovered_topics`")
+        connection.execSQL("DROP TABLE IF EXISTS `journal_diary_entries`")
+        connection.execSQL("DROP TABLE IF EXISTS `personal_duas`")
+        connection.execSQL("DROP TABLE IF EXISTS `daily_prayer_tracker`")
+        connection.execSQL("DROP TABLE IF EXISTS `quran_reading_logs`")
+        connection.execSQL("DROP TABLE IF EXISTS `daily_mood_logs`")
+        connection.execSQL("DROP TABLE IF EXISTS `daily_good_deeds`")
       }
 
       public override fun onCreate(connection: SQLiteConnection) {
@@ -433,14 +454,43 @@ public class ShiaAppDatabase_Impl : ShiaAppDatabase() {
     val _shadowTablesMap: MutableMap<String, String> = mutableMapOf()
     _shadowTablesMap.put("search_index_fts", "search_index")
     val _viewTables: MutableMap<String, Set<String>> = mutableMapOf()
-    return InvalidationTracker(this, _shadowTablesMap, _viewTables, "astronomical_forecasts",
-        "search_index", "search_index_fts", "search_index_meta", "search_history",
-        "pending_search_queue", "offline_discovered_topics")
+    return InvalidationTracker(
+        this,
+        _shadowTablesMap,
+        _viewTables,
+        "astronomical_forecasts",
+        "search_index",
+        "search_index_fts",
+        "search_index_meta",
+        "search_history",
+        "pending_search_queue",
+        "offline_discovered_topics",
+        "journal_diary_entries",
+        "personal_duas",
+        "daily_prayer_tracker",
+        "quran_reading_logs",
+        "daily_mood_logs",
+        "daily_good_deeds"
+    )
   }
 
   public override fun clearAllTables() {
-    super.performClear(false, "astronomical_forecasts", "search_index", "search_index_fts",
-        "search_index_meta", "search_history", "pending_search_queue", "offline_discovered_topics")
+    super.performClear(
+        false,
+        "astronomical_forecasts",
+        "search_index",
+        "search_index_fts",
+        "search_index_meta",
+        "search_history",
+        "pending_search_queue",
+        "offline_discovered_topics",
+        "journal_diary_entries",
+        "personal_duas",
+        "daily_prayer_tracker",
+        "quran_reading_logs",
+        "daily_mood_logs",
+        "daily_good_deeds"
+    )
   }
 
   protected override fun getRequiredTypeConverterClasses(): Map<KClass<*>, List<KClass<*>>> {
@@ -449,6 +499,8 @@ public class ShiaAppDatabase_Impl : ShiaAppDatabase() {
         AstronomicalForecastDao_Impl.getRequiredConverters())
     _typeConvertersMap.put(SearchDao::class, SearchDao_Impl.getRequiredConverters())
     _typeConvertersMap.put(SmartDiscoveryDao::class, SmartDiscoveryDao_Impl.getRequiredConverters())
+    _typeConvertersMap.put(SpiritualJournalDao::class,
+        SpiritualJournalDao_Impl.getRequiredConverters())
     return _typeConvertersMap
   }
 
@@ -470,4 +522,6 @@ public class ShiaAppDatabase_Impl : ShiaAppDatabase() {
   public override fun searchDao(): SearchDao = _searchDao.value
 
   public override fun smartDiscoveryDao(): SmartDiscoveryDao = _smartDiscoveryDao.value
+
+  public override fun spiritualJournalDao(): SpiritualJournalDao = _spiritualJournalDao.value
 }
