@@ -1672,7 +1672,7 @@ private fun ContinuousArabicMushafBlock(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 2.dp, vertical = 10.dp)
+            .padding(horizontal = 2.dp, vertical = 3.dp)
     ) {
         MushafJustifiedArabicText(
             model = mushafModel,
@@ -1773,12 +1773,12 @@ private fun MushafAyahBlock(
                     isHighlighted -> Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .background(Color(0xFFFFD54F).copy(alpha = 0.22f))
-                        .padding(horizontal = 4.dp, vertical = 6.dp)
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
                     isThisAudioActive -> Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .background(Color(0xFFFFD54F).copy(alpha = 0.12f))
-                        .padding(horizontal = 4.dp, vertical = 6.dp)
-                    else -> Modifier.padding(horizontal = 2.dp, vertical = 6.dp)
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                    else -> Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
                 }
             )
             .combinedClickable(
@@ -1817,14 +1817,13 @@ private fun MushafAyahBlock(
         }
 
         if (showUrdu && ayah.urduTranslation.isNotBlank()) {
-            Spacer(modifier = Modifier.height(2.dp))
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 Text(
                     text = ayah.urduTranslation.trim(),
                     style = LocalTextStyle.current.copy(
                         fontFamily = JameelNooriNastaliqFontFamily,
                         fontSize = translationFontSizeSp.sp,
-                        lineHeight = (translationFontSizeSp * 1.65f).sp,
+                        lineHeight = (translationFontSizeSp * 1.55f).sp,
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.92f),
                         textAlign = translationAlign,
                         lineBreak = LineBreak.Simple
@@ -1835,13 +1834,13 @@ private fun MushafAyahBlock(
         }
 
         if (showTransliteration && ayah.transliteration.isNotBlank()) {
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(1.dp))
             Text(
                 text = ayah.transliteration,
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontStyle = FontStyle.Italic,
                     fontSize = englishFontSizeSp.sp,
-                    lineHeight = (englishFontSizeSp * 1.45f).sp,
+                    lineHeight = (englishFontSizeSp * 1.4f).sp,
                     lineBreak = LineBreak.Simple
                 ),
                 color = MaterialTheme.colorScheme.secondary,
@@ -1850,7 +1849,7 @@ private fun MushafAyahBlock(
         }
 
         if (showTranslation && ayah.translation.isNotBlank()) {
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(1.dp))
             Text(
                 text = ayah.translation,
                 style = MaterialTheme.typography.bodyLarge.copy(
@@ -1871,7 +1870,7 @@ private fun MushafAyahBlock(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .offset(y = (-4).dp),
+                .offset(y = (-5).dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1883,7 +1882,7 @@ private fun MushafAyahBlock(
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
                     .clickable(onClick = onToggleTafsir)
-                    .padding(vertical = 2.dp, horizontal = 4.dp)
+                    .padding(vertical = 1.dp, horizontal = 4.dp)
                     .testTag("tafsir_toggle_${ayah.number}")
             )
 

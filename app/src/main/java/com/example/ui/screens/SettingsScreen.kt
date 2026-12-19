@@ -117,6 +117,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.astronomy.AstronomicalCalculator
 import com.example.audio.OfflineMisharyReciter
@@ -142,6 +143,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import com.example.ui.components.AdaptiveScreenBox
+import com.example.ui.components.EventAnimationDemoOverlay
+import com.example.ui.components.HomepageEventEffect
 import com.example.ui.components.adaptiveCenteredHorizontalPadding
 import com.example.ui.components.adaptiveMaxWidth
 import com.example.ui.theme.JameelNooriNastaliqFontFamily
@@ -331,6 +334,8 @@ fun SettingsScreen(
 
     var pendingNotificationAction by remember { mutableStateOf<String?>(null) }
     var showNotificationPermissionDeniedDialog by remember { mutableStateOf(false) }
+    var demoAnimationEffect by remember { mutableStateOf(HomepageEventEffect.NONE) }
+    var demoAnimationToken by remember { mutableIntStateOf(0) }
 
     fun executeNotificationAction(action: String) {
         if (!PrayerNotificationHelper.areSystemNotificationsEnabled(context)) {
@@ -1544,6 +1549,39 @@ fun SettingsScreen(
                         testTag = "islamic_events_reminder_switch"
                     )
 
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                demoAnimationEffect = HomepageEventEffect.BIRTHDAY_CONFETTI
+                                demoAnimationToken++
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(32.dp)
+                                .testTag("demo_wiladat_animation_button")
+                        ) {
+                            Text("🎉 Wiladat Demo", fontSize = 11.sp, maxLines = 1)
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                demoAnimationEffect = HomepageEventEffect.DEATH_DAY_TEARS
+                                demoAnimationToken++
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(32.dp)
+                                .testTag("demo_shahadat_animation_button")
+                        ) {
+                            Text("😭 Shahadat Demo", fontSize = 11.sp, maxLines = 1)
+                        }
+                    }
+
                     SettingsToggleRow(
                         title = "Daily Quran & Dua Reminder",
                         subtitle = null,
@@ -1705,6 +1743,14 @@ fun SettingsScreen(
             }
         }
         }
+        EventAnimationDemoOverlay(
+            effect = demoAnimationEffect,
+            playToken = demoAnimationToken,
+            onFinished = { demoAnimationEffect = HomepageEventEffect.NONE },
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(60f)
+        )
     }
 
     // =========================================================================

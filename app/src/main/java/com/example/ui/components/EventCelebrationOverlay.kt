@@ -183,6 +183,56 @@ fun HomepageEventAnimationOverlay(
     }
 }
 
+/**
+ * On-demand demo preview overlay so the user can test the Wiladat confetti burst
+ * and Shahadat falling crying emoji animations directly from Settings.
+ */
+@Composable
+fun EventAnimationDemoOverlay(
+    effect: HomepageEventEffect,
+    playToken: Int,
+    onFinished: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (effect == HomepageEventEffect.NONE || playToken <= 0) return
+
+    val progress = remember(effect, playToken) { Animatable(0f) }
+    val durationMs = when (effect) {
+        HomepageEventEffect.BIRTHDAY_CONFETTI -> 5_600
+        HomepageEventEffect.DEATH_DAY_TEARS -> 5_800
+        HomepageEventEffect.NONE -> 0
+    }
+
+    LaunchedEffect(effect, playToken) {
+        progress.snapTo(0f)
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = durationMs, easing = LinearEasing)
+        )
+        onFinished()
+    }
+
+    when (effect) {
+        HomepageEventEffect.BIRTHDAY_CONFETTI -> {
+            BirthdayConfettiPopperCanvas(
+                progressProvider = { progress.value },
+                modifier = modifier
+                    .fillMaxSize()
+                    .testTag("demo_birthday_confetti_overlay")
+            )
+        }
+        HomepageEventEffect.DEATH_DAY_TEARS -> {
+            DeathDayCryingEmojiRainCanvas(
+                progressProvider = { progress.value },
+                modifier = modifier
+                    .fillMaxSize()
+                    .testTag("demo_death_day_emoji_overlay")
+            )
+        }
+        HomepageEventEffect.NONE -> Unit
+    }
+}
+
 @Composable
 private fun BirthdayConfettiPopperCanvas(
     progressProvider: () -> Float,

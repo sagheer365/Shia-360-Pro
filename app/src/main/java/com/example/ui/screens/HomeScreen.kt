@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -114,6 +115,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.zIndex
 import com.example.R
 import com.example.data.model.HomepageLayoutStyle
@@ -1350,100 +1352,132 @@ fun HomeScreen(
     }
 
     if (showPrayerTimetableDialog) {
-        AlertDialog(
-            onDismissRequest = { showPrayerTimetableDialog = false },
-            title = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "${summary.city.name} • Ja'fari Prayer & Solar Times",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Next: ${summary.nextPrayer.key.displayName} (${summary.nextPrayer.formattedTime}) • ${summary.countdownLabel}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    summary.allScheduleItems.forEach { item ->
-                        val isNext = item.key == summary.nextPrayer.key
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (isNext) {
-                                MaterialTheme.colorScheme.primaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+        Dialog(onDismissRequest = { showPrayerTimetableDialog = false }) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 6.dp,
+                shadowElevation = 8.dp,
+                modifier = Modifier
+                    .widthIn(max = 300.dp)
+                    .fillMaxWidth()
+                    .testTag("solar_timetable_dialog")
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "${summary.city.name} • Ja'fari Prayer & Solar Times",
+                            fontSize = 13.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Next: ${summary.nextPrayer.key.displayName} (${summary.nextPrayer.formattedTime}) • ${summary.countdownLabel}",
+                            fontSize = 10.5.sp,
+                            lineHeight = 14.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        summary.allScheduleItems.forEach { item ->
+                            val isNext = item.key == summary.nextPrayer.key
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (isNext) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                },
+                                modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = item.key.displayName,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = item.key.arabicName,
+                                            fontFamily = JameelNooriNastaliqFontFamily,
+                                            fontSize = 14.5.sp,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                     Text(
-                                        text = item.key.displayName,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal
-                                    )
-                                    Text(
-                                        text = item.key.arabicName,
-                                        fontFamily = JameelNooriNastaliqFontFamily,
-                                        fontSize = 17.sp,
-                                        color = MaterialTheme.colorScheme.primary
+                                        text = item.formattedTime,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
-                                Text(
-                                    text = item.formattedTime,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
                             }
                         }
                     }
-                    HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
+
+                    HorizontalDivider(modifier = Modifier.padding(top = 2.dp))
+
                     Text(
                         text = "Local Time: ${summary.currentLocalTimeFormatted} • Solar Noon: ${summary.solarNoonFormatted}\n" +
                             "Civil Twilight: ${summary.civilTwilightBeginFormatted} – ${summary.civilTwilightEndFormatted} • Day Length: ${summary.dayLengthFormatted}\n" +
-                            "Method: ${prefs.prayerSettings.jafariMethod.title}\n" +
-                            (summary.astronomicalData?.sourceStatusBadge ?: ""),
-                        style = MaterialTheme.typography.labelSmall,
+                            "Method: ${prefs.prayerSettings.jafariMethod.title}" +
+                            (summary.astronomicalData?.sourceStatusBadge?.takeIf { it.isNotBlank() }?.let { "\n$it" } ?: ""),
+                        fontSize = 9.5.sp,
+                        lineHeight = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showPrayerTimetableDialog = false
-                        onOpenPrayerSettings()
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(
+                            onClick = { showPrayerTimetableDialog = false },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                            modifier = Modifier.height(34.dp)
+                        ) {
+                            Text("Close", fontSize = 11.5.sp)
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Button(
+                            onClick = {
+                                showPrayerTimetableDialog = false
+                                onOpenPrayerSettings()
+                            },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                            modifier = Modifier.height(34.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Alarm,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Alarm & Settings", fontSize = 11.sp)
+                        }
                     }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Alarm,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Alarm & Settings")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showPrayerTimetableDialog = false }) {
-                    Text("Close")
                 }
             }
-        )
+        }
     }
 
     if (showLocationDialog) {

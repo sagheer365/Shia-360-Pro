@@ -52,12 +52,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -202,39 +210,62 @@ class MainActivity : ComponentActivity() {
                 }
 
                 if (showFirstInstallAboutDialog) {
-                    AlertDialog(
-                        onDismissRequest = dismissFirstInstallAboutDialog,
-                        title = {
-                            Text(
-                                text = "About Shia",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        },
-                        text = {
-                            Text(
-                                text = """
-                                    Shia is your Islamic companion, bringing you closer to Allah and the teachings of Ahlul Bayt (ع). Explore the Holy Quran, Duas, Ziyarat, Islamic Calendar, and more — all in one place.
-
-                                    Our mission is to make Islamic knowledge and spirituality accessible to everyone.
-
-                                    For reporting errors or requesting new features, contact us at:
-
-                                    sagheersangi@gmail.com
-
-                                    © 2026 Shia. All Rights Reserved.
-                                """.trimIndent()
-                            )
-                        },
-                        confirmButton = {
-                            TextButton(
-                                onClick = dismissFirstInstallAboutDialog,
-                                modifier = Modifier.testTag("first_install_about_close_button")
+                    Dialog(onDismissRequest = dismissFirstInstallAboutDialog) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 6.dp,
+                            shadowElevation = 8.dp,
+                            modifier = Modifier
+                                .widthIn(max = 285.dp)
+                                .fillMaxWidth()
+                                .testTag("first_install_about_dialog")
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text("Close")
+                                Text(
+                                    text = "About Shia",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = """
+                                        Shia is your Islamic companion, bringing you closer to Allah and the teachings of Ahlul Bayt (ع). Explore the Holy Quran, Duas, Ziyarat, Islamic Calendar, and more — all in one place.
+
+                                        Our mission is to make Islamic knowledge and spirituality accessible to everyone.
+
+                                        For reporting errors or requesting new features, contact us at:
+
+                                        sagheersangi@gmail.com
+
+                                        © 2026 Shia. All Rights Reserved.
+                                    """.trimIndent(),
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 16.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    TextButton(
+                                        onClick = dismissFirstInstallAboutDialog,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                        modifier = Modifier
+                                            .height(32.dp)
+                                            .testTag("first_install_about_close_button")
+                                    ) {
+                                        Text("Close", fontSize = 12.sp)
+                                    }
+                                }
                             }
                         }
-                    )
+                    }
                 }
 
                 val activeWisdom = pendingWisdomNumber?.let { DailyWisdomRepository.getWisdomByNumber(it) }
