@@ -22,7 +22,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -103,7 +107,11 @@ import com.example.data.model.ThemeMode
 import com.example.data.model.UserPreferences
 import com.example.data.repository.DuaStructuredUrduTranslation
 import com.example.data.repository.DuaUrduTranslationRepository
+import com.example.ui.components.AdaptiveScreenBox
+import com.example.ui.components.PullUpNextContainer
 import com.example.ui.components.UniversalSearchFab
+import com.example.ui.components.adaptiveCenteredHorizontalPadding
+import com.example.ui.components.adaptiveMaxWidth
 import com.example.ui.components.bookPageTurnEffect
 import com.example.ui.theme.ArabicTypography
 import com.example.ui.theme.JameelNooriNastaliqFontFamily
@@ -154,6 +162,28 @@ private val ZIARAT_PRIORITY_ORDER = listOf(
     "ziarat_nahiya",
     "ziarat_hazrat_abbas"
 )
+
+fun sortDuasByPriority(duas: List<DuaZiaratEntry>): List<DuaZiaratEntry> =
+    duas.sortedWith(
+        compareBy { entry ->
+            val idx = DUA_PRIORITY_ORDER.indexOf(entry.id)
+            if (idx == -1) Int.MAX_VALUE else idx
+        }
+    )
+
+fun sortZiaratByPriority(ziarat: List<DuaZiaratEntry>): List<DuaZiaratEntry> =
+    ziarat.sortedWith(
+        compareBy { entry ->
+            val idx = ZIARAT_PRIORITY_ORDER.indexOf(entry.id)
+            if (idx == -1) Int.MAX_VALUE else idx
+        }
+    )
+
+fun duaZiaratNextDisplayTitle(entry: DuaZiaratEntry): String {
+    val ur = urduDisplayTitleFor(entry)
+    val en = englishDisplayTitleFor(entry)
+    return if (ur.isNotBlank() && en.isNotBlank()) "$ur • $en" else ur.ifBlank { en }
+}
 
 private fun urduDisplayTitleFor(entry: DuaZiaratEntry): String = when (entry.id) {
     // Duas matching the attached screenshot in Jameel Noori Nastaliq
@@ -440,18 +470,25 @@ private fun DuaZiaratCategoryListContent(
     val dividerColor = if (isDark) Color(0xFF2D3833) else Color(0xFFC4C4C4)
     val arrowColor = if (isDark) Color(0xFFB0B8B4) else Color(0xFF333333)
 
-    Box(
+    AdaptiveScreenBox(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-    ) {
+    ) { metrics ->
+        val listSidePad = adaptiveCenteredHorizontalPadding(
+            availableWidth = metrics.maxWidth,
+            basePadding = if (metrics.isNarrowPhone) 6.dp else 12.dp,
+            maxContentWidth = metrics.listMaxWidth
+        )
+
         Column(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Header matching the attached screenshot: Left Back Arrow | Center "دُعائیں" or "زیارات" | Red Bottom Line
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .adaptiveMaxWidth(metrics.listMaxWidth)
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 if (onBack != null) {
@@ -473,7 +510,7 @@ private fun DuaZiaratCategoryListContent(
                 Text(
                     text = urduHeaderTitle,
                     fontFamily = JameelNooriNastaliqFontFamily,
-                    fontSize = 44.sp,
+                    fontSize = if (metrics.isNarrowPhone) 38.sp else 44.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center,
@@ -489,22 +526,53 @@ private fun DuaZiaratCategoryListContent(
                     .background(Color(0xFFD32F2F))
             )
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 2.dp, bottom = 84.dp)
-            ) {
-                items(entries, key = { it.id }) { entry ->
-                    DuaZiaratListRow(
-                        entry = entry,
-                        crimsonColor = crimsonColor,
-                        arrowColor = arrowColor,
-                        onClick = { onSelectEntry(entry.id) }
-                    )
-                    HorizontalDivider(
-                        color = dividerColor,
-                        thickness = 0.8.dp,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
+            if (metrics.gridColumns >= 2) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(metrics.gridColumns),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = listSidePad,
+                        end = listSidePad,
+                        top = 10.dp,
+                        bottom = 84.dp
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    gridItems(entries, key = { it.id }) { entry ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(0.8.dp, dividerColor.copy(alpha = 0.7f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            DuaZiaratListRow(
+                                entry = entry,
+                                crimsonColor = crimsonColor,
+                                arrowColor = arrowColor,
+                                onClick = { onSelectEntry(entry.id) }
+                            )
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(top = 2.dp, bottom = 84.dp)
+                ) {
+                    items(entries, key = { it.id }) { entry ->
+                        DuaZiaratListRow(
+                            entry = entry,
+                            crimsonColor = crimsonColor,
+                            arrowColor = arrowColor,
+                            onClick = { onSelectEntry(entry.id) }
+                        )
+                        HorizontalDivider(
+                            color = dividerColor,
+                            thickness = 0.8.dp,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
                 }
             }
         }
@@ -738,7 +806,9 @@ fun DuaZiaratDetailScreen(
     onToggleUrdu: (Boolean) -> Unit = {},
     onToggleTransliteration: (Boolean) -> Unit,
     onToggleTranslation: (Boolean) -> Unit,
-    onSaveLastReadDua: (String, String) -> Unit = { _, _ -> }
+    onSaveLastReadDua: (String, String) -> Unit = { _, _ -> },
+    nextEntryTitle: String? = null,
+    onNavigateToNextEntry: ((String) -> Unit)? = null
 ) {
     BackHandler(onBack = onBack)
 
@@ -765,7 +835,11 @@ fun DuaZiaratDetailScreen(
         val chosen = initialLanguageTab.ifBlank { preferences.defaultDuaLanguage }.uppercase()
         mutableStateOf(
             when (chosen) {
-                "URDU_2", "URDU2" -> if (hasUrduTranslation2) DuaReaderLanguageTab.URDU_2 else DuaReaderLanguageTab.URDU
+                "URDU_2", "URDU2" -> when {
+                    hasUrduTranslation2 -> DuaReaderLanguageTab.URDU_2
+                    hasCompleteUrduTranslation -> DuaReaderLanguageTab.URDU
+                    else -> DuaReaderLanguageTab.ARABIC
+                }
                 "URDU" -> if (hasCompleteUrduTranslation || initialLanguageTab.isBlank()) DuaReaderLanguageTab.URDU else DuaReaderLanguageTab.ARABIC
                 "ENGLISH" -> DuaReaderLanguageTab.ENGLISH
                 else -> DuaReaderLanguageTab.ARABIC
@@ -870,20 +944,21 @@ fun DuaZiaratDetailScreen(
     val headerUrduTitle = remember(entry.id, entry.arabicTitle) { detailHeaderTitleFor(entry) }
     val headerEnglishTitle = remember(entry.id, entry.title) { englishDisplayTitleFor(entry) }
 
-    Box(
+    AdaptiveScreenBox(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-    ) {
+    ) { metrics ->
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // Top Bar directly below Android Status Bar:
         // [ <- ]   عربي  |  اردو  |  English   [ AA ]
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .adaptiveMaxWidth(840.dp)
                 .height(IntrinsicSize.Min)
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -1279,10 +1354,15 @@ fun DuaZiaratDetailScreen(
         // When a Dua has both an existing Urdu translation and "Urdu Translation 2",
         // display a prominent pinned switcher right under the header whenever Urdu or Urdu 2 is active
         if (hasUrduTranslation2 && (selectedTab == DuaReaderLanguageTab.URDU || selectedTab == DuaReaderLanguageTab.URDU_2)) {
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(if (isDark) Color(0xFF151E1A) else Color(0xFFF7F2E8))
+                    .background(if (isDark) Color(0xFF151E1A) else Color(0xFFF7F2E8)),
+                contentAlignment = Alignment.Center
+            ) {
+            Row(
+                modifier = Modifier
+                    .adaptiveMaxWidth(metrics.readerMaxWidth)
                     .padding(horizontal = 12.dp, vertical = 8.dp)
                     .testTag("dua_urdu_translation_switcher"),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1339,18 +1419,39 @@ fun DuaZiaratDetailScreen(
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
                     )
                 }
             }
+            }
         }
 
-        LazyColumn(
+        val isZiaratEntry = entry.type.equals("ZIARAT", ignoreCase = true)
+        val hasNextDuaOrZiarat = !nextEntryTitle.isNullOrBlank() && onNavigateToNextEntry != null
+        val nextTypeLabel = if (isZiaratEntry) "اگلی زیارت" else "اگلی دُعا"
+        val readerSidePad = adaptiveCenteredHorizontalPadding(
+            availableWidth = metrics.maxWidth,
+            basePadding = 5.dp,
+            maxContentWidth = metrics.readerMaxWidth
+        )
+
+        PullUpNextContainer(
+            listState = listState,
+            hasNext = hasNextDuaOrZiarat,
+            nextTypeLabel = nextTypeLabel,
+            nextTitle = nextEntryTitle.orEmpty(),
+            accentColor = crimsonColor,
+            onNavigateNext = {
+                onNavigateToNextEntry?.invoke(selectedTab.name)
+            },
+            modifier = Modifier.weight(1f)
+        ) {
+            LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = 5.dp,
-                    end = 5.dp,
+                    start = readerSidePad,
+                    end = readerSidePad,
                     top = 10.dp,
                     bottom = if (recitationState.words.isNotEmpty()) 136.dp else 88.dp
                 )
@@ -1835,6 +1936,7 @@ fun DuaZiaratDetailScreen(
                                 }
                             }
                         }
+                    }
                 }
             }
         }

@@ -36,13 +36,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.example.ui.components.AdaptiveScreenBox
 import com.example.ui.components.GreenScrollProgressBar
+import com.example.ui.components.PullUpNextContainer
 import com.example.ui.components.UniversalSearchFab
+import com.example.ui.components.adaptiveCenteredHorizontalPadding
+import com.example.ui.components.adaptiveMaxWidth
 import com.example.ui.components.rememberScrollProgress
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -248,18 +255,25 @@ fun QuranListScreen(
 
     var showNotepadDialog by remember { mutableStateOf(false) }
 
-    Box(
+    AdaptiveScreenBox(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-    ) {
+    ) { metrics ->
+        val listSidePad = adaptiveCenteredHorizontalPadding(
+            availableWidth = metrics.maxWidth,
+            basePadding = if (metrics.isNarrowPhone) 6.dp else 12.dp,
+            maxContentWidth = metrics.listMaxWidth
+        )
+
         Column(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Header: Left Back Arrow | Center "قرآن" | Right Compact Notepad Button | Red Bottom Line
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .adaptiveMaxWidth(metrics.listMaxWidth)
                     .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 if (onBack != null) {
@@ -281,7 +295,7 @@ fun QuranListScreen(
                 Text(
                     text = "قرآن",
                     fontFamily = JameelNooriNastaliqFontFamily,
-                    fontSize = 44.sp,
+                    fontSize = if (metrics.isNarrowPhone) 38.sp else 44.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center,
@@ -307,7 +321,7 @@ fun QuranListScreen(
             if (sortedBookmarks.isNotEmpty()) {
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .adaptiveMaxWidth(metrics.listMaxWidth)
                         .horizontalScroll(rememberScrollState())
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                         .testTag("quran_bookmarks_bar"),
@@ -354,24 +368,54 @@ fun QuranListScreen(
                 )
             }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
-                    top = 2.dp,
-                    bottom = 84.dp
-                )
-            ) {
-                items(surahs, key = { it.number }) { surah ->
-                    SurahListRow(
-                        surah = surah,
-                        crimsonColor = crimsonColor,
-                        onClick = { onSelectSurah(surah.number) }
+            if (metrics.gridColumns >= 2) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(metrics.gridColumns),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = listSidePad,
+                        end = listSidePad,
+                        top = 10.dp,
+                        bottom = 84.dp
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    gridItems(surahs, key = { it.number }) { surah ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(0.8.dp, dividerColor.copy(alpha = 0.7f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            SurahListRow(
+                                surah = surah,
+                                crimsonColor = crimsonColor,
+                                onClick = { onSelectSurah(surah.number) }
+                            )
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        top = 2.dp,
+                        bottom = 84.dp
                     )
-                    HorizontalDivider(
-                        color = dividerColor,
-                        thickness = 0.8.dp,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
+                ) {
+                    items(surahs, key = { it.number }) { surah ->
+                        SurahListRow(
+                            surah = surah,
+                            crimsonColor = crimsonColor,
+                            onClick = { onSelectSurah(surah.number) }
+                        )
+                        HorizontalDivider(
+                            color = dividerColor,
+                            thickness = 0.8.dp,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
                 }
             }
         }
@@ -492,7 +536,8 @@ fun SurahDetailScreen(
     onSelectQuranTafsir: (QuranTafsirSelection) -> Unit = {},
     onSaveLastRead: (Int, Int) -> Unit = { _, _ -> },
     onToggleBookmark: (Int, Int) -> Unit = { _, _ -> },
-    onNavigateToSurah: ((Int) -> Unit)? = null
+    onNavigateToSurah: ((Int) -> Unit)? = null,
+    nextSurahTitle: String? = null
 ) {
     BackHandler(onBack = onBack)
 
@@ -609,15 +654,16 @@ fun SurahDetailScreen(
     val goldenInactiveBg = if (isDark) Color(0xFF000000) else Color(0xFFFFFCF2)
     val goldenInactiveContent = if (isDark) Color(0xFFE5C158) else Color(0xFF7A5908)
 
-    Box(
+    AdaptiveScreenBox(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-    ) {
+    ) { metrics ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .nestedScroll(toolbarNestedScrollConnection)
+                .nestedScroll(toolbarNestedScrollConnection),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // 1. Thin green reading progress bar at the very top immediately below Android Status Bar
             GreenScrollProgressBar(progress = animatedScrollProgress)
@@ -635,15 +681,20 @@ fun SurahDetailScreen(
                 ) + fadeOut(animationSpec = tween(durationMillis = 140)),
                 modifier = Modifier.testTag("quran_toolbar_container")
             ) {
-                Row(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.94f))
-                        .padding(horizontal = 9.dp, vertical = 7.dp)
-                        .testTag("quran_reading_toolbar"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.94f)),
+                    contentAlignment = Alignment.Center
                 ) {
+                    Row(
+                        modifier = Modifier
+                            .adaptiveMaxWidth(840.dp)
+                            .padding(horizontal = 9.dp, vertical = 7.dp)
+                            .testTag("quran_reading_toolbar"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                     // Left Corner: Circular Frosted Back Button (.read-circle)
                     Surface(
                         shape = CircleShape,
@@ -797,6 +848,7 @@ fun SurahDetailScreen(
                         }
                     }
                 }
+                }
             }
 
             // 3. Quran Reading Content (.mushaf-page)
@@ -804,18 +856,40 @@ fun SurahDetailScreen(
             val surahFullAudioKey = remember(surah.number) {
                 VerseAudioPlaybackManager.surahFullKey(surah.number)
             }
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("quran_reading_list"),
-                contentPadding = PaddingValues(
-                    start = if (isReadingMode) 3.dp else 6.dp,
-                    end = if (isReadingMode) 3.dp else 6.dp,
-                    top = if (isReadingMode) 6.dp else 4.dp,
-                    bottom = 88.dp
-                )
+            val hasNextSurah = surah.number < 114 && onNavigateToSurah != null
+            val resolvedNextSurahTitle = remember(surah.number, nextSurahTitle) {
+                nextSurahTitle?.takeIf { it.isNotBlank() } ?: "Surah ${surah.number + 1}"
+            }
+            val readerHorizontalPad = adaptiveCenteredHorizontalPadding(
+                availableWidth = metrics.maxWidth,
+                basePadding = if (isReadingMode) 3.dp else 6.dp,
+                maxContentWidth = metrics.readerMaxWidth
+            )
+            PullUpNextContainer(
+                listState = listState,
+                hasNext = hasNextSurah,
+                nextTypeLabel = "اگلی سورت",
+                nextTitle = resolvedNextSurahTitle,
+                accentColor = goldenActiveBg,
+                onNavigateNext = {
+                    if (surah.number < 114) {
+                        onNavigateToSurah?.invoke(surah.number + 1)
+                    }
+                },
+                modifier = Modifier.weight(1f)
             ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("quran_reading_list"),
+                    contentPadding = PaddingValues(
+                        start = readerHorizontalPad,
+                        end = readerHorizontalPad,
+                        top = if (isReadingMode) 6.dp else 4.dp,
+                        bottom = 88.dp
+                    )
+                ) {
                 if (isReadingMode) {
                     // .mushaf-top + .mushaf-banner with golden MushafFlourish ornaments
                     item(key = "mushaf_surah_banner") {
@@ -1089,6 +1163,7 @@ fun SurahDetailScreen(
                         )
                     }
                 }
+            }
             }
         }
 

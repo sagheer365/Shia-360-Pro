@@ -141,6 +141,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
+import com.example.ui.components.AdaptiveScreenBox
+import com.example.ui.components.adaptiveCenteredHorizontalPadding
+import com.example.ui.components.adaptiveMaxWidth
 import com.example.ui.theme.JameelNooriNastaliqFontFamily
 import com.example.ui.theme.ScheherazadeNewFontFamily
 import com.example.ui.viewmodel.AppUiState
@@ -464,17 +467,27 @@ fun SettingsScreen(
         }
     }
 
-    Column(
+    AdaptiveScreenBox(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-    ) {
-        // Compact Single-Row Header
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 2.dp)
-        ) {
+    ) { metrics ->
+        val settingsSidePad = adaptiveCenteredHorizontalPadding(
+            availableWidth = metrics.maxWidth,
+            basePadding = if (metrics.isNarrowPhone) 8.dp else 12.dp,
+            maxContentWidth = 840.dp
+        )
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Compact Single-Row Header
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Box(
+                    modifier = Modifier
+                        .adaptiveMaxWidth(840.dp)
+                        .padding(horizontal = 10.dp, vertical = 2.dp)
+                ) {
             if (onBack != null) {
                 IconButton(
                     onClick = onBack,
@@ -517,6 +530,7 @@ fun SettingsScreen(
                     color = crimsonHeaderColor
                 )
             }
+            }
         }
 
         // Full-width crimson line below header
@@ -540,7 +554,7 @@ fun SettingsScreen(
                 .fillMaxWidth()
                 .background(if (isDark) Color(0xFF000000) else Color(0xFFFAFAFA))
                 .testTag("settings_quick_jump_bar"),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+            contentPadding = PaddingValues(horizontal = settingsSidePad, vertical = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             itemsIndexed(quickJumpTabs, key = { idx, _ -> "qjump_$idx" }) { idx, label ->
@@ -575,7 +589,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("settings_lazy_column"),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = settingsSidePad, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // =========================================================================
@@ -1689,6 +1703,7 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
         }
     }
 

@@ -9,21 +9,29 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import com.example.ui.components.AdaptiveScreenBox
 import com.example.ui.components.LazyColumnScrollProgressBar
+import com.example.ui.components.adaptiveCenteredHorizontalPadding
+import com.example.ui.components.adaptiveMaxWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -83,6 +91,7 @@ import com.example.ui.theme.JameelNooriNastaliqFontFamily
 import com.example.ui.theme.ScheherazadeNewFontFamily
 import com.example.ui.viewmodel.AppUiState
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun IslamicCalendarScreen(
     uiState: AppUiState,
@@ -179,97 +188,97 @@ fun IslamicCalendarScreen(
         }
     }
 
-    Column(
+    AdaptiveScreenBox(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-    ) {
-        // Minimalist Top Header matching Shia 360 Pro
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) { metrics ->
+        val headerCap = if (metrics.isTwoPaneEligible) 1200.dp else 760.dp
+
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (onBack != null) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .testTag("calendar_back_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally
+            // Minimalist Top Header matching Shia 360 Pro
+            Box(
+                modifier = Modifier
+                    .adaptiveMaxWidth(headerCap)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
-                Text(
-                    text = "اسلامی کیلنڈر و مناسبات",
-                    fontFamily = JameelNooriNastaliqFontFamily,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center
-                )
-            }
+                if (onBack != null) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .testTag("calendar_back_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                }
 
-            Row(
-                modifier = Modifier.align(Alignment.CenterEnd),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = {
-                        displayedHijriYear = summary.hijriYear
-                        displayedHijriMonth = summary.hijriMonth
-                        selectedHijriDay = summary.hijriDay
-                    },
-                    modifier = Modifier.testTag("calendar_jump_today_button")
+                Column(
+                    modifier = Modifier.align(Alignment.Center),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.CalendarToday,
-                        contentDescription = "Jump to Today",
-                        tint = crimsonColor,
-                        modifier = Modifier.size(21.dp)
+                    Text(
+                        text = "اسلامی کیلنڈر و مناسبات",
+                        fontFamily = JameelNooriNastaliqFontFamily,
+                        fontSize = if (metrics.isNarrowPhone) 27.sp else 32.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center
                     )
                 }
-                IconButton(
-                    onClick = { showCalendarSettingsDialog = true },
-                    modifier = Modifier.testTag("calendar_settings_button")
+
+                Row(
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Tune,
-                        contentDescription = "Calendar Settings",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    IconButton(
+                        onClick = {
+                            displayedHijriYear = summary.hijriYear
+                            displayedHijriMonth = summary.hijriMonth
+                            selectedHijriDay = summary.hijriDay
+                        },
+                        modifier = Modifier.testTag("calendar_jump_today_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CalendarToday,
+                            contentDescription = "Jump to Today",
+                            tint = crimsonColor,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = { showCalendarSettingsDialog = true },
+                        modifier = Modifier.testTag("calendar_settings_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Tune,
+                            contentDescription = "Calendar Settings",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
             }
-        }
 
-        // Full-width crimson line below header
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(Color(0xFFD32F2F))
-        )
+            // Full-width crimson line below header
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(Color(0xFFD32F2F))
+            )
 
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .testTag("islamic_calendar_list"),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            // 1. TOP SECTION: Current Hijri & Gregorian Date + Location/Region
-            item(key = "calendar_top_banner") {
+            fun LazyListScope.calendarOverviewItems() {
+                // 1. TOP SECTION: Current Hijri & Gregorian Date + Location/Region
+                item(key = "calendar_top_banner") {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.surface,
@@ -383,15 +392,13 @@ fun IslamicCalendarScreen(
                         }
 
                         // Legend for Green (Wiladat), Black/Red (Shahadat), Gold (Occasion)
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             LegendDot(color = wiladatGreen, label = "ولادت / عید (Wiladat)")
-                            Spacer(modifier = Modifier.width(12.dp))
                             LegendDot(color = shahadatDarkRed, label = "شہادت / عزا (Shahadat)")
-                            Spacer(modifier = Modifier.width(12.dp))
                             LegendDot(color = occasionGold, label = "مناسبت (Occasion)")
                         }
 
@@ -579,7 +586,9 @@ fun IslamicCalendarScreen(
                     }
                 }
             }
+            }
 
+            fun LazyListScope.calendarEventsItems() {
             // 4. CATEGORY FILTERS & INSTANT EVENT SEARCH
             item(key = "calendar_search_and_filters") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -721,6 +730,52 @@ fun IslamicCalendarScreen(
                         dividerColor = dividerColor,
                         onClick = { onSelectEvent(item.event.id) }
                     )
+                }
+            }
+            }
+
+            if (metrics.isTwoPaneEligible) {
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = 1200.dp)
+                        .fillMaxSize()
+                        .padding(horizontal = metrics.horizontalPadding, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(0.47f)
+                            .fillMaxHeight()
+                            .testTag("islamic_calendar_list"),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        calendarOverviewItems()
+                    }
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(0.53f)
+                            .fillMaxHeight()
+                            .testTag("islamic_calendar_events_pane"),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        calendarEventsItems()
+                    }
+                }
+            } else {
+                val sidePad = adaptiveCenteredHorizontalPadding(
+                    availableWidth = metrics.maxWidth,
+                    basePadding = if (metrics.isNarrowPhone) 10.dp else 14.dp,
+                    maxContentWidth = 760.dp
+                )
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("islamic_calendar_list"),
+                    contentPadding = PaddingValues(horizontal = sidePad, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    calendarOverviewItems()
+                    calendarEventsItems()
                 }
             }
         }
@@ -1154,60 +1209,69 @@ fun IslamicEventDetailScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
-        Column(
+        AdaptiveScreenBox(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .background(MaterialTheme.colorScheme.background)
-        ) {
-            LazyColumnScrollProgressBar(state = listState)
-
-            // Top Header
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+        ) { metrics ->
+            val detailSidePad = adaptiveCenteredHorizontalPadding(
+                availableWidth = metrics.maxWidth,
+                basePadding = 16.dp,
+                maxContentWidth = metrics.readerMaxWidth
+            )
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                IconButton(
-                    onClick = onBack,
+                LazyColumnScrollProgressBar(state = listState)
+
+                // Top Header
+                Box(
                     modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .testTag("event_detail_back_button")
+                        .adaptiveMaxWidth(840.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(26.dp)
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .testTag("event_detail_back_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+
+                    Text(
+                        text = event.eventType.labelUr,
+                        fontFamily = JameelNooriNastaliqFontFamily,
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = accentColor,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.align(Alignment.Center)
                     )
                 }
 
-                Text(
-                    text = event.eventType.labelUr,
-                    fontFamily = JameelNooriNastaliqFontFamily,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = accentColor,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.align(Alignment.Center)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(accentColor)
                 )
-            }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .background(accentColor)
-            )
-
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("islamic_event_detail_content"),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("islamic_event_detail_content"),
+                    contentPadding = PaddingValues(horizontal = detailSidePad, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
                 // Title Card in Urdu, Arabic, and Short English Tagline ONLY
                 item {
                     Surface(
@@ -1489,3 +1553,5 @@ fun IslamicEventDetailScreen(
         }
     }
 }
+}
+

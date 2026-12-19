@@ -96,6 +96,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.AmalTozihRepository
+import com.example.ui.components.AdaptiveScreenBox
+import com.example.ui.components.adaptiveCenteredHorizontalPadding
+import com.example.ui.components.adaptiveMaxWidth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -419,13 +422,17 @@ fun AmalPdfViewerScreen(
                 shadowElevation = 6.dp,
                 color = MaterialTheme.colorScheme.surface
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
                 ) {
+                    Row(
+                        modifier = Modifier
+                            .adaptiveMaxWidth(860.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
                     IconButton(
                         onClick = { jumpToPage((currentVisiblePage - 1).coerceAtLeast(1)) },
                         enabled = currentVisiblePage > 1,
@@ -508,25 +515,36 @@ fun AmalPdfViewerScreen(
                         )
                     }
                 }
+                }
             }
         }
     ) { innerPadding ->
-        Column(
+        AdaptiveScreenBox(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .background(Color(0xFFECEFF1))
-        ) {
-            if (selectedTitle.isNotBlank() || selectedQuestion.isNotBlank()) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
-                    )
-                ) {
+        ) { metrics ->
+            val pdfSidePad = adaptiveCenteredHorizontalPadding(
+                availableWidth = metrics.maxWidth,
+                basePadding = if (metrics.isNarrowPhone) 6.dp else 10.dp,
+                maxContentWidth = 860.dp
+            )
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (selectedTitle.isNotBlank() || selectedQuestion.isNotBlank()) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        Card(
+                            modifier = Modifier
+                                .adaptiveMaxWidth(860.dp)
+                                .padding(horizontal = if (metrics.isNarrowPhone) 8.dp else 10.dp, vertical = 6.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
+                            )
+                        ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -576,6 +594,7 @@ fun AmalPdfViewerScreen(
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
+                    }
                     }
                 }
             }
@@ -675,7 +694,7 @@ fun AmalPdfViewerScreen(
                                     translationX = panOffsetX
                                 }
                                 .testTag("amal_pdf_page_list"),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                            contentPadding = PaddingValues(horizontal = pdfSidePad, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(
@@ -694,6 +713,7 @@ fun AmalPdfViewerScreen(
                         }
                     }
                 }
+            }
             }
         }
     }

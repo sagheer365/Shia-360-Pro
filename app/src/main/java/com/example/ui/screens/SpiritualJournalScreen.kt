@@ -20,12 +20,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -95,6 +97,9 @@ import com.example.data.model.Surah
 import com.example.data.repository.SpiritualJournalRepository
 import com.example.data.repository.SpiritualJournalSnapshot
 import com.example.data.repository.SpiritualMood
+import com.example.ui.components.AdaptiveScreenBox
+import com.example.ui.components.adaptiveCenteredHorizontalPadding
+import com.example.ui.components.adaptiveMaxWidth
 import com.example.ui.theme.JameelNooriNastaliqFontFamily
 import com.example.ui.theme.ScheherazadeNewFontFamily
 import kotlinx.coroutines.delay
@@ -280,116 +285,135 @@ fun SpiritualJournalScreen(
             }
         }
     ) { innerPadding ->
-        Column(
+        AdaptiveScreenBox(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .padding(innerPadding)
-        ) {
-            // Top Bar matching Shia app design language
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .testTag("journal_back_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.align(Alignment.Center),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "روحانی ڈائری",
-                        fontFamily = JameelNooriNastaliqFontFamily,
-                        fontSize = 34.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = "Spiritual Journal • 100% Offline & Private",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = { showLockSettingsDialog = true },
-                        modifier = Modifier.testTag("journal_lock_settings_button")
-                    ) {
-                        Icon(
-                            imageVector = if (snapshot.lockPreferences.isLockEnabled) Icons.Default.Lock else Icons.Default.LockOpen,
-                            contentDescription = "Privacy Lock Settings",
-                            tint = if (snapshot.lockPreferences.isLockEnabled) emeraldColor else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(
-                        onClick = {
-                            val jsonBackup = onExportJournalBackup()
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "application/json"
-                                putExtra(Intent.EXTRA_SUBJECT, "Shia Spiritual Journal Offline Backup")
-                                putExtra(Intent.EXTRA_TEXT, jsonBackup)
-                            }
-                            context.startActivity(Intent.createChooser(intent, "Export Spiritual Journal Backup"))
-                        },
-                        modifier = Modifier.testTag("journal_export_backup_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = "Export Offline Backup",
-                            tint = crimsonColor
-                        )
-                    }
-                }
-            }
-
-            // Full-width crimson line below header
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .background(Color(0xFFD32F2F))
+        ) { metrics ->
+            val journalSidePad = adaptiveCenteredHorizontalPadding(
+                availableWidth = metrics.maxWidth,
+                basePadding = if (metrics.isNarrowPhone) 10.dp else 14.dp,
+                maxContentWidth = 880.dp
             )
-
-            // Horizontal Section Tabs
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SpiritualJournalTab.entries.forEach { tab ->
-                    FilterChip(
-                        selected = activeTab == tab,
-                        onClick = { activeTab = tab },
-                        label = {
-                            Text(
-                                text = "${tab.titleUr} • ${tab.titleEn}",
-                                fontFamily = JameelNooriNastaliqFontFamily,
-                                fontSize = 16.sp
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Top Bar matching Shia app design language
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .adaptiveMaxWidth(880.dp)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .testTag("journal_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.size(26.dp)
                             )
-                        },
-                        modifier = Modifier.testTag("journal_tab_${tab.name.lowercase()}")
-                    )
+                        }
+
+                        Column(
+                            modifier = Modifier.align(Alignment.Center),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "روحانی ڈائری",
+                                fontFamily = JameelNooriNastaliqFontFamily,
+                                fontSize = if (metrics.isNarrowPhone) 28.sp else 34.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = "Spiritual Journal • 100% Offline & Private",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.align(Alignment.CenterEnd),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(
+                                onClick = { showLockSettingsDialog = true },
+                                modifier = Modifier.testTag("journal_lock_settings_button")
+                            ) {
+                                Icon(
+                                    imageVector = if (snapshot.lockPreferences.isLockEnabled) Icons.Default.Lock else Icons.Default.LockOpen,
+                                    contentDescription = "Privacy Lock Settings",
+                                    tint = if (snapshot.lockPreferences.isLockEnabled) emeraldColor else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    val jsonBackup = onExportJournalBackup()
+                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "application/json"
+                                        putExtra(Intent.EXTRA_SUBJECT, "Shia Spiritual Journal Offline Backup")
+                                        putExtra(Intent.EXTRA_TEXT, jsonBackup)
+                                    }
+                                    context.startActivity(Intent.createChooser(intent, "Export Spiritual Journal Backup"))
+                                },
+                                modifier = Modifier.testTag("journal_export_backup_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Share,
+                                    contentDescription = "Export Offline Backup",
+                                    tint = crimsonColor
+                                )
+                            }
+                        }
+                    }
                 }
-            }
+
+                // Full-width crimson line below header
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(Color(0xFFD32F2F))
+                )
+
+                // Horizontal Section Tabs
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = journalSidePad, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SpiritualJournalTab.entries.forEach { tab ->
+                        FilterChip(
+                            selected = activeTab == tab,
+                            onClick = { activeTab = tab },
+                            label = {
+                                Text(
+                                    text = "${tab.titleUr} • ${tab.titleEn}",
+                                    fontFamily = JameelNooriNastaliqFontFamily,
+                                    fontSize = 16.sp
+                                )
+                            },
+                            modifier = Modifier.testTag("journal_tab_${tab.name.lowercase()}")
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    Box(modifier = Modifier.adaptiveMaxWidth(880.dp).fillMaxSize()) {
 
             when (activeTab) {
                 SpiritualJournalTab.PROGRESS -> {
@@ -501,7 +525,10 @@ fun SpiritualJournalScreen(
                     )
                 }
             }
+            }
         }
+        }
+    }
     }
 
     // Delete Confirmation Dialog (Required by Privacy & Offline Storage rules)
@@ -1225,13 +1252,19 @@ private fun AutoSavingDiaryEditorScreen(
         }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter
     ) {
+        Column(
+            modifier = Modifier
+                .adaptiveMaxWidth(840.dp)
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1303,6 +1336,7 @@ private fun AutoSavingDiaryEditorScreen(
                 .weight(1f)
                 .testTag("diary_content_input")
         )
+        }
     }
 }
 
@@ -2124,6 +2158,7 @@ private fun JournalPinLockGate(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -2131,7 +2166,7 @@ private fun JournalPinLockGate(
             shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surfaceVariant,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(24.dp),

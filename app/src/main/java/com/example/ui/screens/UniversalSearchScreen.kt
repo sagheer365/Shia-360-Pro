@@ -97,6 +97,9 @@ import com.example.search.SearchSyncStatus
 import com.example.search.SmartTopicInsight
 import com.example.search.TopicSectionKind
 import com.example.search.UniversalSearchResult
+import com.example.ui.components.AdaptiveScreenBox
+import com.example.ui.components.adaptiveCenteredHorizontalPadding
+import com.example.ui.components.adaptiveMaxWidth
 import com.example.ui.theme.JameelNooriNastaliqFontFamily
 import com.example.ui.theme.ScheherazadeNewFontFamily
 import com.example.ui.theme.containsUrduScript
@@ -223,22 +226,32 @@ fun UniversalSearchScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
-        Column(
+        AdaptiveScreenBox(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-        ) {
-            // Top Search Bar Header
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 2.dp
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) { metrics ->
+            val resultsSidePad = adaptiveCenteredHorizontalPadding(
+                availableWidth = metrics.maxWidth,
+                basePadding = if (metrics.isNarrowPhone) 10.dp else 14.dp,
+                maxContentWidth = 860.dp
+            )
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Top Search Bar Header
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 2.dp
                 ) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .adaptiveMaxWidth(860.dp)
+                                .padding(horizontal = if (metrics.isNarrowPhone) 8.dp else 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -441,6 +454,7 @@ fun UniversalSearchScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
+                    }
                 }
             }
 
@@ -451,7 +465,7 @@ fun UniversalSearchScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("universal_search_results_list"),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = resultsSidePad, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // 1. Indexing notice or Library summary badge when idle
@@ -1281,6 +1295,7 @@ fun UniversalSearchScreen(
                     }
                 }
             }
+        }
         }
     }
 

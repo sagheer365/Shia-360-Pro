@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -123,6 +124,8 @@ import com.example.notifications.DeviceLocationHelper
 import com.example.notifications.ResolvedDeviceLocation
 import com.example.notifications.ShiaPrayerTimeCalculator
 import com.example.notifications.ShiaPrayerTimeCalculator.DailyPrayerSummary
+import com.example.ui.components.AdaptiveScreenBox
+import com.example.ui.components.AdaptiveWindowMetrics
 import com.example.ui.components.UniversalSearchFab
 import com.example.ui.components.animatedSmoothRainbowBorder
 import com.example.ui.components.rememberSmoothBorderPhase
@@ -555,123 +558,143 @@ fun HomeScreen(
     val isClassicLayout = activeHomepageLayout == HomepageLayoutStyle.CLASSIC_ISLAMIC
     val rainbowPhaseState = rememberSmoothBorderPhase(enabled = isClassicLayout)
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundColor)
-            .testTag("home_root_${activeHomepageLayout.name.lowercase()}")
-    ) {
-        Column(
+    val locationLabel = remember(summary.city.name, summary.city.country) {
+        if (summary.city.country.isNotBlank()) {
+            "${summary.city.name}, ${summary.city.country}"
+        } else {
+            summary.city.name
+        }
+    }
+
+    val searchInteraction = remember { MutableInteractionSource() }
+    val searchPressed by searchInteraction.collectIsPressedAsState()
+    val searchHovered by searchInteraction.collectIsHoveredAsState()
+    val searchEmphasis by animateFloatAsState(
+        targetValue = when {
+            searchPressed -> 1f
+            searchHovered -> 0.55f
+            else -> 0f
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "search_border_emphasis"
+    )
+    val searchScale by animateFloatAsState(
+        targetValue = if (searchPressed) 0.98f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "search_press_scale"
+    )
+
+    val locationInteraction = remember { MutableInteractionSource() }
+    val locationPressed by locationInteraction.collectIsPressedAsState()
+    val locationHovered by locationInteraction.collectIsHoveredAsState()
+    val locationEmphasis by animateFloatAsState(
+        targetValue = when {
+            locationPressed -> 1f
+            locationHovered -> 0.55f
+            else -> 0f
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "location_border_emphasis"
+    )
+    val locationScale by animateFloatAsState(
+        targetValue = if (locationPressed) 0.98f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "location_press_scale"
+    )
+
+    @Composable
+    fun renderTopDateRow(horizontalPad: Dp) {
+        Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 8.dp, bottom = if (isClassicLayout) 74.dp else 102.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPad),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom
         ) {
-            // Top Date Row: Gregorian Date on Left (with Red Underline) and Islamic Hijri Date on Right (with Black/White Underline)
-            Row(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
+                    .weight(1f, fill = false)
+                    .width(IntrinsicSize.Max)
+                    .clickable(onClick = onOpenIslamicCalendar)
+                    .testTag("home_gregorian_date"),
+                horizontalAlignment = Alignment.Start
             ) {
-                Column(
-                    modifier = Modifier
-                        .width(IntrinsicSize.Max)
-                        .clickable(onClick = onOpenIslamicCalendar)
-                        .testTag("home_gregorian_date"),
-                    horizontalAlignment = Alignment.Start
-                ) {
-                    Text(
-                        text = summary.gregorianDateFormatted,
-                        fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 13.sp,
-                        letterSpacing = 0.2.sp,
-                        color = gregorianColor,
-                        maxLines = 1
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(if (isClassicLayout) 0.72f else 0.58f)
-                            .height(1.2.dp)
-                            .background(Color(0xFFFF1717))
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .width(IntrinsicSize.Max)
-                        .clickable(onClick = onOpenIslamicCalendar)
-                        .testTag("home_hijri_date"),
-                    horizontalAlignment = Alignment.End
-                ) {
-                    Text(
-                        text = summary.hijriDateUrdu,
-                        fontFamily = JameelNooriNastaliqFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp,
-                        color = hijriColor,
-                        textAlign = TextAlign.End,
-                        maxLines = 1
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(if (isClassicLayout) 0.72f else 0.58f)
-                            .height(1.2.dp)
-                            .background(Color(0xFFFF1717))
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(if (isClassicLayout) 6.dp else 8.dp))
-
-            // Upper-Middle Solar/Lunar Arc (Red -> Orange -> Yellow gradient arc + Zenith Moon + Radiant Sun)
-            SolarArcTracker(
-                summary = summary,
-                isDark = isDark,
-                animateArc = prefs.prayerSettings.solarArcAnimationEnabled,
-                showSunriseSunset = prefs.prayerSettings.showSunriseSunset,
-                showLiveSunPosition = prefs.prayerSettings.showLiveSunPosition,
-                onClick = { showPrayerTimetableDialog = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .testTag("hero_prayer_card")
-            )
-
-            Spacer(modifier = Modifier.height(if (isClassicLayout) 12.dp else 2.dp))
-
-            if (isClassicLayout) {
-                // Layout 2: Classic Islamic Layout (3-column x 3-row grid with smooth animated rainbow borders)
-                ClassicIslamicGridSection(
-                    items = classicMenuItems,
-                    isDark = isDark,
-                    rainbowPhaseProvider = { rainbowPhaseState.value },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(horizontal = 14.dp, vertical = 2.dp)
-                        .testTag("home_classic_islamic_grid")
+                Text(
+                    text = summary.gregorianDateFormatted,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 13.sp,
+                    letterSpacing = 0.2.sp,
+                    color = gregorianColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-            } else {
-                // Layout 1: Sliding Paper Layout (Vintage Stacked Parchment Page Slider)
+                Spacer(modifier = Modifier.height(2.dp))
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .pointerInput(pages, activeTransitionStyle, configuredDurationMs) {
+                        .fillMaxWidth(if (isClassicLayout) 0.72f else 0.58f)
+                        .height(1.2.dp)
+                        .background(Color(0xFFFF1717))
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .width(IntrinsicSize.Max)
+                    .clickable(onClick = onOpenIslamicCalendar)
+                    .testTag("home_hijri_date"),
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(
+                    text = summary.hijriDateUrdu,
+                    fontFamily = JameelNooriNastaliqFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp,
+                    color = hijriColor,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(if (isClassicLayout) 0.72f else 0.58f)
+                        .height(1.2.dp)
+                        .background(Color(0xFFFF1717))
+                )
+            }
+        }
+    }
+
+    @Composable
+    fun renderMainNavigationSection(
+        sectionModifier: Modifier,
+        maxGridWidthCap: Dp
+    ) {
+        if (isClassicLayout) {
+            ClassicIslamicGridSection(
+                items = classicMenuItems,
+                isDark = isDark,
+                rainbowPhaseProvider = { rainbowPhaseState.value },
+                maxGridWidthCap = maxGridWidthCap,
+                modifier = sectionModifier
+                    .padding(horizontal = 12.dp, vertical = 2.dp)
+                    .testTag("home_classic_islamic_grid")
+            )
+        } else {
+            Box(
+                modifier = sectionModifier
+                    .pointerInput(pages, activeTransitionStyle, configuredDurationMs) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
-                            // 1. Immediately pause automatic sliding and settle current state under finger
                             isUserTouching = true
                             interactionTick++
                             transitionJob?.cancel()
                             transitionJob = null
 
-                            // If the user interrupted an in-flight transition, commit it cleanly if past midpoint
                             if (inFlightTargetDir != 0 && abs(turnOffset) >= 0.35f) {
                                 val settledPage = if (inFlightTargetDir > 0) {
                                     resolveNextPageIndex(committedPage)
@@ -719,13 +742,11 @@ fun HomeScreen(
                                         } else {
                                             -totalDragY
                                         }
-                                        // Real-time 1:1 single-sheet page transition progress
                                         turnOffset = (dominantDelta / fullCurlSpanPx).coerceIn(-0.92f, 0.92f)
                                     }
                                 }
                             }
 
-                            // User released finger
                             isUserTouching = false
                             interactionTick++
 
@@ -737,7 +758,6 @@ fun HomeScreen(
                             val absY = abs(totalDragY)
 
                             if (totalDist < tapSlop) {
-                                // TAP: activate item and keep card at resting position
                                 val activeItem = pages[committedPage % pages.size]
                                 activeItem.onClick()
                                 turnOffset = 0f
@@ -764,7 +784,6 @@ fun HomeScreen(
                                         durationMs = configuredDurationMs
                                     )
                                     else -> {
-                                        // Incomplete swipe: smoothly settle back to flat without changing page
                                         transitionJob?.cancel()
                                         inFlightTargetDir = 0
                                         transitionJob = coroutineScope.launch {
@@ -795,20 +814,20 @@ fun HomeScreen(
                         .padding(horizontal = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    val cardWidth = maxWidth.coerceAtMost(560.dp)
+                    val cardWidth = maxWidth.coerceAtMost(maxGridWidthCap)
                     val maxBalancedHeight = cardWidth * 1.28f
-                    val cardHeight = if (maxHeight < 160.dp) {
+                    val cardHeight = if (maxHeight < 150.dp) {
                         maxHeight
                     } else {
                         maxHeight.coerceAtMost(maxBalancedHeight)
                     }
-                    val fontScaleFactor = (cardHeight.value / 330f).coerceIn(0.55f, 1.0f)
+                    val fontScaleFactor = (minOf(cardHeight.value, cardWidth.value * 1.1f) / 330f)
+                        .coerceIn(0.46f, 1.32f)
 
                     Box(
                         modifier = Modifier.size(width = cardWidth, height = cardHeight),
                         contentAlignment = Alignment.Center
                     ) {
-                        // 1. Stationary stacked vintage parchment base (lower sheets remain 100% still)
                         Image(
                             painter = painterResource(id = R.drawable.img_parchment_bg),
                             contentDescription = null,
@@ -818,7 +837,6 @@ fun HomeScreen(
                                 .zIndex(0f)
                         )
 
-                        // 2. Incoming / underlying next or previous parchment page
                         if (abs(turnOffset) > 0.001f) {
                             val targetPageIndex = if (turnOffset > 0f) {
                                 resolveNextPageIndex(committedPage)
@@ -852,7 +870,6 @@ fun HomeScreen(
                             }
                         }
 
-                        // 3. Outgoing / active top parchment sheet
                         val outgoingZ = resolveOutgoingZIndex(activeTransitionStyle, turnOffset)
                         HorizontalPager(
                             state = pagerState,
@@ -908,268 +925,413 @@ fun HomeScreen(
                     }
                 }
             }
-            }
         }
+    }
 
-        val locationLabel = remember(summary.city.name, summary.city.country) {
-            if (summary.city.country.isNotBlank()) {
-                "${summary.city.name}, ${summary.city.country}"
-            } else {
-                summary.city.name
-            }
-        }
+    @Composable
+    fun renderClassicBottomPills(modifier: Modifier = Modifier) {
+        val pillBgColor = if (isDark) Color(0xFF000000) else Color(0xFFFFFFFF)
+        val locationContentColor = if (isDark) Color(0xFFFFFFFF) else Color(0xFF1B7A1B)
 
-        if (isClassicLayout) {
-            // Classic Layout Bottom Pill Row: Search Pill + Location Pill with responsive animated rainbow borders
-            val pillBgColor = if (isDark) Color(0xFF000000) else Color(0xFFFFFFFF)
-            val searchContentColor = MaterialTheme.colorScheme.primary
-            val locationContentColor = if (isDark) Color(0xFFFFFFFF) else Color(0xFF1B7A1B)
-
-            val searchInteraction = remember { MutableInteractionSource() }
-            val searchPressed by searchInteraction.collectIsPressedAsState()
-            val searchHovered by searchInteraction.collectIsHoveredAsState()
-            val searchEmphasis by animateFloatAsState(
-                targetValue = when {
-                    searchPressed -> 1f
-                    searchHovered -> 0.55f
-                    else -> 0f
-                },
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                label = "search_border_emphasis"
-            )
-            val searchScale by animateFloatAsState(
-                targetValue = if (searchPressed) 0.98f else 1f,
-                animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                label = "search_press_scale"
-            )
-
-            val locationInteraction = remember { MutableInteractionSource() }
-            val locationPressed by locationInteraction.collectIsPressedAsState()
-            val locationHovered by locationInteraction.collectIsHoveredAsState()
-            val locationEmphasis by animateFloatAsState(
-                targetValue = when {
-                    locationPressed -> 1f
-                    locationHovered -> 0.55f
-                    else -> 0f
-                },
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                label = "location_border_emphasis"
-            )
-            val locationScale by animateFloatAsState(
-                targetValue = if (locationPressed) 0.98f else 1f,
-                animationSpec = spring(stiffness = Spring.StiffnessMedium),
-                label = "location_press_scale"
-            )
-
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Left Search Pill — button fill smoothly cycles across expanded colors; static thin border
-                Surface(
-                    onClick = onOpenSearch,
-                    interactionSource = searchInteraction,
-                    shape = RoundedCornerShape(50),
-                    color = Color.Transparent,
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = if (isDark) Color(0xFF333333) else Color(0xFFD6D6D6)
-                    ),
-                    modifier = Modifier
-                        .weight(1.04f)
-                        .height(44.dp)
-                        .graphicsLayer {
-                            scaleX = searchScale
-                            scaleY = searchScale
-                        }
-                        .testTag("universal_search_fab")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .drawWithCache {
-                                val cornerR = CornerRadius(size.height / 2f, size.height / 2f)
-                                onDrawBehind {
-                                    val fillColor = Color(
-                                        sampleSmoothSearchColorArgb(
-                                            isDark = isDark,
-                                            phase = (rainbowPhaseState.value * 0.93f + 0.34f) % 1f
-                                        )
-                                    )
-                                    drawRoundRect(
-                                        color = fillColor,
-                                        cornerRadius = cornerR
-                                    )
-                                }
-                            }
-                            .padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Search",
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Text(
-                            text = if (prefs.appLanguage == "ur") "تلاش کریں..." else "Search...",
-                            fontFamily = if (prefs.appLanguage == "ur") JameelNooriNastaliqFontFamily else FontFamily.SansSerif,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                // Right Location Pill
-                Surface(
-                    onClick = { showLocationDialog = true },
-                    interactionSource = locationInteraction,
-                    shape = RoundedCornerShape(50),
-                    color = pillBgColor,
-                    modifier = Modifier
-                        .weight(0.96f)
-                        .height(44.dp)
-                        .graphicsLayer {
-                            scaleX = locationScale
-                            scaleY = locationScale
-                        }
-                        .animatedSmoothRainbowBorder(
-                            phaseProvider = { rainbowPhaseState.value },
-                            phaseOffset = 0.74f,
-                            speedMultiplier = 1.05f,
-                            isPill = true,
-                            strokeWidthDp = if (isDark) 1.55.dp else 1.45.dp,
-                            emphasisProvider = { locationEmphasis },
-                            isDark = isDark
-                        )
-                        .testTag("home_location_badge")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 12.dp)
-                            .testTag("home_location_container"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.LocationOn,
-                            contentDescription = "Location",
-                            tint = locationContentColor,
-                            modifier = Modifier
-                                .size(19.dp)
-                                .testTag("home_location_icon")
-                        )
-                        Text(
-                            text = locationLabel,
-                            fontFamily = FontFamily.SansSerif,
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = locationContentColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("home_location_text")
-                        )
-                    }
-                }
-            }
-        } else {
-            // Sliding Paper Layout keeps floating Search FAB + bottom Settings/Location bar
-            UniversalSearchFab(
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Surface(
                 onClick = onOpenSearch,
+                interactionSource = searchInteraction,
+                shape = RoundedCornerShape(50),
+                color = Color.Transparent,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (isDark) Color(0xFF333333) else Color(0xFFD6D6D6)
+                ),
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 46.dp)
-            )
-
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(start = 14.dp, end = 14.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .weight(1.04f)
+                    .height(44.dp)
+                    .graphicsLayer {
+                        scaleX = searchScale
+                        scaleY = searchScale
+                    }
+                    .testTag("universal_search_fab")
             ) {
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(onClick = onOpenPrayerSettings)
-                        .padding(horizontal = 6.dp, vertical = 4.dp)
-                        .testTag("home_settings_button"),
+                        .fillMaxSize()
+                        .drawWithCache {
+                            val cornerR = CornerRadius(size.height / 2f, size.height / 2f)
+                            onDrawBehind {
+                                val fillColor = Color(
+                                    sampleSmoothSearchColorArgb(
+                                        isDark = isDark,
+                                        phase = (rainbowPhaseState.value * 0.93f + 0.34f) % 1f
+                                    )
+                                )
+                                drawRoundRect(
+                                    color = fillColor,
+                                    cornerRadius = cornerR
+                                )
+                            }
+                        }
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = "Search",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Text(
+                        text = if (prefs.appLanguage == "ur") "تلاش کریں..." else "Search...",
+                        fontFamily = if (prefs.appLanguage == "ur") JameelNooriNastaliqFontFamily else FontFamily.SansSerif,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Surface(
+                onClick = { showLocationDialog = true },
+                interactionSource = locationInteraction,
+                shape = RoundedCornerShape(50),
+                color = pillBgColor,
+                modifier = Modifier
+                    .weight(0.96f)
+                    .height(44.dp)
+                    .graphicsLayer {
+                        scaleX = locationScale
+                        scaleY = locationScale
+                    }
+                    .animatedSmoothRainbowBorder(
+                        phaseProvider = { rainbowPhaseState.value },
+                        phaseOffset = 0.74f,
+                        speedMultiplier = 1.05f,
+                        isPill = true,
+                        strokeWidthDp = if (isDark) 1.55.dp else 1.45.dp,
+                        emphasisProvider = { locationEmphasis },
+                        isDark = isDark
+                    )
+                    .testTag("home_location_badge")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp)
+                        .testTag("home_location_container"),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Settings,
-                        contentDescription = "Settings",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(21.dp)
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = "Location",
+                        tint = locationContentColor,
+                        modifier = Modifier
+                            .size(19.dp)
+                            .testTag("home_location_icon")
                     )
                     Text(
-                        text = if (prefs.appLanguage == "ur") "اعدادات" else "Settings",
-                        fontFamily = if (prefs.appLanguage == "ur") JameelNooriNastaliqFontFamily else FontFamily.Serif,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
+                        text = locationLabel,
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = locationContentColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("home_location_text")
+                    )
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun renderSlidingBottomRow(modifier: Modifier = Modifier) {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClick = onOpenPrayerSettings)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                    .testTag("home_settings_button"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "Settings",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(21.dp)
+                )
+                Text(
+                    text = if (prefs.appLanguage == "ur") "اعدادات" else "Settings",
+                    fontFamily = if (prefs.appLanguage == "ur") JameelNooriNastaliqFontFamily else FontFamily.Serif,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = locationTextColor,
+                    maxLines = 1
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            BoxWithConstraints(
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("home_location_container"),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                val availableLocationWidth = maxWidth
+                val locationFontSize = when {
+                    availableLocationWidth < 150.dp && locationLabel.length > 22 -> 11.sp
+                    locationLabel.length > 28 -> 11.5.sp
+                    locationLabel.length > 22 -> 12.sp
+                    else -> 12.5.sp
+                }
+
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = availableLocationWidth)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { showLocationDialog = true }
+                        .padding(horizontal = 4.dp, vertical = 4.dp)
+                        .testTag("home_location_badge"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
+                ) {
+                    Text(
+                        text = locationLabel,
+                        fontFamily = FontFamily.Serif,
+                        fontSize = locationFontSize,
+                        fontWeight = FontWeight.Normal,
                         color = locationTextColor,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .testTag("home_location_text")
+                    )
+                    Icon(
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = "Location",
+                        tint = Color(0xFFC61C1C),
+                        modifier = Modifier
+                            .size(20.dp)
+                            .testTag("home_location_icon")
+                    )
+                }
+            }
+        }
+    }
+
+    AdaptiveScreenBox(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(backgroundColor)
+            .testTag("home_root_${activeHomepageLayout.name.lowercase()}")
+    ) { metrics: AdaptiveWindowMetrics ->
+        val portraitContainerCap = if (metrics.isTablet) 680.dp else Dp.Unspecified
+        val horizontalSidePad = if (metrics.isNarrowPhone) 12.dp else 16.dp
+
+        if (metrics.isTwoPaneEligible) {
+            // Wide / Tablet / Landscape Two-Pane Home Layout
+            val leftArcHeight = (metrics.maxHeight * 0.34f).coerceIn(96.dp, 204.dp)
+            val useSmallScroll = metrics.maxHeight < 410.dp
+
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = 1180.dp)
+                        .fillMaxSize()
+                        .padding(
+                            horizontal = metrics.horizontalPadding,
+                            vertical = if (metrics.isCompactHeight) 8.dp else 16.dp
+                        ),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Left Pane: Hijri/Gregorian Dates + Solar Arc Tracker + Bottom Search/Location Controls
+                    Column(
+                        modifier = Modifier
+                            .weight(0.45f)
+                            .fillMaxHeight()
+                            .then(
+                                if (useSmallScroll) Modifier.verticalScroll(rememberScrollState()) else Modifier
+                            ),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        renderTopDateRow(horizontalPad = 4.dp)
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        SolarArcTracker(
+                            summary = summary,
+                            isDark = isDark,
+                            animateArc = prefs.prayerSettings.solarArcAnimationEnabled,
+                            showSunriseSunset = prefs.prayerSettings.showSunriseSunset,
+                            showLiveSunPosition = prefs.prayerSettings.showLiveSunPosition,
+                            arcCanvasHeight = leftArcHeight,
+                            timeTextSizeSp = if (metrics.isCompactHeight) 19f else 22f,
+                            onClick = { showPrayerTimetableDialog = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 460.dp)
+                                .padding(horizontal = 4.dp)
+                                .testTag("hero_prayer_card")
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .widthIn(max = 460.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalAlignment = Alignment.End
+                        ) {
+                            if (!isClassicLayout) {
+                                UniversalSearchFab(onClick = onOpenSearch)
+                                renderSlidingBottomRow()
+                            } else {
+                                renderClassicBottomPills()
+                            }
+                        }
+                    }
+
+                    // Right Pane: Classic 3x3 Menu Grid or Sliding Vintage Parchment Reader Card
+                    renderMainNavigationSection(
+                        sectionModifier = Modifier
+                            .weight(0.55f)
+                            .fillMaxHeight(),
+                        maxGridWidthCap = 660.dp
+                    )
+                }
+            }
+        } else {
+            // Portrait Mobile / Foldable / Portrait Tablet Single-Column Adaptive Layout
+            val needsScrollFallback = metrics.maxHeight < 450.dp
+            val bottomContentReserve = if (isClassicLayout) {
+                if (metrics.isCompactHeight) 64.dp else 74.dp
+            } else {
+                if (metrics.isCompactHeight) 88.dp else 102.dp
+            }
+            val portraitArcHeight = when {
+                metrics.maxHeight < 520.dp -> (metrics.maxHeight * 0.18f).coerceIn(88.dp, 122.dp)
+                metrics.maxHeight < 650.dp -> (metrics.maxHeight * 0.21f).coerceIn(120.dp, 158.dp)
+                metrics.isTablet -> (metrics.maxHeight * 0.22f).coerceIn(178.dp, 224.dp)
+                else -> (metrics.maxHeight * 0.23f).coerceIn(156.dp, 192.dp)
+            }
+            val gridCap = if (metrics.isTablet) 640.dp else 560.dp
+
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Column(
+                    modifier = Modifier
+                        .then(
+                            if (portraitContainerCap != Dp.Unspecified) {
+                                Modifier.widthIn(max = portraitContainerCap)
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .fillMaxSize()
+                        .then(
+                            if (needsScrollFallback) Modifier.verticalScroll(rememberScrollState()) else Modifier
+                        )
+                        .padding(
+                            top = if (metrics.isCompactHeight) 4.dp else 8.dp,
+                            bottom = bottomContentReserve
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    renderTopDateRow(horizontalPad = horizontalSidePad)
+
+                    Spacer(modifier = Modifier.height(if (isClassicLayout) 6.dp else 8.dp))
+
+                    SolarArcTracker(
+                        summary = summary,
+                        isDark = isDark,
+                        animateArc = prefs.prayerSettings.solarArcAnimationEnabled,
+                        showSunriseSunset = prefs.prayerSettings.showSunriseSunset,
+                        showLiveSunPosition = prefs.prayerSettings.showLiveSunPosition,
+                        arcCanvasHeight = portraitArcHeight,
+                        timeTextSizeSp = when {
+                            metrics.isNarrowPhone || metrics.isCompactHeight -> 19.5f
+                            metrics.isTablet -> 25f
+                            else -> 23f
+                        },
+                        onClick = { showPrayerTimetableDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 580.dp)
+                            .padding(horizontal = horizontalSidePad)
+                            .testTag("hero_prayer_card")
+                    )
+
+                    Spacer(modifier = Modifier.height(if (isClassicLayout) 8.dp else 2.dp))
+
+                    val mainSectionModifier = if (needsScrollFallback) {
+                        Modifier
+                            .fillMaxWidth()
+                            .height(320.dp)
+                    } else {
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    }
+
+                    renderMainNavigationSection(
+                        sectionModifier = mainSectionModifier,
+                        maxGridWidthCap = gridCap
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
-
-                BoxWithConstraints(
+                Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .testTag("home_location_container"),
-                    contentAlignment = Alignment.CenterEnd
-                ) {
-                    val availableLocationWidth = maxWidth
-                    val locationFontSize = when {
-                        availableLocationWidth < 150.dp && locationLabel.length > 22 -> 11.sp
-                        locationLabel.length > 28 -> 11.5.sp
-                        locationLabel.length > 22 -> 12.sp
-                        else -> 12.5.sp
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .widthIn(max = availableLocationWidth)
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { showLocationDialog = true }
-                            .padding(horizontal = 4.dp, vertical = 4.dp)
-                            .testTag("home_location_badge"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
-                    ) {
-                        Text(
-                            text = locationLabel,
-                            fontFamily = FontFamily.Serif,
-                            fontSize = locationFontSize,
-                            fontWeight = FontWeight.Normal,
-                            color = locationTextColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.End,
-                            modifier = Modifier
-                                .weight(1f, fill = false)
-                                .testTag("home_location_text")
+                        .align(Alignment.BottomCenter)
+                        .then(
+                            if (portraitContainerCap != Dp.Unspecified) {
+                                Modifier.widthIn(max = portraitContainerCap)
+                            } else {
+                                Modifier
+                            }
                         )
-                        Icon(
-                            imageVector = Icons.Default.LocationOn,
-                            contentDescription = "Location",
-                            tint = Color(0xFFC61C1C),
+                        .fillMaxWidth()
+                ) {
+                    if (isClassicLayout) {
+                        renderClassicBottomPills(
                             modifier = Modifier
-                                .size(20.dp)
-                                .testTag("home_location_icon")
+                                .align(Alignment.BottomCenter)
+                                .padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
+                        )
+                    } else {
+                        UniversalSearchFab(
+                            onClick = onOpenSearch,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 16.dp, bottom = 46.dp)
+                        )
+                        renderSlidingBottomRow(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(start = 14.dp, end = 14.dp, bottom = 8.dp)
                         )
                     }
                 }
@@ -1400,6 +1562,8 @@ private fun SolarArcTracker(
     animateArc: Boolean,
     showSunriseSunset: Boolean,
     showLiveSunPosition: Boolean,
+    arcCanvasHeight: Dp = 186.dp,
+    timeTextSizeSp: Float = 23f,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1443,13 +1607,13 @@ private fun SolarArcTracker(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(186.dp)
+                .height(arcCanvasHeight)
                 .testTag("home_arc_canvas")
                 .semantics { contentDescription = arcDescription }
         ) {
             val horizontalInset = 22.dp.toPx()
-            val arcDiameter = (size.width - horizontalInset * 2f).coerceAtLeast(120f)
-            val arcRadius = (arcDiameter / 2f).coerceAtMost(size.height - 28.dp.toPx())
+            val arcDiameter = (size.width - horizontalInset * 2f).coerceAtLeast(100f)
+            val arcRadius = (arcDiameter / 2f).coerceAtMost((size.height - 26.dp.toPx()).coerceAtLeast(36f))
             val effectiveDiameter = arcRadius * 2f
             val baselineY = size.height - 6.dp.toPx()
             val centerX = size.width / 2f
@@ -1628,7 +1792,7 @@ private fun SolarArcTracker(
                     Text(
                         text = leftTimeOnly,
                         fontFamily = FontFamily.SansSerif,
-                        fontSize = 23.sp,
+                        fontSize = timeTextSizeSp.sp,
                         fontWeight = FontWeight.Normal,
                         color = timeTextColor,
                         modifier = Modifier.testTag("home_sunrise_time")
@@ -1637,7 +1801,7 @@ private fun SolarArcTracker(
                         Text(
                             text = leftPeriod,
                             fontFamily = FontFamily.SansSerif,
-                            fontSize = 13.sp,
+                            fontSize = (timeTextSizeSp * 0.56f).coerceIn(11f, 14f).sp,
                             fontWeight = FontWeight.Normal,
                             color = amPmTextColor,
                             modifier = Modifier.testTag("home_arc_left_period")
@@ -1649,7 +1813,7 @@ private fun SolarArcTracker(
                     Text(
                         text = rightTimeOnly,
                         fontFamily = FontFamily.SansSerif,
-                        fontSize = 23.sp,
+                        fontSize = timeTextSizeSp.sp,
                         fontWeight = FontWeight.Normal,
                         color = timeTextColor,
                         modifier = Modifier.testTag("home_sunset_time")
@@ -1658,7 +1822,7 @@ private fun SolarArcTracker(
                         Text(
                             text = rightPeriod,
                             fontFamily = FontFamily.SansSerif,
-                            fontSize = 13.sp,
+                            fontSize = (timeTextSizeSp * 0.56f).coerceIn(11f, 14f).sp,
                             fontWeight = FontWeight.Normal,
                             color = amPmTextColor,
                             modifier = Modifier.testTag("home_arc_right_period")
@@ -1740,6 +1904,7 @@ private fun ClassicIslamicGridSection(
     items: List<ClassicGridMenuItem>,
     isDark: Boolean,
     rainbowPhaseProvider: () -> Float,
+    maxGridWidthCap: Dp = 560.dp,
     modifier: Modifier = Modifier
 ) {
     val rows = remember(items) { items.chunked(3) }
@@ -1747,10 +1912,12 @@ private fun ClassicIslamicGridSection(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
-        val maxGridWidth = maxWidth.coerceAtMost(560.dp)
-        val verticalSpacing = (maxHeight * 0.032f).coerceIn(10.dp, 14.dp)
-        val horizontalSpacing = (maxGridWidth * 0.028f).coerceIn(9.dp, 12.dp)
-        val cardScale = (maxHeight.value / 350f).coerceIn(0.78f, 1.08f)
+        val maxGridWidth = maxWidth.coerceAtMost(maxGridWidthCap)
+        val verticalSpacing = (maxHeight * 0.03f).coerceIn(6.dp, 16.dp)
+        val horizontalSpacing = (maxGridWidth * 0.026f).coerceIn(7.dp, 14.dp)
+        val heightFactor = maxHeight.value / 350f
+        val widthFactor = maxGridWidth.value / 360f
+        val cardScale = minOf(heightFactor, widthFactor * 1.15f).coerceIn(0.64f, 1.30f)
 
         Column(
             modifier = Modifier

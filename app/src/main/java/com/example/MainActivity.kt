@@ -97,6 +97,9 @@ import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SpiritualJournalScreen
 import com.example.ui.screens.SurahDetailScreen
 import com.example.ui.screens.UniversalSearchScreen
+import com.example.ui.screens.duaZiaratNextDisplayTitle
+import com.example.ui.screens.sortDuasByPriority
+import com.example.ui.screens.sortZiaratByPriority
 import com.example.ui.theme.NoorAlHudaTheme
 import com.example.ui.viewmodel.ContentState
 import com.example.ui.viewmodel.MainViewModel
@@ -688,6 +691,16 @@ fun NoorAlHudaApp(
                                 val initialAyah = backStackEntry.arguments?.getInt("ayah") ?: -1
                                 val surah = content.surahs.firstOrNull { it.number == num }
                                 if (surah != null) {
+                                    val nextSurah = remember(surah.number, content.surahs) {
+                                        if (surah.number < 114) {
+                                            content.surahs.firstOrNull { it.number == surah.number + 1 }
+                                        } else {
+                                            null
+                                        }
+                                    }
+                                    val nextSurahLabel = remember(nextSurah) {
+                                        nextSurah?.let { "${it.arabicName} • ${it.englishName}" }
+                                    }
                                     SurahDetailScreen(
                                         surah = surah,
                                         preferences = uiState.preferences,
@@ -704,10 +717,14 @@ fun NoorAlHudaApp(
                                         onToggleBookmark = { sNum, aNum -> viewModel.toggleQuranBookmark(sNum, aNum) },
                                         onSaveLastRead = { sNum, aNum -> viewModel.saveLastReadQuran(sNum, aNum) },
                                         onNavigateToSurah = { targetSurah ->
+                                            val currentDestId = navController.currentDestination?.id
                                             navController.navigate("surah/$targetSurah") {
-                                                popUpTo("surah/$num") { inclusive = true }
+                                                if (currentDestId != null) {
+                                                    popUpTo(currentDestId) { inclusive = true }
+                                                }
                                             }
-                                        }
+                                        },
+                                        nextSurahTitle = nextSurahLabel
                                     )
                                 } else if (content.surahs.isEmpty()) {
                                     LaunchedEffect(Unit) { viewModel.ensureQuranLoaded() }
@@ -764,6 +781,22 @@ fun NoorAlHudaApp(
                                 val entry = content.duas.firstOrNull { it.id == id }
                                     ?: content.ziarat.firstOrNull { it.id == id }
                                 if (entry != null) {
+                                    val nextEntry = remember(entry.id, entry.type, content.duas, content.ziarat) {
+                                        val orderedList = if (entry.type.equals("ZIARAT", ignoreCase = true)) {
+                                            sortZiaratByPriority(content.ziarat)
+                                        } else {
+                                            sortDuasByPriority(content.duas)
+                                        }
+                                        val currentIdx = orderedList.indexOfFirst { it.id == entry.id }
+                                        if (currentIdx >= 0 && currentIdx + 1 < orderedList.size) {
+                                            orderedList[currentIdx + 1]
+                                        } else {
+                                            null
+                                        }
+                                    }
+                                    val nextEntryTitle = remember(nextEntry) {
+                                        nextEntry?.let { duaZiaratNextDisplayTitle(it) }
+                                    }
                                     DuaZiaratDetailScreen(
                                         entry = entry,
                                         preferences = uiState.preferences,
@@ -777,7 +810,19 @@ fun NoorAlHudaApp(
                                         onToggleUrdu = { viewModel.setShowUrdu(it) },
                                         onToggleTransliteration = { viewModel.setShowTransliteration(it) },
                                         onToggleTranslation = { viewModel.setShowTranslation(it) },
-                                        onSaveLastReadDua = { eId, eTitle -> viewModel.saveLastReadDua(eId, eTitle) }
+                                        onSaveLastReadDua = { eId, eTitle -> viewModel.saveLastReadDua(eId, eTitle) },
+                                        nextEntryTitle = nextEntryTitle,
+                                        onNavigateToNextEntry = nextEntry?.let { next ->
+                                            { activeTab ->
+                                                val currentDestId = navController.currentDestination?.id
+                                                val safeTab = Uri.encode(activeTab)
+                                                navController.navigate("dua_ziarat/${Uri.encode(next.id)}?verseIndex=-1&tab=$safeTab") {
+                                                    if (currentDestId != null) {
+                                                        popUpTo(currentDestId) { inclusive = true }
+                                                    }
+                                                }
+                                            }
+                                        }
                                     )
                                 } else if (content.duas.isEmpty() && content.ziarat.isEmpty()) {
                                     LaunchedEffect(Unit) { viewModel.ensureDuaZiaratLoaded() }

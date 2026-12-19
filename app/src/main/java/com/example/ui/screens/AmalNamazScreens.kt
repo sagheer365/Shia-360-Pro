@@ -13,16 +13,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -83,10 +90,13 @@ import com.example.data.model.UrduBioChapter
 import com.example.data.model.UrduMasumResearchBiography
 import com.example.data.model.UrduResearchProjectMetadata
 import com.example.data.model.UserPreferences
+import com.example.ui.components.AdaptiveScreenBox
 import com.example.ui.components.BilingualSacredCard
 import com.example.ui.components.NoorDetailTopBar
 import com.example.ui.components.ReadingControlsBar
 import com.example.ui.components.UniversalSearchFab
+import com.example.ui.components.adaptiveCenteredHorizontalPadding
+import com.example.ui.components.adaptiveMaxWidth
 import com.example.ui.components.rememberScrollProgress
 import com.example.ui.theme.JameelNooriNastaliqFontFamily
 import com.example.ui.theme.ScheherazadeNewFontFamily
@@ -189,18 +199,25 @@ fun AmalNamazHubScreen(
         AmalHubTab.MASUMEEN -> "معصومینؑ"
     }
 
-    Box(
+    AdaptiveScreenBox(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-    ) {
+    ) { metrics ->
+        val hubListSidePad = adaptiveCenteredHorizontalPadding(
+            availableWidth = metrics.maxWidth,
+            basePadding = if (metrics.isNarrowPhone) 6.dp else 12.dp,
+            maxContentWidth = metrics.listMaxWidth
+        )
+
         Column(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
         // Header matching screenshot: Left Back Arrow | Center Urdu Nastaliq Header | Red Bottom Line
         Box(
             modifier = Modifier
-                .fillMaxWidth()
+                .adaptiveMaxWidth(metrics.listMaxWidth)
                 .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {
             if (onBack != null) {
@@ -220,7 +237,7 @@ fun AmalNamazHubScreen(
             Text(
                 text = urduHeaderTitle,
                 fontFamily = JameelNooriNastaliqFontFamily,
-                fontSize = 44.sp,
+                fontSize = if (metrics.isNarrowPhone) 36.sp else 44.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
@@ -241,6 +258,34 @@ fun AmalNamazHubScreen(
                 if (namazGuides.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
+                    }
+                } else if (metrics.gridColumns >= 2) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(metrics.gridColumns),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = hubListSidePad, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        gridItems(namazGuides, key = { it.id }) { guide ->
+                            val urduTitle = remember(guide.id, guide.urduTitle) { urduNamazTitle(guide) }
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(0.8.dp, dividerColor.copy(alpha = 0.7f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                CleanCenterListRow(
+                                    urduTitle = urduTitle,
+                                    englishSubtitle = "",
+                                    crimsonColor = crimsonColor,
+                                    arrowColor = arrowColor,
+                                    showArrow = true,
+                                    testTag = "namaz_card_${guide.id}",
+                                    onClick = { onSelectNamaz(guide.id) }
+                                )
+                            }
+                        }
                     }
                 } else {
                     LazyColumn(
@@ -272,11 +317,16 @@ fun AmalNamazHubScreen(
                 val titleGroups = remember(context) {
                     com.example.data.AmalTozihRepository.loadTitleGroups(context)
                 }
+                val amalSidePad = adaptiveCenteredHorizontalPadding(
+                    availableWidth = metrics.maxWidth,
+                    basePadding = 12.dp,
+                    maxContentWidth = metrics.readerMaxWidth
+                )
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .testTag("amal_tozih_list"),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 92.dp, start = 12.dp, end = 12.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 92.dp, start = amalSidePad, end = amalSidePad),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item(key = "tozih_header_banner") {
@@ -485,7 +535,7 @@ fun AmalNamazHubScreen(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(vertical = 4.dp)
+                        contentPadding = PaddingValues(horizontal = hubListSidePad, vertical = 4.dp)
                     ) {
                         // Research Sources & Verification Summary Banner
                         item(key = "urdu_research_banner") {
@@ -685,110 +735,191 @@ private fun TasbihFatimahPane(
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
     val activeColor = MaterialTheme.colorScheme.secondary
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            phases.forEachIndexed { idx, (name, _, limit) ->
-                FilterChip(
-                    selected = phase == idx,
-                    onClick = { onSelectPhase(idx) },
-                    label = { Text("$name ($limit)", style = MaterialTheme.typography.labelMedium) },
-                    modifier = Modifier.weight(1f)
-                )
+    AdaptiveScreenBox(modifier = Modifier.fillMaxSize()) { metrics ->
+        val useTwoPaneTasbih = metrics.isLandscape || (metrics.isCompactHeight && metrics.maxWidth >= 500.dp)
+        val circleSize = if (useTwoPaneTasbih) {
+            (minOf(metrics.maxHeight * 0.72f, metrics.maxWidth * 0.38f)).coerceIn(135.dp, 260.dp)
+        } else {
+            (minOf(metrics.maxWidth, metrics.maxHeight) * 0.45f).coerceIn(145.dp, 280.dp)
+        }
+        val strokePxDp = (circleSize * 0.07f).coerceIn(10.dp, 18.dp)
+        val counterFontSp = (circleSize.value * 0.22f).coerceIn(32f, 56f)
+
+        @Composable
+        fun tasbihDial(modifier: Modifier = Modifier) {
+            Box(
+                modifier = modifier
+                    .size(circleSize)
+                    .clip(CircleShape)
+                    .clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onIncrement()
+                    }
+                    .testTag("tasbih_tap_circle"),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize().padding(10.dp)) {
+                    drawArc(
+                        color = trackColor,
+                        startAngle = 0f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        style = Stroke(width = strokePxDp.toPx(), cap = StrokeCap.Round)
+                    )
+                    drawArc(
+                        color = activeColor,
+                        startAngle = -90f,
+                        sweepAngle = 360f * progress,
+                        useCenter = false,
+                        style = Stroke(width = strokePxDp.toPx(), cap = StrokeCap.Round)
+                    )
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "$count",
+                        style = MaterialTheme.typography.displaySmall.copy(fontSize = counterFontSp.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "of $target",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Tap to count",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = arabicDhikr,
-                fontFamily = ScheherazadeNewFontFamily,
-                fontSize = 36.sp,
-                color = MaterialTheme.colorScheme.secondary
-            )
-            Text(
-                text = englishDhikr,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+        @Composable
+        fun tasbihPhaseChips() {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                phases.forEachIndexed { idx, (name, _, limit) ->
+                    FilterChip(
+                        selected = phase == idx,
+                        onClick = { onSelectPhase(idx) },
+                        label = {
+                            Text(
+                                text = "$name ($limit)",
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        @Composable
+        fun tasbihActionButtons() {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onReset,
+                    modifier = Modifier.weight(1f).height(50.dp).testTag("tasbih_reset_button")
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Reset")
+                }
+                Button(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onIncrement()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.weight(1.4f).height(50.dp).testTag("tasbih_count_button")
+                ) {
+                    Text("Recite (+1)")
+                }
+            }
         }
 
         Box(
-            modifier = Modifier
-                .size(230.dp)
-                .clip(CircleShape)
-                .clickable {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onIncrement()
-                }
-                .testTag("tasbih_tap_circle"),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.fillMaxSize().padding(10.dp)) {
-                drawArc(
-                    color = trackColor,
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    style = Stroke(width = 16.dp.toPx(), cap = StrokeCap.Round)
-                )
-                drawArc(
-                    color = activeColor,
-                    startAngle = -90f,
-                    sweepAngle = 360f * progress,
-                    useCenter = false,
-                    style = Stroke(width = 16.dp.toPx(), cap = StrokeCap.Round)
-                )
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "$count",
-                    style = MaterialTheme.typography.displaySmall.copy(fontSize = 52.sp),
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "of $target",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "Tap to count",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
+            if (useTwoPaneTasbih) {
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = 980.dp)
+                        .fillMaxSize()
+                        .padding(horizontal = metrics.horizontalPadding, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        tasbihPhaseChips()
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = arabicDhikr,
+                                fontFamily = ScheherazadeNewFontFamily,
+                                fontSize = if (metrics.isCompactHeight) 30.sp else 36.sp,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                            Text(
+                                text = englishDhikr,
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                        tasbihActionButtons()
+                    }
+                    Box(
+                        modifier = Modifier.weight(0.9f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        tasbihDial()
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 620.dp)
+                        .fillMaxSize()
+                        .then(if (metrics.maxHeight < 460.dp) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                        .padding(horizontal = metrics.horizontalPadding, vertical = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    tasbihPhaseChips()
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedButton(
-                onClick = onReset,
-                modifier = Modifier.weight(1f).height(50.dp).testTag("tasbih_reset_button")
-            ) {
-                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Reset")
-            }
-            Button(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onIncrement()
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                modifier = Modifier.weight(1.4f).height(50.dp).testTag("tasbih_count_button")
-            ) {
-                Text("Recite (+1)")
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = arabicDhikr,
+                            fontFamily = ScheherazadeNewFontFamily,
+                            fontSize = if (metrics.isNarrowPhone) 30.sp else 36.sp,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        Text(
+                            text = englishDhikr,
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+
+                    tasbihDial()
+
+                    tasbihActionButtons()
+                }
             }
         }
     }
@@ -838,12 +969,20 @@ fun NamazDetailScreen(
             )
         }
     ) { innerPadding ->
-        LazyColumn(
-            state = listState,
+        AdaptiveScreenBox(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                .padding(innerPadding)
+        ) { metrics ->
+            val readerPad = adaptiveCenteredHorizontalPadding(
+                availableWidth = metrics.maxWidth,
+                basePadding = 16.dp,
+                maxContentWidth = metrics.readerMaxWidth
+            )
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = readerPad, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Language Mode Switcher (Urdu/Arabic only) + Share + Font Size Controls
@@ -1024,6 +1163,7 @@ fun NamazDetailScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -1079,12 +1219,20 @@ fun AmalDetailScreen(
             )
         }
     ) { innerPadding ->
-        LazyColumn(
-            state = listState,
+        AdaptiveScreenBox(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                .padding(innerPadding)
+        ) { metrics ->
+            val readerPad = adaptiveCenteredHorizontalPadding(
+                availableWidth = metrics.maxWidth,
+                basePadding = 16.dp,
+                maxContentWidth = metrics.readerMaxWidth
+            )
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = readerPad, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Language Mode Switcher + Font Size + Share Button
@@ -1333,6 +1481,7 @@ fun AmalDetailScreen(
                 )
             }
         }
+        }
     }
 }
 
@@ -1469,13 +1618,22 @@ fun MasumBiographyDetailScreen(
             )
         }
     ) { innerPadding ->
+        AdaptiveScreenBox(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) { metrics ->
+            val bioPad = adaptiveCenteredHorizontalPadding(
+                availableWidth = metrics.maxWidth,
+                basePadding = 16.dp,
+                maxContentWidth = metrics.readerMaxWidth
+            )
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
                 .testTag("masum_biography_detail_list"),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            contentPadding = PaddingValues(horizontal = bioPad, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Controls Bar: Language Switcher + Font Size + Share
@@ -2090,6 +2248,7 @@ fun MasumBiographyDetailScreen(
                 }
             }
             }
+        }
         }
     }
 }
