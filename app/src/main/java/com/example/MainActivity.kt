@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -119,6 +120,7 @@ sealed class TopNavDestination(
 }
 
 class MainActivity : ComponentActivity() {
+    private val mainViewModel: MainViewModel by viewModels()
     private var pendingEventId by mutableStateOf<String?>(null)
     private var pendingOpenDest by mutableStateOf<String?>(null)
     private var pendingWisdomNumber by mutableStateOf<Int?>(null)
@@ -161,7 +163,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
 
-            val viewModel: MainViewModel = viewModel()
+            val viewModel = mainViewModel
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
             NoorAlHudaTheme(
@@ -270,6 +272,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIncomingNotificationIntent(intent)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        mainViewModel.onTrimMemory(level)
     }
 }
 

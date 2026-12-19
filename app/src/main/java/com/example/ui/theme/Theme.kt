@@ -266,22 +266,9 @@ fun NoorAlHudaTheme(
     }
 
     val isAutoDynamic = accentColorKey.equals("auto", ignoreCase = true) || accentColorKey.isBlank()
-    var paletteIndex by remember { mutableIntStateOf(0) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    LaunchedEffect(isAutoDynamic, lifecycleOwner) {
-        if (!isAutoDynamic) return@LaunchedEffect
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            while (true) {
-                delay(7_500L)
-                paletteIndex = (paletteIndex + 1) % GoogleAmbientPalettes.size
-            }
-        }
-    }
-
-    val targetTriple = remember(accentColorKey, useDarkTheme, paletteIndex, isAutoDynamic) {
+    val (primaryAccent, secondaryAccent, tertiaryAccent) = remember(accentColorKey, useDarkTheme, isAutoDynamic) {
         if (isAutoDynamic) {
-            val p = GoogleAmbientPalettes[paletteIndex % GoogleAmbientPalettes.size]
+            val p = GoogleAmbientPalettes.first()
             if (useDarkTheme) {
                 Triple(p.primaryDark, p.secondaryDark, p.tertiaryDark)
             } else {
@@ -291,23 +278,6 @@ fun NoorAlHudaTheme(
             resolveStaticAccentColors(accentColorKey, useDarkTheme)
         }
     }
-
-    val colorAnimSpec = tween<Color>(durationMillis = 1800, easing = FastOutSlowInEasing)
-    val primaryAccent by animateColorAsState(
-        targetValue = targetTriple.first,
-        animationSpec = colorAnimSpec,
-        label = "google_dynamic_primary"
-    )
-    val secondaryAccent by animateColorAsState(
-        targetValue = targetTriple.second,
-        animationSpec = colorAnimSpec,
-        label = "google_dynamic_secondary"
-    )
-    val tertiaryAccent by animateColorAsState(
-        targetValue = targetTriple.third,
-        animationSpec = colorAnimSpec,
-        label = "google_dynamic_tertiary"
-    )
 
     val colorScheme = remember(useDarkTheme, primaryAccent, secondaryAccent, tertiaryAccent) {
         if (useDarkTheme) {

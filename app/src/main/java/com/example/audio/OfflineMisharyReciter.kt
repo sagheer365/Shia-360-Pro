@@ -489,6 +489,15 @@ object OfflineMisharyReciter {
         }
     }
 
+    fun trimMemoryCache() {
+        val busy = activeJob?.isActive == true || runCatching { activeMediaPlayer?.isPlaying == true }.getOrDefault(false)
+        if (!busy) {
+            synchronized(clipCacheLock) {
+                clipCache.clear()
+            }
+        }
+    }
+
     /**
      * Recites the 5-word RTL window (`2 right -> selected -> 2 left`) around the tapped word:
      * - When [TtsVoiceGender.MALE] is active: uses our custom-coded locked Male Arabic Tajweed TTS model

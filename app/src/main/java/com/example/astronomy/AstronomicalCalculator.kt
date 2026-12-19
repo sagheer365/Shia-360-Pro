@@ -51,6 +51,11 @@ object AstronomicalCalculator {
     private val staticDayCache = ConcurrentHashMap<String, StaticDayEphemeris>(32)
     private val secondResolutionDayCache = ConcurrentHashMap<String, DailyAstronomicalData>(32)
 
+    fun clearCaches() {
+        staticDayCache.clear()
+        secondResolutionDayCache.clear()
+    }
+
     fun buildLocationKey(city: CityCoordinate): String {
         val lat = String.format(Locale.US, "%.3f", city.latitude)
         val lon = String.format(Locale.US, "%.3f", city.longitude)

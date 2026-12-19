@@ -126,6 +126,7 @@ import com.example.notifications.ShiaPrayerTimeCalculator
 import com.example.notifications.ShiaPrayerTimeCalculator.DailyPrayerSummary
 import com.example.ui.components.AdaptiveScreenBox
 import com.example.ui.components.AdaptiveWindowMetrics
+import com.example.ui.components.HomepageEventAnimationOverlay
 import com.example.ui.components.UniversalSearchFab
 import com.example.ui.components.animatedSmoothRainbowBorder
 import com.example.ui.components.rememberSmoothBorderPhase
@@ -1337,6 +1338,15 @@ fun HomeScreen(
                 }
             }
         }
+
+        // Full-screen non-blocking celebration (Wiladat confetti box) / mourning (Shahadat crying emoji rain) overlay
+        HomepageEventAnimationOverlay(
+            hijriMonth = summary.hijriMonth,
+            hijriDay = summary.hijriDay,
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(50f)
+        )
     }
 
     if (showPrayerTimetableDialog) {
@@ -1858,6 +1868,7 @@ private fun ParchmentSingleSheetContent(
             item.scriptTitle.length <= 8 -> 92f
             else -> 68f
         }
+        val scaledFontSize = baseFontSize * fontScaleFactor
         Text(
             text = item.scriptTitle,
             style = TextStyle(
@@ -1868,8 +1879,9 @@ private fun ParchmentSingleSheetContent(
                 } else {
                     ScheherazadeNewFontFamily
                 },
-                fontWeight = FontWeight.Bold,
-                fontSize = (baseFontSize * fontScaleFactor).sp,
+                fontWeight = if (item.useNastaliq) FontWeight.Normal else FontWeight.Bold,
+                fontSize = scaledFontSize.sp,
+                lineHeight = if (item.useNastaliq) (scaledFontSize * 1.55f).sp else TextStyle.Default.lineHeight,
                 color = Color(0xFF000000),
                 textAlign = TextAlign.Center
             ),
@@ -2037,7 +2049,7 @@ private fun ClassicIslamicMenuCard(
             Text(
                 text = item.urduTitle,
                 fontFamily = JameelNooriNastaliqFontFamily,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Normal,
                 fontSize = urduFontSize,
                 lineHeight = urduLineHeight,
                 color = urduTextColor,

@@ -51,6 +51,7 @@ import com.example.ui.components.UniversalSearchFab
 import com.example.ui.components.adaptiveCenteredHorizontalPadding
 import com.example.ui.components.adaptiveMaxWidth
 import com.example.ui.components.rememberScrollProgress
+import com.example.ui.components.rememberShiaScrollProgressColor
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
@@ -865,12 +866,14 @@ fun SurahDetailScreen(
                 basePadding = if (isReadingMode) 3.dp else 6.dp,
                 maxContentWidth = metrics.readerMaxWidth
             )
+            val nextSurahCircleGreen = rememberShiaScrollProgressColor()
             PullUpNextContainer(
                 listState = listState,
                 hasNext = hasNextSurah,
                 nextTypeLabel = "اگلی سورت",
                 nextTitle = resolvedNextSurahTitle,
-                accentColor = goldenActiveBg,
+                accentColor = nextSurahCircleGreen,
+                solidFill = true,
                 onNavigateNext = {
                     if (surah.number < 114) {
                         onNavigateToSurah?.invoke(surah.number + 1)

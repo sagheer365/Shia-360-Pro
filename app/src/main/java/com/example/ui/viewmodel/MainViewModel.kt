@@ -468,13 +468,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        // Prewarm the in-memory search index quietly in the background after Frame 1 settles
-        // so the very first search query executes instantaneously (< 10 ms).
+        // Load the in-memory search index lazily when the user opens Search
+        // (UniversalSearchScreen calls onPrewarmSearch on open) to save startup RAM & CPU.
         _searchMeta.value = _searchMeta.value.copy(first = false)
-        viewModelScope.launch(Dispatchers.Default) {
-            delay(1_100L)
-            prewarmSearchEngine()
-        }
 
         // Ultra-responsive debounced offline search — zero SQLite reads on keystrokes, instant cancellation
         viewModelScope.launch {
@@ -898,6 +894,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         runCatching {
             val app = getApplication<Application>()
             val nowMs = System.currentTimeMillis()
+            val fourteenDaysMs = 14L * 24L * 60L * 60_000L
+            val sevenDaysMs = 7L * 24L * 60L * 60_000L
             // 1. Clean temporary DSP-synthesized TTS WAV files older than 30 minutes
             val ttsTempDir = java.io.File(app.cacheDir, "mishary_tts_dsp")
             if (ttsTempDir.exists()) {
@@ -907,21 +905,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             }
-            // 2. Cap temporary Dua/Ziarat paragraph WAV cache at 35 MB and remove legacy/tmp WAV files
+            // 2. Cap temporary Dua/Ziarat paragraph WAV cache at 20 MB and prune files unused > 14 days
             val duaWavDir = java.io.File(app.filesDir, "dua_paragraph_wav_cache")
             if (duaWavDir.exists()) {
                 duaWavDir.listFiles()?.forEach { file ->
                     if (file.isFile) {
                         val isCurrentCache = file.name.startsWith("p_v18_") || file.name.startsWith("p_v7_")
-                        val isStaleTmp = file.name.endsWith(".tmp.wav") && (nowMs - file.lastModified() > 30L * 60_000L)
-                        if (!isCurrentCache || isStaleTmp) {
+                        val ageMs = nowMs - file.lastModified()
+                        val isStaleTmp = file.name.endsWith(".tmp.wav") && ageMs > 30L * 60_000L
+                        val isOldUnused = ageMs > fourteenDaysMs
+                        if (!isCurrentCache || isStaleTmp || isOldUnused) {
                             runCatching { file.delete() }
                         }
                     }
                 }
                 val files = duaWavDir.listFiles()?.filter { it.isFile } ?: emptyList()
                 var totalBytes = files.sumOf { it.length() }
-                val maxBytes = 35L * 1024L * 1024L
+                val maxBytes = 20L * 1024L * 1024L
                 if (totalBytes > maxBytes) {
                     files.sortedBy { it.lastModified() }.forEach { file ->
                         if (totalBytes > maxBytes) {
@@ -933,6 +933,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             }
+            // 3. Prune expired astronomical forecasts & stale search rows via writableDatabase (no DAO schema changes)
+            runCatching {
+                val db = ShiaAppDatabase.getInstance(app).openHelper.writableDatabase
+                val todayIso = java.time.LocalDate.now().toString()
+                db.execSQL(
+                    "DELETE FROM astronomical_forecasts WHERE dateIso < ? OR expiresAtMillis <= ?",
+                    arrayOf<Any>(todayIso, nowMs)
+                )
+                db.execSQL(
+                    "DELETE FROM search_history WHERE isFavorite = 0 AND query NOT IN " +
+                        "(SELECT query FROM search_history WHERE isFavorite = 0 ORDER BY lastSearchedAt DESC LIMIT 50)"
+                )
+                val queueCutoff = nowMs - sevenDaysMs
+                db.execSQL(
+                    "DELETE FROM pending_search_queue WHERE (userDismissed = 1 OR status IN ('SAVED_OFFLINE', 'CONFIRMED')) AND lastAttemptMillis > 0 AND lastAttemptMillis < ?",
+                    arrayOf<Any>(queueCutoff)
+                )
+            }
+        }
+    }
+
+    fun onTrimMemory(level: Int) {
+        val isUiHidden = level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
+        val isLowMemory = level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+        if (isUiHidden || isLowMemory) {
+            AstronomicalCalculator.clearCaches()
+            com.example.audio.OfflineMisharyReciter.trimMemoryCache()
+            val searchIdle = activeSearchJob?.isActive != true && !_isSearching.value
+            UniversalSearchRepository.trimMemoryCaches(dropIndex = searchIdle && isLowMemory)
         }
     }
 

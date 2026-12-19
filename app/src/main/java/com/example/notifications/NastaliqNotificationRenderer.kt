@@ -35,7 +35,7 @@ object NastaliqNotificationRenderer {
         cachedNastaliqTypeface?.let { return it }
         return synchronized(this) {
             cachedNastaliqTypeface ?: runCatching {
-                ResourcesCompat.getFont(context.applicationContext, R.font.jameel_noori_nastaliq)
+                ResourcesCompat.getFont(context.applicationContext, R.font.noto_nastaliq_urdu)
             }.getOrNull()?.also { cachedNastaliqTypeface = it }
         }
     }

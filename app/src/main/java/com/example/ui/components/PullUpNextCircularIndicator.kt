@@ -83,6 +83,7 @@ fun PullUpNextContainer(
     accentColor: Color,
     onNavigateNext: () -> Unit,
     modifier: Modifier = Modifier,
+    solidFill: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val density = LocalDensity.current
@@ -340,7 +341,9 @@ fun PullUpNextContainer(
 
                 // The Gol Daira (circular progress ring + growing inner fill)
                 val readyIconColor = if (accentColor.luminance() > 0.52f) Color(0xFF1A1200) else Color.White
-                val ringBaseBg = if (isDark) Color(0xFF171E1B) else Color(0xFFFFFDF8)
+                val ringBaseBg = if (solidFill) accentColor else if (isDark) Color(0xFF171E1B) else Color(0xFFFFFDF8)
+                val ringTrackColor = if (solidFill) readyIconColor.copy(alpha = 0.30f) else accentColor.copy(alpha = 0.20f)
+                val ringProgressColor = if (solidFill) readyIconColor else accentColor
 
                 Surface(
                     shape = CircleShape,
@@ -366,7 +369,7 @@ fun PullUpNextContainer(
                             val radius = (size.minDimension / 2f) - inset
 
                             // Progressive inner circular fill (grows radially and in opacity as you slide up)
-                            if (progress > 0f) {
+                            if (!solidFill && progress > 0f) {
                                 drawCircle(
                                     color = accentColor.copy(
                                         alpha = if (isReady) 1f else (0.08f + 0.28f * progress)
@@ -378,7 +381,7 @@ fun PullUpNextContainer(
 
                             // Subtle circular ring track
                             drawArc(
-                                color = accentColor.copy(alpha = 0.20f),
+                                color = ringTrackColor,
                                 startAngle = 0f,
                                 sweepAngle = 360f,
                                 useCenter = false,
@@ -390,7 +393,7 @@ fun PullUpNextContainer(
                             // Dynamic circular sweep fill proportional to pull distance (0° -> 360°)
                             if (progress > 0f) {
                                 drawArc(
-                                    color = accentColor,
+                                    color = ringProgressColor,
                                     startAngle = -90f,
                                     sweepAngle = 360f * progress,
                                     useCenter = false,
@@ -412,7 +415,7 @@ fun PullUpNextContainer(
                             } else {
                                 "Pull up for $nextTitle"
                             },
-                            tint = if (isReady) readyIconColor else accentColor,
+                            tint = if (solidFill || isReady) readyIconColor else accentColor,
                             modifier = Modifier
                                 .size(if (isReady) 28.dp else 24.dp)
                                 .graphicsLayer {

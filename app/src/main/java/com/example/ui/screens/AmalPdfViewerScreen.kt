@@ -115,9 +115,10 @@ private class PdfRendererHolder(
     val mutex = Mutex()
     val pageCount: Int = renderer.pageCount
 
-    // Cache rendered bitmaps (~24MB max) for smooth scrolling
-    val bitmapCache = object : LruCache<Int, Bitmap>(12) {
-        override fun sizeOf(key: Int, value: Bitmap): Int = 1
+    // Cache rendered bitmaps (~24 MB max in KB units) for smooth scrolling without native heap bloat
+    val bitmapCache = object : LruCache<Int, Bitmap>(24 * 1024) {
+        override fun sizeOf(key: Int, value: Bitmap): Int =
+            (value.allocationByteCount / 1024).coerceAtLeast(1)
     }
 
     suspend fun renderPage(pageIndex: Int, renderWidthPx: Int = 1440): Bitmap? =
@@ -139,7 +140,7 @@ private class PdfRendererHolder(
                         val aspect = if (page.width > 0) page.height.toFloat() / page.width.toFloat() else 1.45f
                         val width = renderWidthPx.coerceIn(720, 2160)
                         val height = (width * aspect).toInt().coerceAtLeast(1)
-                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
                         val canvas = Canvas(bitmap)
                         canvas.drawColor(android.graphics.Color.WHITE)
                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
@@ -153,6 +154,9 @@ private class PdfRendererHolder(
         }
 
     fun close() {
+        synchronized(bitmapCache) {
+            bitmapCache.evictAll()
+        }
         runCatching { renderer.close() }
         runCatching { fileDescriptor.close() }
     }

@@ -10,11 +10,12 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 
 val ScheherazadeNewFontFamily = FontFamily(
-    Font(R.font.scheherazade_new, FontWeight.Normal, loadingStrategy = FontLoadingStrategy.Async)
+    Font(R.font.scheherazade_new, FontWeight.Normal, loadingStrategy = FontLoadingStrategy.Blocking)
 )
 
+// Symbol retained for call-site compatibility; backed by lightweight static Noto Nastaliq Urdu
 val JameelNooriNastaliqFontFamily = FontFamily(
-    Font(R.font.jameel_noori_nastaliq, FontWeight.Normal, loadingStrategy = FontLoadingStrategy.Async)
+    Font(R.font.noto_nastaliq_urdu, FontWeight.Normal, loadingStrategy = FontLoadingStrategy.Blocking)
 )
 
 private val UrduSpecificChars = setOf(

@@ -150,9 +150,9 @@ class ExampleRobolectricTest {
     fun `only scheherazade new and jameel noori nastaliq fonts are configured`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val arabicFontId = context.resources.getIdentifier("scheherazade_new", "font", context.packageName)
-        val urduFontId = context.resources.getIdentifier("jameel_noori_nastaliq", "font", context.packageName)
+        val urduFontId = context.resources.getIdentifier("noto_nastaliq_urdu", "font", context.packageName)
         assertTrue("scheherazade_new font resource missing", arabicFontId != 0)
-        assertTrue("jameel_noori_nastaliq font resource missing", urduFontId != 0)
+        assertTrue("noto_nastaliq_urdu font resource missing", urduFontId != 0)
 
         assertEquals(0, context.resources.getIdentifier("amiri", "font", context.packageName))
         assertEquals(0, context.resources.getIdentifier("playfair_display", "font", context.packageName))

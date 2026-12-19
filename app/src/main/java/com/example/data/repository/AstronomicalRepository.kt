@@ -71,8 +71,7 @@ class AstronomicalRepository(
             nowMillis = nowMs
         ).map { cachedEntities ->
             val byDate = cachedEntities.associateBy { it.dateIso }
-            val missingEntitiesToPersist = ArrayList<DailyAstronomicalEntity>(7)
-            val resultDays = (0 until 7).map { offset ->
+            (0 until 7).map { offset ->
                 val targetDate = today.plusDays(offset.toLong())
                 val cached = byDate[targetDate.toString()]
                 if (cached != null) {
@@ -98,14 +97,9 @@ class AstronomicalRepository(
                         referenceMillis = if (offset == 0) nowMs else targetDate.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(),
                         hijriAdjustmentDays = hijriAdjustmentDays
                     )
-                    missingEntitiesToPersist.add(DailyAstronomicalEntity.fromDomain(calculated))
                     calculated.copy(isFromOfflineCache = true)
                 }
             }
-            if (missingEntitiesToPersist.isNotEmpty()) {
-                runCatching { dao.upsertForecasts(missingEntitiesToPersist) }
-            }
-            resultDays
         }
     }
 

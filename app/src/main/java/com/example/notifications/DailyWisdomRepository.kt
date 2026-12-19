@@ -295,7 +295,7 @@ object DailyWisdomRepository {
             .putInt(KEY_LAST_SENT_NUMBER, item.number)
             .putInt(KEY_NEXT_INDEX, nextIdx)
             .putString(KEY_DELIVERED_INDICES, delivered.sorted().joinToString(","))
-            .commit()
+            .apply()
 
         return item
     }

@@ -2632,5 +2632,15 @@ class UniversalSearchRepository(
             verifiedIndexedHash = null
             invalidateDiscoveredTopicsAndQueryCache()
         }
+
+        fun trimMemoryCaches(dropIndex: Boolean) {
+            synchronized(queryCacheLock) {
+                queryResultCache.clear()
+            }
+            if (dropIndex) {
+                cachedDiscoveredTopics = null
+                cachedMemoryIndex = null
+            }
+        }
     }
 }
