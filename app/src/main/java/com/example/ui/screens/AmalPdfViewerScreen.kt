@@ -113,47 +113,58 @@ private class PdfRendererHolder(
     val renderer: PdfRenderer
 ) {
     val mutex = Mutex()
+    @Volatile
+    private var isClosed: Boolean = false
     val pageCount: Int = renderer.pageCount
 
-    // Cache rendered bitmaps (~24 MB max in KB units) for smooth scrolling without native heap bloat
-    val bitmapCache = object : LruCache<Int, Bitmap>(24 * 1024) {
+    // Cache rendered bitmaps (~32 MB max in KB units) for smooth scrolling without native heap bloat
+    val bitmapCache = object : LruCache<Int, Bitmap>(32 * 1024) {
         override fun sizeOf(key: Int, value: Bitmap): Int =
             (value.allocationByteCount / 1024).coerceAtLeast(1)
     }
 
-    suspend fun renderPage(pageIndex: Int, renderWidthPx: Int = 1440): Bitmap? =
+    suspend fun renderPage(pageIndex: Int, renderWidthPx: Int = 1360): Bitmap? =
         withContext(Dispatchers.IO) {
-            if (pageIndex !in 0 until pageCount) return@withContext null
+            if (isClosed || pageIndex !in 0 until pageCount) return@withContext null
             synchronized(bitmapCache) {
                 bitmapCache.get(pageIndex)?.let { cached ->
                     if (!cached.isRecycled) return@withContext cached
                 }
             }
             mutex.withLock {
+                if (isClosed) return@withLock null
                 synchronized(bitmapCache) {
                     bitmapCache.get(pageIndex)?.let { cached ->
                         if (!cached.isRecycled) return@withLock cached
                     }
                 }
+                var bitmap: Bitmap? = null
                 runCatching {
                     renderer.openPage(pageIndex).use { page ->
                         val aspect = if (page.width > 0) page.height.toFloat() / page.width.toFloat() else 1.45f
                         val width = renderWidthPx.coerceIn(720, 2160)
                         val height = (width * aspect).toInt().coerceAtLeast(1)
-                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
-                        val canvas = Canvas(bitmap)
+                        // Android PdfRenderer.Page.render() strictly requires ARGB_8888 (RGB_565 throws IllegalArgumentException)
+                        val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                        bitmap = bmp
+                        val canvas = Canvas(bmp)
                         canvas.drawColor(android.graphics.Color.WHITE)
-                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                         synchronized(bitmapCache) {
-                            bitmapCache.put(pageIndex, bitmap)
+                            bitmapCache.put(pageIndex, bmp)
                         }
-                        bitmap
+                        bmp
+                    }
+                }.onFailure {
+                    bitmap?.let { failed ->
+                        if (!failed.isRecycled) failed.recycle()
                     }
                 }.getOrNull()
             }
         }
 
     fun close() {
+        isClosed = true
         synchronized(bitmapCache) {
             bitmapCache.evictAll()
         }
@@ -162,13 +173,33 @@ private class PdfRendererHolder(
     }
 }
 
-private suspend fun prepareCachedPdfFile(context: Context): File = withContext(Dispatchers.IO) {
-    val outFile = File(context.cacheDir, AmalTozihRepository.PDF_ASSET_NAME)
-    if (!outFile.exists() || outFile.length() < 100_000L) {
-        context.assets.open(AmalTozihRepository.PDF_ASSET_NAME).use { input ->
-            FileOutputStream(outFile).use { output ->
-                input.copyTo(output, bufferSize = 32 * 1024)
+private suspend fun prepareCachedPdfFile(
+    context: Context,
+    forceOverwrite: Boolean = false
+): File = withContext(Dispatchers.IO) {
+    val cacheRoot = context.cacheDir
+    if (!cacheRoot.exists()) {
+        cacheRoot.mkdirs()
+    }
+    val outFile = File(cacheRoot, AmalTozihRepository.PDF_ASSET_NAME)
+    if (forceOverwrite || !outFile.exists() || outFile.length() < 100_000L) {
+        val tmpFile = File(cacheRoot, "${AmalTozihRepository.PDF_ASSET_NAME}.tmp")
+        runCatching {
+            if (tmpFile.exists()) tmpFile.delete()
+            context.assets.open(AmalTozihRepository.PDF_ASSET_NAME).use { input ->
+                FileOutputStream(tmpFile).use { output ->
+                    input.copyTo(output, bufferSize = 32 * 1024)
+                    output.flush()
+                }
             }
+            if (outFile.exists()) outFile.delete()
+            if (!tmpFile.renameTo(outFile)) {
+                tmpFile.copyTo(outFile, overwrite = true)
+                tmpFile.delete()
+            }
+        }.onFailure { err ->
+            runCatching { tmpFile.delete() }
+            throw err
         }
     }
     outFile
@@ -205,12 +236,18 @@ fun AmalPdfViewerScreen(
     LaunchedEffect(Unit) {
         isLoadingPdf = true
         loadError = null
-        runCatching {
-            val file = prepareCachedPdfFile(context)
+        val openResult = runCatching {
+            val file = prepareCachedPdfFile(context, forceOverwrite = false)
             val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
             val renderer = PdfRenderer(pfd)
             PdfRendererHolder(pfd, renderer)
-        }.onSuccess { holder ->
+        }.recoverCatching {
+            val freshFile = prepareCachedPdfFile(context, forceOverwrite = true)
+            val pfd = ParcelFileDescriptor.open(freshFile, ParcelFileDescriptor.MODE_READ_ONLY)
+            val renderer = PdfRenderer(pfd)
+            PdfRendererHolder(pfd, renderer)
+        }
+        openResult.onSuccess { holder ->
             pdfHolder = holder
             isLoadingPdf = false
             val targetIdx = (safeTargetPage - 1).coerceIn(0, (holder.pageCount - 1).coerceAtLeast(0))
@@ -732,8 +769,15 @@ private fun PdfSinglePageCard(
     highRes: Boolean
 ) {
     val renderWidth = if (highRes) 1920 else 1360
-    val bitmap by produceState<Bitmap?>(initialValue = null, holder, pageIndex, renderWidth) {
-        value = holder.renderPage(pageIndex, renderWidthPx = renderWidth)
+    var retryToken by remember(holder, pageIndex) { mutableIntStateOf(0) }
+    var isFailed by remember(holder, pageIndex, renderWidth, retryToken) { mutableStateOf(false) }
+    val bitmap by produceState<Bitmap?>(initialValue = null, holder, pageIndex, renderWidth, retryToken) {
+        isFailed = false
+        val rendered = holder.renderPage(pageIndex, renderWidthPx = renderWidth)
+        if (rendered == null) {
+            isFailed = true
+        }
+        value = rendered
     }
 
     Card(
@@ -792,6 +836,32 @@ private fun PdfSinglePageCard(
                         .fillMaxWidth()
                         .aspectRatio(aspect)
                 )
+            } else if (isFailed) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(0.70f)
+                        .background(Color.White),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "صفحہ $pageNumber لوڈ نہ ہو سکا",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        TextButton(onClick = { retryToken++ }) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "دوبارہ کوشش کریں",
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("دوبارہ کوشش کریں")
+                        }
+                    }
+                }
             } else {
                 Box(
                     modifier = Modifier
