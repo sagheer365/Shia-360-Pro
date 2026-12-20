@@ -243,19 +243,19 @@ private fun BirthdayConfettiPopperCanvas(
         val rng = Random(2026_17_03)
         val shapes = ConfettiShape.entries
         List(116) { index ->
-            // Spread upward fan across left, center, and right so the whole screen fills beautifully
+            // Spread downward fan across left, center, and right from the top gift box
             val isSideBurst = index >= 84
             val spreadDeg = if (isSideBurst) {
-                if (index % 2 == 0) rng.nextFloat() * 34f - 68f else rng.nextFloat() * 34f + 34f
+                if (index % 2 == 0) rng.nextFloat() * 34f - 72f else rng.nextFloat() * 34f + 38f
             } else {
-                rng.nextFloat() * 116f - 58f
+                rng.nextFloat() * 124f - 62f
             }
-            val angleRad = ((-90f + spreadDeg) * PI / 180.0).toFloat()
+            val angleRad = ((90f + spreadDeg) * PI / 180.0).toFloat()
             ConfettiParticle(
                 angleRad = angleRad,
-                initialSpeed = 0.62f + rng.nextFloat() * 0.72f,
-                gravity = 0.78f + rng.nextFloat() * 0.36f,
-                drag = 0.9f + rng.nextFloat() * 0.8f,
+                initialSpeed = 0.28f + rng.nextFloat() * 0.44f,
+                gravity = 0.50f + rng.nextFloat() * 0.34f,
+                drag = 1.35f + rng.nextFloat() * 1.05f,
                 swayAmplitude = 10f + rng.nextFloat() * 24f,
                 swayFreq = 2.0f + rng.nextFloat() * 3.8f,
                 swayPhase = rng.nextFloat() * (2f * PI.toFloat()),
@@ -283,10 +283,10 @@ private fun BirthdayConfettiPopperCanvas(
         }
 
         val boxCenterX = size.width * 0.5f
-        val baseBoxY = size.height * 0.84f
-        val originY = baseBoxY - 22f * density
+        val baseBoxY = (size.height * 0.14f).coerceAtLeast(72f * density)
+        val originY = baseBoxY + 24f * density
 
-        // Soft celebratory golden flash at the moment the box bursts open
+        // Soft celebratory golden flash at the moment the top box bursts open
         if (t in 0.07f..0.34f) {
             val burstT = ((t - 0.07f) / 0.27f).coerceIn(0f, 1f)
             val flashAlpha = (1f - burstT) * (1f - burstT) * 0.38f * globalFade
@@ -303,14 +303,14 @@ private fun BirthdayConfettiPopperCanvas(
             )
         }
 
-        // Draw confetti particles fluttering across the whole screen
-        val travelScale = max(size.height * 0.98f, size.width * 0.72f)
+        // Draw confetti particles bursting from the top box and fluttering down across the whole screen
+        val travelScale = max(size.height * 0.95f, size.width * 0.75f)
         particles.forEach { p ->
             val localT = ((t - p.startDelay) / (1f - p.startDelay)).coerceIn(0f, 1f)
             if (localT <= 0f) return@forEach
 
-            // Smooth physics with air resistance so confetti bursts fast then floats gently down
-            val simTime = localT * 1.45f
+            // Smooth physics with air resistance so confetti pops outward then floats gently downward
+            val simTime = localT * 1.65f
             val expFactor = (1f - kotlin.math.exp(-p.drag * simTime)) / p.drag
             val vx = cos(p.angleRad) * p.initialSpeed * travelScale * expFactor
             val vy = sin(p.angleRad) * p.initialSpeed * travelScale * expFactor
@@ -320,7 +320,7 @@ private fun BirthdayConfettiPopperCanvas(
             val x = boxCenterX + vx + sway
             val y = originY + vy + gravityDrop
 
-            if (x < -40f * density || x > size.width + 40f * density || y > size.height + 60f * density) {
+            if (x < -40f * density || x > size.width + 40f * density || y < -60f * density || y > size.height + 60f * density) {
                 return@forEach
             }
 
@@ -404,6 +404,7 @@ private fun BirthdayConfettiPopperCanvas(
             val lidH = 16f * density * popBounce
             val bodyLeft = boxCenterX - boxW * 0.5f
             val bodyTop = baseBoxY - boxH * 0.5f
+            val bodyBottom = bodyTop + boxH
 
             // Gift box body
             drawRoundRect(
@@ -427,27 +428,27 @@ private fun BirthdayConfettiPopperCanvas(
                 style = Stroke(width = 1.6f * density)
             )
 
-            // Popping lid flying slightly upward and tilting right
-            val lidOffsetY = -lidOpenProgress * 56f * density
-            val lidOffsetX = lidOpenProgress * 28f * density
-            val lidRotate = lidOpenProgress * 42f
+            // Popping lid opening downward from the top box so confetti/petals rain down
+            val lidOffsetY = lidOpenProgress * 46f * density
+            val lidOffsetX = lidOpenProgress * 26f * density
+            val lidRotate = lidOpenProgress * 38f
             rotate(
                 degrees = lidRotate,
-                pivot = Offset(boxCenterX + lidOffsetX, bodyTop + lidOffsetY)
+                pivot = Offset(boxCenterX + lidOffsetX, bodyBottom + lidOffsetY)
             ) {
                 drawRoundRect(
                     color = Color(0xFFEC407A).copy(alpha = boxAlpha),
-                    topLeft = Offset(boxCenterX - lidW * 0.5f + lidOffsetX, bodyTop - lidH * 0.6f + lidOffsetY),
+                    topLeft = Offset(boxCenterX - lidW * 0.5f + lidOffsetX, bodyBottom - lidH * 0.4f + lidOffsetY),
                     size = Size(lidW, lidH),
                     cornerRadius = CornerRadius(5f * density, 5f * density)
                 )
                 drawRect(
                     color = Color(0xFFFFD54F).copy(alpha = boxAlpha),
-                    topLeft = Offset(boxCenterX - boxW * 0.11f + lidOffsetX, bodyTop - lidH * 0.6f + lidOffsetY),
+                    topLeft = Offset(boxCenterX - boxW * 0.11f + lidOffsetX, bodyBottom - lidH * 0.4f + lidOffsetY),
                     size = Size(boxW * 0.22f, lidH)
                 )
-                // Little bow loops on top of lid
-                val bowY = bodyTop - lidH * 0.65f + lidOffsetY
+                // Little bow loops hanging on the popping lid
+                val bowY = bodyBottom + lidH * 0.65f + lidOffsetY
                 drawCircle(
                     color = Color(0xFFFFE082).copy(alpha = boxAlpha),
                     radius = 5.5f * density * popBounce,

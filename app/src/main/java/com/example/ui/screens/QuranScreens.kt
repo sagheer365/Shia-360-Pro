@@ -244,7 +244,7 @@ fun QuranListScreen(
 
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val crimsonColor = if (isDark) Color(0xFFEF5350) else Color(0xFF9E0B0F)
-    val dividerColor = if (isDark) Color(0xFF2D3833) else Color(0xFFC4C4C4)
+    val dividerColor = if (isDark) Color(0xFF4CAF50) else Color(0xFF1B7A43)
     val sortedBookmarks = remember(preferences.quranBookmarks) {
         preferences.quranBookmarks.mapNotNull { key ->
             val parts = key.split(':')
@@ -1622,6 +1622,28 @@ private fun QuranQuickSettingsPopupContent(
                     )
                 }
             }
+        }
+
+        // 5. Roman Translation (Transliteration) Toggle
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Start
+        ) {
+            FilterChip(
+                selected = preferences.showTransliteration,
+                onClick = { onToggleTransliteration(!preferences.showTransliteration) },
+                label = {
+                    Text(
+                        text = "Roman Translation",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                },
+                modifier = Modifier
+                    .height(34.dp)
+                    .testTag("popup_roman_translation_toggle")
+            )
         }
     }
 }

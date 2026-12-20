@@ -123,7 +123,7 @@ fun IslamicCalendarScreen(
     val wiladatGreen = if (isDark) Color(0xFF4CAF50) else Color(0xFF1B7A43)
     val shahadatDarkRed = if (isDark) Color(0xFFE57373) else Color(0xFF8B0000)
     val occasionGold = if (isDark) Color(0xFFFFD54F) else Color(0xFFB8860B)
-    val dividerColor = if (isDark) Color(0xFF2D3833) else Color(0xFFE0E0E0)
+    val dividerColor = if (isDark) Color(0xFF4CAF50) else Color(0xFF1B7A43)
 
     var displayedHijriYear by remember(summary.hijriYear) { mutableIntStateOf(summary.hijriYear) }
     var displayedHijriMonth by remember(summary.hijriMonth) { mutableIntStateOf(summary.hijriMonth) }

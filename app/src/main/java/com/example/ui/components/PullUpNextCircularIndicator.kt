@@ -339,91 +339,129 @@ fun PullUpNextContainer(
                     }
                 }
 
-                // The Gol Daira (circular progress ring + growing inner fill)
+                // The Gol Daira:
+                // - solidFill (Surah): pure white center with a crisp green outer circle & progress ring
+                // - default (Dua/Ziyarat): themed translucent inner fill + accent arc
                 val readyIconColor = if (accentColor.luminance() > 0.52f) Color(0xFF1A1200) else Color.White
-                val ringBaseBg = if (solidFill) accentColor else if (isDark) Color(0xFF171E1B) else Color(0xFFFFFDF8)
-                val ringTrackColor = if (solidFill) readyIconColor.copy(alpha = 0.30f) else accentColor.copy(alpha = 0.20f)
-                val ringProgressColor = if (solidFill) readyIconColor else accentColor
+                val ringBaseBg = if (solidFill) Color.White else if (isDark) Color(0xFF171E1B) else Color(0xFFFFFDF8)
+                val ringTrackColor = if (solidFill) accentColor.copy(alpha = 0.22f) else accentColor.copy(alpha = 0.20f)
+                val ringProgressColor = accentColor
+                val circleBorder = if (solidFill) {
+                    BorderStroke(
+                        width = if (isReady) 2.dp else 1.2.dp,
+                        color = accentColor.copy(alpha = if (isReady) 1f else 0.35f)
+                    )
+                } else {
+                    null
+                }
 
-                Surface(
-                    shape = CircleShape,
-                    color = ringBaseBg,
-                    shadowElevation = if (isReady) 12.dp else 5.dp,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .graphicsLayer {
-                            scaleX = readyScale
-                            scaleY = readyScale
-                        }
-                        .testTag("pull_up_next_circle")
+                Box(
+                    modifier = Modifier.size(76.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val strokePx = 4.2.dp.toPx()
-                            val inset = strokePx / 2f + 1.dp.toPx()
-                            val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
-                            val arcTopLeft = Offset(inset, inset)
-                            val radius = (size.minDimension / 2f) - inset
-
-                            // Progressive inner circular fill (grows radially and in opacity as you slide up)
-                            if (!solidFill && progress > 0f) {
-                                drawCircle(
-                                    color = accentColor.copy(
-                                        alpha = if (isReady) 1f else (0.08f + 0.28f * progress)
-                                    ),
-                                    radius = radius * (if (isReady) 1f else (0.35f + 0.65f * progress)),
-                                    center = center
-                                )
-                            }
-
-                            // Subtle circular ring track
-                            drawArc(
-                                color = ringTrackColor,
-                                startAngle = 0f,
-                                sweepAngle = 360f,
-                                useCenter = false,
-                                topLeft = arcTopLeft,
-                                size = arcSize,
-                                style = Stroke(width = strokePx)
+                    // Subtle outer green pulse ring when filled 100% for crisp visual lock-in
+                    if (solidFill && isReady) {
+                        Canvas(
+                            modifier = Modifier
+                                .size(76.dp)
+                                .graphicsLayer {
+                                    scaleX = readyScale
+                                    scaleY = readyScale
+                                }
+                        ) {
+                            drawCircle(
+                                color = accentColor.copy(alpha = 0.16f),
+                                radius = size.minDimension / 2f,
+                                center = center
                             )
+                        }
+                    }
 
-                            // Dynamic circular sweep fill proportional to pull distance (0° -> 360°)
-                            if (progress > 0f) {
+                    Surface(
+                        shape = CircleShape,
+                        color = ringBaseBg,
+                        border = circleBorder,
+                        shadowElevation = if (isReady) 12.dp else 6.dp,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .graphicsLayer {
+                                scaleX = readyScale
+                                scaleY = readyScale
+                            }
+                            .testTag("pull_up_next_circle")
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val strokePx = if (solidFill) 5.0.dp.toPx() else 4.2.dp.toPx()
+                                val inset = strokePx / 2f + 2.dp.toPx()
+                                val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+                                val arcTopLeft = Offset(inset, inset)
+                                val radius = (size.minDimension / 2f) - inset
+
+                                // Progressive inner circular fill (Dua/Ziyarat default only; Surah stays crisp white inside)
+                                if (!solidFill && progress > 0f) {
+                                    drawCircle(
+                                        color = accentColor.copy(
+                                            alpha = if (isReady) 1f else (0.08f + 0.28f * progress)
+                                        ),
+                                        radius = radius * (if (isReady) 1f else (0.35f + 0.65f * progress)),
+                                        center = center
+                                    )
+                                }
+
+                                // Subtle circular ring track
                                 drawArc(
-                                    color = ringProgressColor,
-                                    startAngle = -90f,
-                                    sweepAngle = 360f * progress,
+                                    color = ringTrackColor,
+                                    startAngle = 0f,
+                                    sweepAngle = 360f,
                                     useCenter = false,
                                     topLeft = arcTopLeft,
                                     size = arcSize,
-                                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                                    style = Stroke(width = strokePx)
                                 )
-                            }
-                        }
 
-                        Icon(
-                            imageVector = if (isReady) {
-                                Icons.AutoMirrored.Rounded.ArrowForward
-                            } else {
-                                Icons.Rounded.ArrowUpward
-                            },
-                            contentDescription = if (isReady) {
-                                "Open $nextTitle"
-                            } else {
-                                "Pull up for $nextTitle"
-                            },
-                            tint = if (solidFill || isReady) readyIconColor else accentColor,
-                            modifier = Modifier
-                                .size(if (isReady) 28.dp else 24.dp)
-                                .graphicsLayer {
-                                    if (!isReady) {
-                                        translationY = (1f - progress) * 3f
-                                    }
+                                // Dynamic circular sweep fill proportional to pull distance (0° -> 360°)
+                                if (progress > 0f) {
+                                    drawArc(
+                                        color = ringProgressColor,
+                                        startAngle = -90f,
+                                        sweepAngle = 360f * progress,
+                                        useCenter = false,
+                                        topLeft = arcTopLeft,
+                                        size = arcSize,
+                                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                                    )
                                 }
-                        )
+                            }
+
+                            Icon(
+                                imageVector = if (isReady) {
+                                    Icons.AutoMirrored.Rounded.ArrowForward
+                                } else {
+                                    Icons.Rounded.ArrowUpward
+                                },
+                                contentDescription = if (isReady) {
+                                    "Open $nextTitle"
+                                } else {
+                                    "Pull up for $nextTitle"
+                                },
+                                tint = when {
+                                    solidFill -> accentColor
+                                    isReady -> readyIconColor
+                                    else -> accentColor
+                                },
+                                modifier = Modifier
+                                    .size(if (isReady) 27.dp else 23.dp)
+                                    .graphicsLayer {
+                                        if (!isReady) {
+                                            translationY = (1f - progress) * 3f
+                                        }
+                                    }
+                            )
+                        }
                     }
                 }
             }

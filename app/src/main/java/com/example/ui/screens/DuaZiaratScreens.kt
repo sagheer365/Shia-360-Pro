@@ -467,7 +467,7 @@ private fun DuaZiaratCategoryListContent(
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val crimsonColor = if (isDark) Color(0xFFEF5350) else Color(0xFF9E0B0F)
-    val dividerColor = if (isDark) Color(0xFF2D3833) else Color(0xFFC4C4C4)
+    val dividerColor = if (isDark) Color(0xFF4CAF50) else Color(0xFF1B7A43)
     val arrowColor = if (isDark) Color(0xFFB0B8B4) else Color(0xFF333333)
 
     AdaptiveScreenBox(
@@ -1282,7 +1282,7 @@ fun DuaZiaratDetailScreen(
                                 FilterChip(
                                     selected = preferences.showTransliteration,
                                     onClick = { onToggleTransliteration(!preferences.showTransliteration) },
-                                    label = { Text("Translit") }
+                                    label = { Text("Roman Translation") }
                                 )
                                 FilterChip(
                                     selected = preferences.showTranslation,

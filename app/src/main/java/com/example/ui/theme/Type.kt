@@ -13,9 +13,15 @@ val ScheherazadeNewFontFamily = FontFamily(
     Font(R.font.scheherazade_new, FontWeight.Normal, loadingStrategy = FontLoadingStrategy.Blocking)
 )
 
-// Symbol retained for call-site compatibility; backed by lightweight static Noto Nastaliq Urdu
+// Symbol retained for call-site compatibility; backed by lightweight static Noto Nastaliq Urdu.
+// Map weights to the same Regular typeface so Android never applies heavy synthetic fake-bolding.
 val JameelNooriNastaliqFontFamily = FontFamily(
-    Font(R.font.noto_nastaliq_urdu, FontWeight.Normal, loadingStrategy = FontLoadingStrategy.Blocking)
+    Font(R.font.noto_nastaliq_urdu, FontWeight.Normal, loadingStrategy = FontLoadingStrategy.Blocking),
+    Font(R.font.noto_nastaliq_urdu, FontWeight.Medium, loadingStrategy = FontLoadingStrategy.Blocking),
+    Font(R.font.noto_nastaliq_urdu, FontWeight.SemiBold, loadingStrategy = FontLoadingStrategy.Blocking),
+    Font(R.font.noto_nastaliq_urdu, FontWeight.Bold, loadingStrategy = FontLoadingStrategy.Blocking),
+    Font(R.font.noto_nastaliq_urdu, FontWeight.ExtraBold, loadingStrategy = FontLoadingStrategy.Blocking),
+    Font(R.font.noto_nastaliq_urdu, FontWeight.Black, loadingStrategy = FontLoadingStrategy.Blocking)
 )
 
 private val UrduSpecificChars = setOf(

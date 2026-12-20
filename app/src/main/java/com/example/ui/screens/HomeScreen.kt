@@ -655,7 +655,7 @@ fun HomeScreen(
                     text = summary.hijriDateUrdu,
                     fontFamily = JameelNooriNastaliqFontFamily,
                     fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp,
+                    fontSize = 16.5.sp,
                     color = hijriColor,
                     textAlign = TextAlign.End,
                     maxLines = 1,
@@ -666,7 +666,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth(if (isClassicLayout) 0.72f else 0.58f)
                         .height(1.2.dp)
-                        .background(Color(0xFFFF1717))
+                        .background(if (isDark) Color(0xFF2A2A2A) else Color.Black)
                 )
             }
         }

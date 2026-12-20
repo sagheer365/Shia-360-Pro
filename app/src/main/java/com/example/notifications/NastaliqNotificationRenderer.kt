@@ -117,7 +117,7 @@ object NastaliqNotificationRenderer {
             val titleSp = 19.0f
             val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
                 this.typeface = typeface
-                isFakeBoldText = true
+                isFakeBoldText = false
                 isLinearText = true
                 color = titleColor
                 textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, titleSp, dm)

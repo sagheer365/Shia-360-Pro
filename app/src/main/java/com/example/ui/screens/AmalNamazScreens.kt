@@ -188,7 +188,7 @@ fun AmalNamazHubScreen(
     val activeTab = initialTab
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val crimsonColor = if (isDark) Color(0xFFEF5350) else Color(0xFF9E0B0F)
-    val dividerColor = if (isDark) Color(0xFF2D3833) else Color(0xFFC4C4C4)
+    val dividerColor = if (isDark) Color(0xFF4CAF50) else Color(0xFF1B7A43)
     val arrowColor = if (isDark) Color(0xFFB0B8B4) else Color(0xFF333333)
     var showResearchSourcesDialog by remember { mutableStateOf(false) }
 
@@ -317,166 +317,59 @@ fun AmalNamazHubScreen(
                 val titleGroups = remember(context) {
                     com.example.data.AmalTozihRepository.loadTitleGroups(context)
                 }
-                val amalSidePad = adaptiveCenteredHorizontalPadding(
-                    availableWidth = metrics.maxWidth,
-                    basePadding = 12.dp,
-                    maxContentWidth = metrics.readerMaxWidth
-                )
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .testTag("amal_tozih_list"),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 92.dp, start = amalSidePad, end = amalSidePad),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(top = 2.dp, bottom = 84.dp)
                 ) {
-                    item(key = "tozih_header_banner") {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = crimsonColor.copy(alpha = if (isDark) 0.18f else 0.08f),
-                            border = BorderStroke(1.dp, crimsonColor.copy(alpha = 0.35f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = "توضیح المسائل — عناوین اور مسائل (پہلے ۱۵ صفحات)",
-                                        fontFamily = JameelNooriNastaliqFontFamily,
-                                        fontSize = 22.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = crimsonColor
-                                    )
-                                    Text(
-                                        text = "کسی بھی عنوان یا مسئلے پر کلک کریں تاکہ اصل PDF کا متعلقہ صفحہ براہِ راست کھل جائے۔",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    titleGroups.forEach { group ->
+                        item(key = "group_header_${group.title}") {
+                            CleanCenterListRow(
+                                urduTitle = group.title,
+                                englishSubtitle = "",
+                                crimsonColor = crimsonColor,
+                                arrowColor = arrowColor,
+                                showArrow = true,
+                                testTag = "amal_title_${group.firstPdfPageNumber}",
+                                onClick = {
+                                    onOpenAmalPdf(
+                                        group.firstPdfPageNumber,
+                                        group.title,
+                                        group.items.firstOrNull()?.question.orEmpty()
                                     )
                                 }
-                            }
+                            )
+                            HorizontalDivider(
+                                color = dividerColor,
+                                thickness = 0.8.dp,
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
                         }
-                    }
 
-                    items(titleGroups, key = { "group_${it.title}" }) { group ->
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 2.dp,
-                            shadowElevation = 2.dp,
-                            border = BorderStroke(1.dp, dividerColor.copy(alpha = 0.6f)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                Column(modifier = Modifier.fillMaxWidth()) {
-                                    // Title Header Row (clicking jumps to the first related question's PDF page)
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .background(crimsonColor.copy(alpha = if (isDark) 0.22f else 0.10f))
-                                            .clickable {
-                                                onOpenAmalPdf(
-                                                    group.firstPdfPageNumber,
-                                                    group.title,
-                                                    group.items.firstOrNull()?.question.orEmpty()
-                                                )
-                                            }
-                                            .padding(horizontal = 14.dp, vertical = 12.dp)
-                                            .testTag("amal_title_${group.firstPdfPageNumber}"),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = group.title,
-                                                fontFamily = JameelNooriNastaliqFontFamily,
-                                                fontSize = 26.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = crimsonColor
-                                            )
-                                            Text(
-                                                text = "${group.category} • ${group.items.size} مسائل",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = crimsonColor
-                                        ) {
-                                            Text(
-                                                text = "صفحہ ${group.firstPdfPageNumber}",
-                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = Color.White,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                            )
-                                        }
-                                    }
-
-                                    // Questions under this Title
-                                    group.items.forEachIndexed { index, item ->
-                                        if (index > 0) {
-                                            HorizontalDivider(
-                                                color = dividerColor.copy(alpha = 0.45f),
-                                                thickness = 0.7.dp,
-                                                modifier = Modifier.padding(horizontal = 14.dp)
-                                            )
-                                        }
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable {
-                                                    onOpenAmalPdf(
-                                                        item.pdfPageNumber,
-                                                        item.title,
-                                                        item.question
-                                                    )
-                                                }
-                                                .padding(horizontal = 16.dp, vertical = 11.dp)
-                                                .testTag("amal_question_${item.id}"),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
-                                        ) {
-                                            Column(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .padding(end = 10.dp),
-                                                verticalArrangement = Arrangement.spacedBy(3.dp)
-                                            ) {
-                                                Text(
-                                                    text = "• ${item.question}",
-                                                    fontFamily = JameelNooriNastaliqFontFamily,
-                                                    fontSize = 20.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    lineHeight = 28.sp
-                                                )
-                                                Text(
-                                                    text = item.answer,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    lineHeight = 18.sp
-                                                )
-                                            }
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = MaterialTheme.colorScheme.secondaryContainer
-                                            ) {
-                                                Text(
-                                                    text = "صفحہ ${item.pdfPageNumber}",
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                                )
-                                            }
-                                        }
-                                    }
+                        items(group.items, key = { "q_${it.id}" }) { item ->
+                            CleanCenterListRow(
+                                urduTitle = item.question,
+                                englishSubtitle = "",
+                                crimsonColor = MaterialTheme.colorScheme.onBackground,
+                                arrowColor = arrowColor,
+                                showArrow = true,
+                                testTag = "amal_question_${item.id}",
+                                titleFontSizeSp = 21f,
+                                maxTitleLines = 2,
+                                onClick = {
+                                    onOpenAmalPdf(
+                                        item.pdfPageNumber,
+                                        item.title,
+                                        item.question
+                                    )
                                 }
-                            }
+                            )
+                            HorizontalDivider(
+                                color = dividerColor,
+                                thickness = 0.8.dp,
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
                         }
                     }
 
@@ -663,6 +556,8 @@ private fun CleanCenterListRow(
     arrowColor: Color,
     showArrow: Boolean,
     testTag: String,
+    titleFontSizeSp: Float = 27f,
+    maxTitleLines: Int = 1,
     onClick: () -> Unit
 ) {
     Row(
@@ -684,11 +579,11 @@ private fun CleanCenterListRow(
             Text(
                 text = urduTitle,
                 fontFamily = JameelNooriNastaliqFontFamily,
-                fontSize = 27.sp,
+                fontSize = titleFontSizeSp.sp,
                 fontWeight = FontWeight.Bold,
                 color = crimsonColor,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                maxLines = maxTitleLines,
                 overflow = TextOverflow.Ellipsis
             )
             if (englishSubtitle.isNotBlank()) {
