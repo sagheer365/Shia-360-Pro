@@ -150,6 +150,7 @@ import com.example.ui.theme.JameelNooriNastaliqFontFamily
 import com.example.ui.theme.ScheherazadeNewFontFamily
 import com.example.ui.theme.containsUrduScript
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import java.util.Locale
 
 private enum class QuranReaderMode {
@@ -641,31 +642,90 @@ fun SurahDetailScreen(
     }
 
     val currentSaveSurahProgress by rememberUpdatedState(onSaveSurahProgress)
+    val currentIsProgrammaticJump by rememberUpdatedState(isProgrammaticJump)
     val maxTrackedProgress = remember(surah.number) {
         mutableFloatStateOf((preferences.surahReadProgress[surah.number] ?: 0f).coerceIn(0f, 1f))
     }
 
-    LaunchedEffect(listState, surah.number) {
+    LaunchedEffect(listState, surah.number, readerMode) {
+        var lastTotal = -1
+        var confirmedMaxIdx = -1
+        var dwellTargetFirst = -1
+        var dwellTargetLast = -1
+        var dwellStartMs = 0L
+
         snapshotFlow {
             val info = listState.layoutInfo
             val total = info.totalItemsCount
-            val lastVis = info.visibleItemsInfo.lastOrNull()
-            if (total <= 0 || lastVis == null) {
-                0f
-            } else if (!listState.canScrollForward) {
+            val firstVis = info.visibleItemsInfo.firstOrNull()?.index ?: -1
+            val lastVis = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+            Triple(
+                listState.isScrollInProgress,
+                currentIsProgrammaticJump,
+                Triple(total, firstVis, lastVis)
+            )
+        }.collectLatest { (isScrolling, isJumping, bounds) ->
+            val (total, firstVis, lastVis) = bounds
+            if (total <= 0 || firstVis < 0 || lastVis < firstVis) {
+                dwellStartMs = 0L
+                return@collectLatest
+            }
+            // Re-sync frontier cleanly when item count changes (e.g., initial layout or mode switch)
+            if (total != lastTotal) {
+                lastTotal = total
+                val saved = maxTrackedProgress.floatValue
+                confirmedMaxIdx = if (saved >= 0.99f) {
+                    total - 1
+                } else if (saved > 0f) {
+                    ((saved * total).toInt() - 1).coerceIn(0, total - 1)
+                } else {
+                    -1
+                }
+                dwellStartMs = 0L
+            }
+            // Never count programmatic jumps or active scrolling/flinging as reading progress
+            if (isJumping || isScrolling) {
+                dwellStartMs = 0L
+                return@collectLatest
+            }
+            // Only consider positions that continue sequentially (no skipping ahead / jumping over unread ayahs)
+            val isSequential = firstVis <= confirmedMaxIdx + 2
+            val advancesFrontier = lastVis > confirmedMaxIdx
+            if (!isSequential || !advancesFrontier) {
+                dwellStartMs = 0L
+                return@collectLatest
+            }
+
+            // Require a genuine pause/dwell before counting these ayahs as read
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (dwellTargetFirst != firstVis || dwellTargetLast != lastVis || dwellStartMs == 0L) {
+                dwellTargetFirst = firstVis
+                dwellTargetLast = lastVis
+                dwellStartMs = now
+            }
+            val elapsed = now - dwellStartMs
+            val requiredDwellMs = 2_000L
+            if (elapsed < requiredDwellMs) {
+                delay(requiredDwellMs - elapsed)
+            }
+            // Re-verify state after dwell to ensure user didn't fling away or jump
+            val curInfo = listState.layoutInfo
+            val curFirst = curInfo.visibleItemsInfo.firstOrNull()?.index ?: -1
+            val curLast = curInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            if (currentIsProgrammaticJump || listState.isScrollInProgress) return@collectLatest
+            if (curInfo.totalItemsCount != total || curFirst > confirmedMaxIdx + 2 || curLast <= confirmedMaxIdx) {
+                return@collectLatest
+            }
+
+            confirmedMaxIdx = maxOf(confirmedMaxIdx, curLast)
+            val computed = if (!listState.canScrollForward && confirmedMaxIdx >= total - 1) {
                 1f
             } else {
-                ((lastVis.index + 1).toFloat() / total.toFloat()).coerceIn(0.04f, 0.99f)
+                ((confirmedMaxIdx + 1).toFloat() / total.toFloat()).coerceIn(0.03f, 0.99f)
             }
-        }.collect { visibleFraction ->
-            if (visibleFraction > maxTrackedProgress.floatValue) {
-                maxTrackedProgress.floatValue = visibleFraction
-                if (visibleFraction >= 0.99f) {
-                    currentSaveSurahProgress(surah.number, 1f)
-                } else {
-                    delay(150L)
-                    currentSaveSurahProgress(surah.number, maxTrackedProgress.floatValue)
-                }
+            if (computed > maxTrackedProgress.floatValue) {
+                maxTrackedProgress.floatValue = computed
+                currentSaveSurahProgress(surah.number, computed)
             }
         }
     }
