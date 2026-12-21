@@ -317,10 +317,10 @@ fun PullUpNextContainer(
                         shadowElevation = if (isReady) 6.dp else 2.dp
                     ) {
                         Text(
-                            text = if (isReady) {
-                                "چھوڑیں: $nextTitle"
-                            } else {
-                                "$nextTypeLabel: $nextTitle"
+                            text = when {
+                                solidFill -> nextTitle
+                                isReady -> "چھوڑیں: $nextTitle"
+                                else -> "$nextTypeLabel: $nextTitle"
                             },
                             fontSize = 12.5.sp,
                             fontWeight = if (isReady) FontWeight.Bold else FontWeight.SemiBold,

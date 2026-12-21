@@ -737,7 +737,7 @@ fun NoorAlHudaApp(
                                         }
                                     }
                                     val nextSurahLabel = remember(nextSurah) {
-                                        nextSurah?.let { "${it.arabicName} • ${it.englishName}" }
+                                        nextSurah?.arabicName
                                     }
                                     SurahDetailScreen(
                                         surah = surah,
