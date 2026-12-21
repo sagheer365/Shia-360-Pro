@@ -132,7 +132,6 @@ import com.example.ui.components.HomepageEventAnimationOverlay
 import com.example.ui.components.UniversalSearchFab
 import com.example.ui.components.animatedSmoothRainbowBorder
 import com.example.ui.components.rememberSmoothBorderPhase
-import com.example.ui.components.sampleSmoothSearchColorArgb
 import com.example.ui.components.parchmentIncomingPageTransition
 import com.example.ui.components.parchmentOutgoingPageTransition
 import com.example.ui.components.resolveIncomingZIndex
@@ -945,11 +944,7 @@ fun HomeScreen(
                 onClick = onOpenSearch,
                 interactionSource = searchInteraction,
                 shape = RoundedCornerShape(50),
-                color = Color.Transparent,
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (isDark) Color(0xFF333333) else Color(0xFFD6D6D6)
-                ),
+                color = pillBgColor,
                 modifier = Modifier
                     .weight(1.04f)
                     .height(44.dp)
@@ -957,26 +952,20 @@ fun HomeScreen(
                         scaleX = searchScale
                         scaleY = searchScale
                     }
+                    .animatedSmoothRainbowBorder(
+                        phaseProvider = { rainbowPhaseState.value },
+                        phaseOffset = 0.24f,
+                        speedMultiplier = 1.05f,
+                        isPill = true,
+                        strokeWidthDp = if (isDark) 1.55.dp else 1.45.dp,
+                        emphasisProvider = { searchEmphasis },
+                        isDark = isDark
+                    )
                     .testTag("universal_search_fab")
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .drawWithCache {
-                            val cornerR = CornerRadius(size.height / 2f, size.height / 2f)
-                            onDrawBehind {
-                                val fillColor = Color(
-                                    sampleSmoothSearchColorArgb(
-                                        isDark = isDark,
-                                        phase = (rainbowPhaseState.value * 0.93f + 0.34f) % 1f
-                                    )
-                                )
-                                drawRoundRect(
-                                    color = fillColor,
-                                    cornerRadius = cornerR
-                                )
-                            }
-                        }
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -984,15 +973,15 @@ fun HomeScreen(
                     Icon(
                         imageVector = Icons.Default.Search,
                         contentDescription = "Search",
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp)
+                        tint = locationContentColor,
+                        modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = if (prefs.appLanguage == "ur") "تلاش کریں..." else "Search...",
                         fontFamily = if (prefs.appLanguage == "ur") JameelNooriNastaliqFontFamily else FontFamily.SansSerif,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color.White,
+                        fontSize = if (prefs.appLanguage == "ur") 15.sp else 14.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = locationContentColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

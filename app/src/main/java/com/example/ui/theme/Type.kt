@@ -16,6 +16,9 @@ val ScheherazadeNewFontFamily = FontFamily(
 // Symbol retained for call-site compatibility; backed by lightweight static Noto Nastaliq Urdu.
 // Map weights to the same Regular typeface so Android never applies heavy synthetic fake-bolding.
 val JameelNooriNastaliqFontFamily = FontFamily(
+    Font(R.font.noto_nastaliq_urdu, FontWeight.Thin, loadingStrategy = FontLoadingStrategy.Blocking),
+    Font(R.font.noto_nastaliq_urdu, FontWeight.ExtraLight, loadingStrategy = FontLoadingStrategy.Blocking),
+    Font(R.font.noto_nastaliq_urdu, FontWeight.Light, loadingStrategy = FontLoadingStrategy.Blocking),
     Font(R.font.noto_nastaliq_urdu, FontWeight.Normal, loadingStrategy = FontLoadingStrategy.Blocking),
     Font(R.font.noto_nastaliq_urdu, FontWeight.Medium, loadingStrategy = FontLoadingStrategy.Blocking),
     Font(R.font.noto_nastaliq_urdu, FontWeight.SemiBold, loadingStrategy = FontLoadingStrategy.Blocking),

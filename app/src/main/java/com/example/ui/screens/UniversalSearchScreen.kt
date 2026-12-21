@@ -205,19 +205,21 @@ fun UniversalSearchScreen(
             emptyList()
         } else {
             val countsByCat = filteredResults.groupingBy { it.category }.eachCount()
-            val rows = ArrayList<SearchResultListEntry>(displayedResults.size + countsByCat.size)
-            var lastCat: SearchCategory? = null
+            val orderedGroups = LinkedHashMap<SearchCategory, MutableList<Pair<Int, UniversalSearchResult>>>()
             displayedResults.forEachIndexed { idx, res ->
-                if (res.category != lastCat) {
-                    rows.add(
-                        SearchResultListEntry.CategoryHeader(
-                            category = res.category,
-                            totalInCategory = countsByCat[res.category] ?: 1
-                        )
+                orderedGroups.getOrPut(res.category) { mutableListOf() }.add(idx to res)
+            }
+            val rows = ArrayList<SearchResultListEntry>(displayedResults.size + orderedGroups.size)
+            orderedGroups.forEach { (category, items) ->
+                rows.add(
+                    SearchResultListEntry.CategoryHeader(
+                        category = category,
+                        totalInCategory = countsByCat[category] ?: items.size
                     )
-                    lastCat = res.category
+                )
+                items.forEach { (origIdx, res) ->
+                    rows.add(SearchResultListEntry.ResultItem(result = res, resultIndex = origIdx))
                 }
-                rows.add(SearchResultListEntry.ResultItem(result = res, resultIndex = idx))
             }
             rows
         }
@@ -465,8 +467,8 @@ fun UniversalSearchScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("universal_search_results_list"),
-                contentPadding = PaddingValues(horizontal = resultsSidePad, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentPadding = PaddingValues(horizontal = resultsSidePad, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 // 1. Indexing notice or Library summary badge when idle
                 if (uiState.isIndexing) {
@@ -1076,31 +1078,58 @@ fun UniversalSearchScreen(
                 ) { _, entry ->
                     when (entry) {
                         is SearchResultListEntry.CategoryHeader -> {
-                            Row(
+                            val headerAccent = if (isDark) Color(0xFF66BB6A) else Color(0xFF1B7A43)
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = 6.dp, bottom = 2.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(top = 10.dp, bottom = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text(
-                                    text = categorySectionTarteebTitle(entry.category),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = crimsonColor
-                                )
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = crimsonColor.copy(alpha = 0.12f)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "${entry.totalInCategory}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = crimsonColor,
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp)
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(4.dp)
+                                                .height(18.dp)
+                                                .clip(RoundedCornerShape(50))
+                                                .background(headerAccent)
+                                        )
+                                        Text(
+                                            text = categorySectionTarteebTitle(entry.category),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(50),
+                                        color = headerAccent.copy(alpha = if (isDark) 0.20f else 0.12f),
+                                        border = BorderStroke(0.6.dp, headerAccent.copy(alpha = 0.35f))
+                                    ) {
+                                        Text(
+                                            text = "${entry.totalInCategory}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = headerAccent,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)
+                                        )
+                                    }
                                 }
+                                HorizontalDivider(
+                                    thickness = 0.8.dp,
+                                    color = headerAccent.copy(alpha = if (isDark) 0.28f else 0.22f)
+                                )
                             }
                         }
 
@@ -1542,7 +1571,6 @@ private fun SmartTopicSectionBlock(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SearchResultCard(
     result: UniversalSearchResult,
@@ -1556,406 +1584,120 @@ private fun SearchResultCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showTafseerDetails by remember(result.docKey) { mutableStateOf(false) }
+    val isDarkCard = cardBg.luminance() < 0.5f
+    val greenAccent = if (isDarkCard) Color(0xFF66BB6A) else Color(0xFF1B7A43)
+    val isDirectQuran = result.matchType == MatchType.QURAN_REFERENCE
+
+    val headlineText = remember(result) {
+        when {
+            result.titleUr.isNotBlank() -> result.titleUr.trim()
+            result.titleAr.isNotBlank() -> result.titleAr.trim()
+            result.titleEn.isNotBlank() -> result.titleEn.trim()
+            result.previewSnippet.isNotBlank() -> result.previewSnippet.trim().lineSequence().firstOrNull().orEmpty().trim()
+            else -> result.category.displayLabel
+        }
+    }
+    val headlineIsUrdu = remember(headlineText) { containsUrduScript(headlineText) }
+    val headlineIsRtl = remember(headlineText, headlineIsUrdu) {
+        headlineIsUrdu || headlineText.any { it in '\u0600'..'\u06FF' }
+    }
+
+    val subtitleText = remember(result, headlineText) {
+        val parts = mutableListOf<String>()
+        if (result.referenceLabel.isNotBlank()) {
+            parts.add(result.referenceLabel.trim())
+        } else if (result.masalaPdfPageNumber != null) {
+            parts.add("PDF صفحہ ${result.masalaPdfPageNumber}")
+        } else {
+            parts.add(result.category.displayLabel)
+        }
+        val secondaryTitle = when {
+            result.titleEn.isNotBlank() && result.titleEn.trim() != headlineText && result.category != SearchCategory.NAMAZ ->
+                result.titleEn.trim()
+            result.titleAr.isNotBlank() && result.titleAr.trim() != headlineText ->
+                result.titleAr.trim()
+            else -> ""
+        }
+        if (secondaryTitle.isNotBlank() && !secondaryTitle.equals(result.referenceLabel.trim(), ignoreCase = true)) {
+            parts.add(secondaryTitle)
+        }
+        parts.joinToString("  •  ")
+    }
+    val subtitleIsUrdu = remember(subtitleText) { containsUrduScript(subtitleText) }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(11.dp),
         color = cardBg,
         border = BorderStroke(
-            width = if (result.matchType == MatchType.QURAN_REFERENCE) 1.4.dp else 1.dp,
-            color = if (result.matchType == MatchType.QURAN_REFERENCE) crimsonColor else cardBorder
+            width = if (isDirectQuran) 1.2.dp else 0.75.dp,
+            color = if (isDirectQuran) greenAccent else greenAccent.copy(alpha = if (isDarkCard) 0.28f else 0.20f)
         ),
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(11.dp))
             .clickable(onClick = onClick)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            // Header row: Category pill + Match badge + Reference
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier
+                    .width(2.5.dp)
+                    .height(26.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (isDirectQuran) crimsonColor else greenAccent)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = crimsonColor.copy(alpha = 0.14f)
-                    ) {
-                        Text(
-                            text = result.category.displayLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = crimsonColor,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = goldAccent.copy(alpha = 0.16f)
-                    ) {
-                        Text(
-                            text = result.matchType.badgeLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                        )
-                    }
-                }
-                if (result.referenceLabel.isNotBlank()) {
-                    Text(
-                        text = result.referenceLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = crimsonColor
-                    )
-                }
-            }
-
-            // Titles: Arabic / Urdu RTL + English LTR
-            if (result.titleAr.isNotBlank() || result.titleUr.isNotBlank()) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        if (result.titleUr.isNotBlank()) {
-                            Text(
-                                text = result.titleUr,
-                                fontFamily = JameelNooriNastaliqFontFamily,
-                                fontSize = 19.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = crimsonColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        if (result.titleAr.isNotBlank() && result.titleAr != result.titleUr) {
-                            Text(
-                                text = result.titleAr,
-                                fontFamily = ScheherazadeNewFontFamily,
-                                fontSize = 19.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (result.titleEn.isNotBlank() && result.category != SearchCategory.NAMAZ) {
-                val isUrduQuestion = containsUrduScript(result.titleEn)
                 CompositionLocalProvider(
-                    LocalLayoutDirection provides if (isUrduQuestion) LayoutDirection.Rtl else LayoutDirection.Ltr
+                    LocalLayoutDirection provides if (headlineIsRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
                 ) {
                     Text(
-                        text = result.titleEn,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontFamily = if (isUrduQuestion) JameelNooriNastaliqFontFamily else FontFamily.Serif,
-                        fontSize = if (isUrduQuestion) 17.sp else 14.sp,
-                        lineHeight = if (isUrduQuestion) 25.sp else 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-
-            val hasStructuredContent = result.arabicText.isNotBlank() ||
-                result.urduTranslation.isNotBlank() ||
-                result.englishTranslation.isNotBlank()
-
-            if (hasStructuredContent) {
-                if (result.arabicText.isNotBlank()) {
-                    val highlightedAr = remember(result.arabicText, result.matchedTerms, query, crimsonColor, highlightBg) {
-                        buildHighlightedSnippet(
-                            snippet = result.arabicText.trim(),
-                            terms = result.matchedTerms,
-                            query = query,
-                            highlightBg = highlightBg,
-                            highlightFg = crimsonColor
-                        )
-                    }
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        Text(
-                            text = highlightedAr,
-                            fontFamily = ScheherazadeNewFontFamily,
-                            fontSize = 18.sp,
-                            lineHeight = 28.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-                if (result.urduTranslation.isNotBlank()) {
-                    val isMasalaOrAmalPdf = result.category == SearchCategory.MASAIL ||
-                        result.masalaVerificationStatus.isNotBlank()
-                    val highlightedUr = remember(result.urduTranslation, result.matchedTerms, query, crimsonColor, highlightBg) {
-                        buildHighlightedSnippet(
-                            snippet = result.urduTranslation.trim(),
-                            terms = result.matchedTerms,
-                            query = query,
-                            highlightBg = highlightBg,
-                            highlightFg = crimsonColor
-                        )
-                    }
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        Text(
-                            text = highlightedUr,
-                            fontFamily = JameelNooriNastaliqFontFamily,
-                            fontSize = if (isMasalaOrAmalPdf) 18.sp else 16.sp,
-                            lineHeight = if (isMasalaOrAmalPdf) 28.sp else 25.sp,
-                            color = if (isMasalaOrAmalPdf) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = if (result.category == SearchCategory.MASAIL) Int.MAX_VALUE else 4,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-                if (result.englishTranslation.isNotBlank() && result.category != SearchCategory.MASAIL) {
-                    val highlightedEn = remember(result.englishTranslation, result.matchedTerms, query, crimsonColor, highlightBg) {
-                        buildHighlightedSnippet(
-                            snippet = result.englishTranslation.trim(),
-                            terms = result.matchedTerms,
-                            query = query,
-                            highlightBg = highlightBg,
-                            highlightFg = crimsonColor
-                        )
-                    }
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Text(
-                            text = highlightedEn,
-                            fontFamily = FontFamily.Serif,
-                            fontSize = 13.5.sp,
-                            lineHeight = 19.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            } else if (result.previewSnippet.isNotBlank()) {
-                val snippetIsRtl = remember(result.previewSnippet) {
-                    containsUrduScript(result.previewSnippet) ||
-                        result.previewSnippet.any { it in '\u0600'..'\u06FF' }
-                }
-                val highlightedSnippet = remember(result.previewSnippet, result.matchedTerms, query, crimsonColor, highlightBg) {
-                    buildHighlightedSnippet(
-                        snippet = result.previewSnippet,
-                        terms = result.matchedTerms,
-                        query = query,
-                        highlightBg = highlightBg,
-                        highlightFg = crimsonColor
-                    )
-                }
-                val snippetLayoutDir = if (snippetIsRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-                CompositionLocalProvider(LocalLayoutDirection provides snippetLayoutDir) {
-                    Text(
-                        text = highlightedSnippet,
+                        text = headlineText,
                         fontFamily = when {
-                            containsUrduScript(result.previewSnippet) -> JameelNooriNastaliqFontFamily
-                            snippetIsRtl -> ScheherazadeNewFontFamily
-                            else -> FontFamily.Serif
+                            headlineIsUrdu -> JameelNooriNastaliqFontFamily
+                            headlineIsRtl -> ScheherazadeNewFontFamily
+                            else -> FontFamily.SansSerif
                         },
-                        fontSize = if (snippetIsRtl) 17.sp else 14.sp,
-                        lineHeight = if (snippetIsRtl) 26.sp else 20.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = if (result.category == SearchCategory.MASAIL) Int.MAX_VALUE else 4,
+                        fontSize = when {
+                            headlineIsUrdu -> 16.5.sp
+                            headlineIsRtl -> 16.sp
+                            else -> 14.sp
+                        },
+                        lineHeight = if (headlineIsRtl) 24.sp else 18.sp,
+                        fontWeight = if (headlineIsRtl) FontWeight.Normal else FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (subtitleText.isNotBlank()) {
+                    Text(
+                        text = subtitleText,
+                        fontFamily = if (subtitleIsUrdu) JameelNooriNastaliqFontFamily else FontFamily.SansSerif,
+                        fontSize = if (subtitleIsUrdu) 12.5.sp else 11.5.sp,
+                        lineHeight = if (subtitleIsUrdu) 18.sp else 15.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = if (isDirectQuran) crimsonColor else greenAccent,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
-
-            // Verified Masala / Amal PDF Source Attribution & Direct PDF Page Jump Footer
-            if (result.category == SearchCategory.MASAIL || result.masalaVerificationStatus.isNotBlank()) {
-                HorizontalDivider(color = cardBorder.copy(alpha = 0.65f))
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = Color(0xFF1B5E20).copy(alpha = 0.16f)
-                            ) {
-                                Text(
-                                    text = "✓ مستند و تصدیق شدہ (${result.masalaVerificationStatus.ifBlank { "Verified" }})",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (cardBg.luminance() < 0.5f) Color(0xFF81C784) else Color(0xFF1B5E20),
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                )
-                            }
-                            if (result.masalaPdfPageNumber != null) {
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = crimsonColor
-                                ) {
-                                    Text(
-                                        text = "اصل PDF صفحہ ${result.masalaPdfPageNumber} کھولیں ←",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
-                                }
-                            }
-                        }
-                        if (result.masalaBookName.isNotBlank()) {
-                            Text(
-                                text = "ماخذ و کتاب: ${result.masalaBookName}" +
-                                    if (result.masalaChapter.isNotBlank()) " • باب: ${result.masalaChapter}" else "",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        if (result.masalaSourceName.isNotBlank() || result.masalaOfficialUrl.isNotBlank()) {
-                            Text(
-                                text = listOf(
-                                    result.masalaSourceName,
-                                    result.masalaNumberLabel,
-                                    result.masalaOfficialUrl
-                                ).filter { it.isNotBlank() }.joinToString(" • "),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Enriched Quranic Search Metadata: Surah Ar/Ur/En, Direct vs Indirect badge, Tafseer, Event Context & Related References
-            val hasRichExtras = result.shortTafseer.isNotBlank() ||
-                result.eventContext.isNotBlank() ||
-                result.relatedReferences.isNotEmpty() ||
-                result.isDirectQuranMention != null
-
-            if (hasRichExtras) {
-                HorizontalDivider(color = cardBorder.copy(alpha = 0.6f))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (result.isDirectQuranMention != null) {
-                        val direct = result.isDirectQuranMention
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = (if (direct) crimsonColor else goldAccent).copy(alpha = 0.14f)
-                        ) {
-                            Text(
-                                text = if (direct) "Direct Quranic Mention" else "Contextual Tafseer Reference",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (direct) crimsonColor else goldAccent,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
-                    } else if (result.surahNumber != null && result.ayahNumber != null) {
-                        Text(
-                            text = "Surah ${result.surahNumber} • Ayah ${result.ayahNumber}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        Spacer(modifier = Modifier.width(1.dp))
-                    }
-
-                    if (result.shortTafseer.isNotBlank() || result.eventContext.isNotBlank()) {
-                        TextButton(
-                            onClick = { showTafseerDetails = !showTafseerDetails },
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
-                        ) {
-                            Text(
-                                text = if (showTafseerDetails) "Hide Tafseer & Context" else "Tafseer & Context",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = crimsonColor
-                            )
-                        }
-                    }
-                }
-
-                if (showTafseerDetails) {
-                    if (result.eventContext.isNotBlank()) {
-                        Text(
-                            text = "Context: ${result.eventContext}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    if (result.shortTafseer.isNotBlank()) {
-                        val isUrduTafseer = containsUrduScript(result.shortTafseer)
-                        CompositionLocalProvider(
-                            LocalLayoutDirection provides if (isUrduTafseer) LayoutDirection.Rtl else LayoutDirection.Ltr
-                        ) {
-                            Text(
-                                text = result.shortTafseer,
-                                fontFamily = if (isUrduTafseer) JameelNooriNastaliqFontFamily else FontFamily.Serif,
-                                fontSize = if (isUrduTafseer) 16.sp else 13.sp,
-                                lineHeight = if (isUrduTafseer) 25.sp else 18.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                    if (result.relatedReferences.isNotEmpty()) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            result.relatedReferences.take(6).forEach { ref ->
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable { onOpenRelatedRef(ref) }
-                                ) {
-                                    Text(
-                                        text = "Ref $ref",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = crimsonColor,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = greenAccent.copy(alpha = 0.78f),
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
