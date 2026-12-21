@@ -1087,6 +1087,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { prefsRepo.saveLastReadQuran(surahNumber, ayahNumber) }
     }
 
+    fun saveSurahReadProgress(surahNumber: Int, progress: Float) {
+        viewModelScope.launch { prefsRepo.saveSurahReadProgress(surahNumber, progress) }
+    }
+
     fun toggleQuranBookmark(surahNumber: Int, ayahNumber: Int) {
         viewModelScope.launch { prefsRepo.toggleQuranBookmark(surahNumber, ayahNumber) }
     }

@@ -754,6 +754,7 @@ fun NoorAlHudaApp(
                                         onSelectQuranTafsir = { viewModel.setSelectedQuranTafsir(it) },
                                         onToggleBookmark = { sNum, aNum -> viewModel.toggleQuranBookmark(sNum, aNum) },
                                         onSaveLastRead = { sNum, aNum -> viewModel.saveLastReadQuran(sNum, aNum) },
+                                        onSaveSurahProgress = { sNum, prog -> viewModel.saveSurahReadProgress(sNum, prog) },
                                         onNavigateToSurah = { targetSurah ->
                                             val currentDestId = navController.currentDestination?.id
                                             navController.navigate("surah/$targetSurah") {

@@ -266,6 +266,7 @@ data class UserPreferences(
     val lastAudioSurahNumber: Int = 78,
     val lastAudioPositionMs: Long = 0L,
     val quranBookmarks: Set<String> = emptySet(), // e.g., "1:1", "2:255"
+    val surahReadProgress: Map<Int, Float> = emptyMap(), // surahNumber (1..114) -> furthest read fraction (0f..1f)
 
     // D. Dua & Ziyarat Preferences
     val defaultDuaLanguage: String = "ARABIC", // "ARABIC", "URDU", "ENGLISH"

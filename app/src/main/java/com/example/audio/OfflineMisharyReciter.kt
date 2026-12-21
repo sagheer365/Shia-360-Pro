@@ -10,6 +10,8 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaPlayer
 import android.media.PlaybackParams
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
@@ -184,6 +186,12 @@ object OfflineMisharyReciter {
 
     @Volatile
     private var lockedFemaleVoice: Voice? = null
+
+    @Volatile
+    private var lockedOfflineMaleVoice: Voice? = null
+
+    @Volatile
+    private var lockedOfflineFemaleVoice: Voice? = null
 
     @Volatile
     private var audioFocusRequest: AudioFocusRequest? = null
@@ -588,6 +596,24 @@ object OfflineMisharyReciter {
     // VOICE CONFIGURATION (SEPARATE LOCKED MALE & FEMALE ARABIC VOICES)
     // =========================================================================
 
+    private fun hasInternetConnection(context: Context?): Boolean {
+        val ctx = context ?: appContext ?: return true
+        return runCatching {
+            val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return@runCatching false
+            val network = cm.activeNetwork ?: return@runCatching false
+            val caps = cm.getNetworkCapabilities(network) ?: return@runCatching false
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        }.getOrDefault(false)
+    }
+
+    private fun buildTtsParams(forceOffline: Boolean): Bundle = Bundle().apply {
+        putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+        if (forceOffline) {
+            putString(TextToSpeech.Engine.KEY_FEATURE_NETWORK_SYNTHESIS, "false")
+        }
+    }
+
     private fun configureArabicTtsVoices(engine: TextToSpeech) {
         runCatching {
             engine.setAudioAttributes(
@@ -602,32 +628,41 @@ object OfflineMisharyReciter {
                 val installed = !v.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
                 (lang == "ar" || lang == "ara") && installed
             }
+            val offlineArabicVoices = arabicVoices.filter { !it.isNetworkConnectionRequired }
 
-            // 1. Resolve best locked MALE Arabic voice (x-are / x-arz / male ar-SA; never x-arc / x-ard)
-            val confirmedMale = arabicVoices.filter {
-                isLikelyMaleArabicVoice(it.name) && !isLikelyFemaleArabicVoice(it.name)
+            fun pickBestMale(pool: List<Voice>): Voice? {
+                val confirmedMale = pool.filter {
+                    isLikelyMaleArabicVoice(it.name) && !isLikelyFemaleArabicVoice(it.name)
+                }
+                val nonFemale = pool.filter { !isLikelyFemaleArabicVoice(it.name) }
+                val candidates = when {
+                    confirmedMale.isNotEmpty() -> confirmedMale
+                    nonFemale.isNotEmpty() -> nonFemale
+                    else -> pool
+                }
+                return candidates
+                    .sortedWith(compareByDescending<Voice> { scoreMaleArabicVoice(it) }.thenBy { it.name })
+                    .firstOrNull()
             }
-            val nonFemale = arabicVoices.filter { !isLikelyFemaleArabicVoice(it.name) }
-            val malePool = when {
-                confirmedMale.isNotEmpty() -> confirmedMale
-                nonFemale.isNotEmpty() -> nonFemale
-                else -> arabicVoices
-            }
-            lockedMaleVoice = malePool
-                .sortedWith(compareByDescending<Voice> { scoreMaleArabicVoice(it) }.thenBy { it.name })
-                .firstOrNull()
 
-            // 2. Resolve best locked FEMALE Arabic voice (x-arc / x-ard / female ar-SA)
-            val confirmedFemale = arabicVoices.filter { isLikelyFemaleArabicVoice(it.name) }
-            val nonMale = arabicVoices.filter { !isLikelyMaleArabicVoice(it.name) }
-            val femalePool = when {
-                confirmedFemale.isNotEmpty() -> confirmedFemale
-                nonMale.isNotEmpty() -> nonMale
-                else -> arabicVoices
+            fun pickBestFemale(pool: List<Voice>): Voice? {
+                val confirmedFemale = pool.filter { isLikelyFemaleArabicVoice(it.name) }
+                val nonMale = pool.filter { !isLikelyMaleArabicVoice(it.name) }
+                val candidates = when {
+                    confirmedFemale.isNotEmpty() -> confirmedFemale
+                    nonMale.isNotEmpty() -> nonMale
+                    else -> pool
+                }
+                return candidates
+                    .sortedWith(compareByDescending<Voice> { scoreFemaleArabicVoice(it) }.thenBy { it.name })
+                    .firstOrNull()
             }
-            lockedFemaleVoice = femalePool
-                .sortedWith(compareByDescending<Voice> { scoreFemaleArabicVoice(it) }.thenBy { it.name })
-                .firstOrNull()
+
+            // Always prefer installed offline voices when available so playback never stalls without internet
+            lockedOfflineMaleVoice = pickBestMale(offlineArabicVoices)
+            lockedOfflineFemaleVoice = pickBestFemale(offlineArabicVoices)
+            lockedMaleVoice = lockedOfflineMaleVoice ?: pickBestMale(arabicVoices)
+            lockedFemaleVoice = lockedOfflineFemaleVoice ?: pickBestFemale(arabicVoices)
 
             if (arabicVoices.isNotEmpty()) {
                 hasArabicTtsVoice = true
@@ -636,6 +671,7 @@ object OfflineMisharyReciter {
                     Locale("ar", "SA"),
                     Locale("ar", "XA"),
                     Locale("ar", "KW"),
+                    Locale("ar", "EG"),
                     Locale("ar")
                 )
                 var langAvailable = false
@@ -653,25 +689,53 @@ object OfflineMisharyReciter {
                 hasArabicTtsVoice = langAvailable
             }
 
-            applyVoiceForActiveGender(engine)
+            applyVoiceForActiveGender(engine, forceOffline = !hasInternetConnection(appContext))
         }
     }
 
-    private fun applyVoiceForActiveGender(engine: TextToSpeech, customFemaleRate: Float? = null) {
+    private fun applyVoiceForActiveGender(
+        engine: TextToSpeech,
+        customFemaleRate: Float? = null,
+        forceOffline: Boolean = false
+    ) {
         if (lockedMaleVoice == null && lockedFemaleVoice == null) {
             configureArabicTtsVoices(engine)
         }
+        val preferOffline = forceOffline || !hasInternetConnection(appContext)
         runCatching {
             when (_voiceGenderState.value) {
                 TtsVoiceGender.MALE -> {
-                    lockedMaleVoice?.let { engine.voice = it }
+                    val chosen = if (preferOffline) {
+                        lockedOfflineMaleVoice ?: lockedMaleVoice
+                    } else {
+                        lockedMaleVoice ?: lockedOfflineMaleVoice
+                    }
+                    if (chosen != null && (!preferOffline || !chosen.isNetworkConnectionRequired)) {
+                        engine.voice = chosen
+                    } else if (chosen != null && !preferOffline) {
+                        engine.voice = chosen
+                    } else {
+                        // Fall back cleanly to a local Arabic locale when only network voices were exposed
+                        fallbackToOfflineArabicLocale(engine)
+                    }
                     val activeName = runCatching { engine.voice?.name.orEmpty() }.getOrDefault("")
                     val isFemaleFallback = isLikelyFemaleArabicVoice(activeName)
                     engine.setPitch(if (isFemaleFallback) 0.86f else MALE_CLEAR_PITCH)
                     engine.setSpeechRate(MALE_TARTIL_SPEECH_RATE)
                 }
                 TtsVoiceGender.FEMALE -> {
-                    lockedFemaleVoice?.let { engine.voice = it }
+                    val chosen = if (preferOffline) {
+                        lockedOfflineFemaleVoice ?: lockedFemaleVoice
+                    } else {
+                        lockedFemaleVoice ?: lockedOfflineFemaleVoice
+                    }
+                    if (chosen != null && (!preferOffline || !chosen.isNetworkConnectionRequired)) {
+                        engine.voice = chosen
+                    } else if (chosen != null && !preferOffline) {
+                        engine.voice = chosen
+                    } else {
+                        fallbackToOfflineArabicLocale(engine)
+                    }
                     val activeName = runCatching { engine.voice?.name.orEmpty() }.getOrDefault("")
                     val isMaleFallback = isLikelyMaleArabicVoice(activeName) && !isLikelyFemaleArabicVoice(activeName)
                     engine.setPitch(if (isMaleFallback) 1.22f else FEMALE_FALLBACK_TTS_PITCH)
@@ -679,6 +743,23 @@ object OfflineMisharyReciter {
                 }
             }
         }
+    }
+
+    private fun fallbackToOfflineArabicLocale(engine: TextToSpeech) {
+        val preferredLocales = listOf(
+            Locale("ar", "SA"),
+            Locale("ar", "XA"),
+            Locale("ar", "KW"),
+            Locale("ar", "EG"),
+            Locale("ar")
+        )
+        for (loc in preferredLocales) {
+            if (runCatching { engine.isLanguageAvailable(loc) >= TextToSpeech.LANG_AVAILABLE }.getOrDefault(false)) {
+                runCatching { engine.language = loc }
+                return
+            }
+        }
+        runCatching { engine.setLanguage(Locale("ar", "SA")) }
     }
 
     private fun scoreMaleArabicVoice(voice: Voice): Int {
@@ -844,9 +925,10 @@ object OfflineMisharyReciter {
             return
         }
 
+        val forceOffline = !hasInternetConnection(appContext)
         requestAudioFocus()
         runCatching { engine.stop() }
-        applyVoiceForActiveGender(engine)
+        applyVoiceForActiveGender(engine, forceOffline = forceOffline)
 
         activeJob = scope.launch {
             for ((batchIdx, batch) in batches.withIndex()) {
@@ -861,12 +943,22 @@ object OfflineMisharyReciter {
                 }
 
                 val uttId = "male_tajweed_${sessionId}_$batchIdx"
-                val ok = speakSingleMaleOrderedBatch(
+                var ok = speakSingleMaleOrderedBatch(
                     engine = engine,
                     sessionId = sessionId,
                     uttId = uttId,
-                    batch = batch
+                    batch = batch,
+                    forceOffline = forceOffline
                 )
+                if (!ok && seqCounter.get() == sessionId && !forceOffline) {
+                    ok = speakSingleMaleOrderedBatch(
+                        engine = engine,
+                        sessionId = sessionId,
+                        uttId = "${uttId}_offline",
+                        batch = batch,
+                        forceOffline = true
+                    )
+                }
                 if (!ok && seqCounter.get() == sessionId) {
                     runVisualFallbackCadence(sessionId, window)
                     return@launch
@@ -930,86 +1022,86 @@ object OfflineMisharyReciter {
         engine: TextToSpeech,
         sessionId: Int,
         uttId: String,
-        batch: OrderedClauseBatch
-    ): Boolean = suspendCancellableCoroutine { cont ->
-        var finished = false
-        var rangeStartObserved = false
+        batch: OrderedClauseBatch,
+        forceOffline: Boolean
+    ): Boolean = withTimeoutOrNull(18_000L) {
+        suspendCancellableCoroutine<Boolean> { cont ->
+            var finished = false
+            var rangeStartObserved = false
 
-        fun complete(success: Boolean) {
-            if (finished) return
-            finished = true
-            fallbackCadenceJob?.cancel()
-            fallbackCadenceJob = null
-            if (cont.isActive) cont.resume(success)
-        }
-
-        cont.invokeOnCancellation {
-            finished = true
-            fallbackCadenceJob?.cancel()
-            fallbackCadenceJob = null
-            runCatching { engine.stop() }
-        }
-
-        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) {
-                if (utteranceId != uttId) return
-                scope.launch {
-                    if (seqCounter.get() == sessionId && !rangeStartObserved) {
-                        runProportionalVisualHighlightForMaleBatch(
-                            sessionId = sessionId,
-                            batch = batch,
-                            shouldStopEarly = { rangeStartObserved || finished }
-                        )
-                    }
-                }
+            fun complete(success: Boolean) {
+                if (finished) return
+                finished = true
+                fallbackCadenceJob?.cancel()
+                fallbackCadenceJob = null
+                if (cont.isActive) cont.resume(success)
             }
 
-            override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
-                if (utteranceId != uttId) return
-                rangeStartObserved = true
-                val mid = (start + end) / 2
-                val matched = batch.wordSpans.firstOrNull { mid in it.startOffset..it.endOffset }
-                    ?: batch.wordSpans.minByOrNull { abs(((it.startOffset + it.endOffset) / 2) - mid) }
-                    ?: return
-                scope.launch {
-                    if (seqCounter.get() == sessionId && !finished) {
-                        val cur = _state.value
-                        if (matched.posInWindow in cur.words.indices && cur.activePosInWindow != matched.posInWindow) {
-                            _state.value = cur.copy(
-                                activePosInWindow = matched.posInWindow,
-                                isPlaying = true
+            cont.invokeOnCancellation {
+                finished = true
+                fallbackCadenceJob?.cancel()
+                fallbackCadenceJob = null
+                runCatching { engine.stop() }
+            }
+
+            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {
+                    if (utteranceId != uttId) return
+                    scope.launch {
+                        if (seqCounter.get() == sessionId && !rangeStartObserved) {
+                            runProportionalVisualHighlightForMaleBatch(
+                                sessionId = sessionId,
+                                batch = batch,
+                                shouldStopEarly = { rangeStartObserved || finished }
                             )
                         }
                     }
                 }
-            }
 
-            override fun onDone(utteranceId: String?) {
-                if (utteranceId != uttId) return
-                complete(true)
-            }
+                override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
+                    if (utteranceId != uttId) return
+                    rangeStartObserved = true
+                    val mid = (start + end) / 2
+                    val matched = batch.wordSpans.firstOrNull { mid in it.startOffset..it.endOffset }
+                        ?: batch.wordSpans.minByOrNull { abs(((it.startOffset + it.endOffset) / 2) - mid) }
+                        ?: return
+                    scope.launch {
+                        if (seqCounter.get() == sessionId && !finished) {
+                            val cur = _state.value
+                            if (matched.posInWindow in cur.words.indices && cur.activePosInWindow != matched.posInWindow) {
+                                _state.value = cur.copy(
+                                    activePosInWindow = matched.posInWindow,
+                                    isPlaying = true
+                                )
+                            }
+                        }
+                    }
+                }
 
-            @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String?) {
-                if (utteranceId != uttId) return
+                override fun onDone(utteranceId: String?) {
+                    if (utteranceId != uttId) return
+                    complete(true)
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    if (utteranceId != uttId) return
+                    complete(false)
+                }
+
+                override fun onError(utteranceId: String?, errorCode: Int) {
+                    if (utteranceId != uttId) return
+                    complete(false)
+                }
+            })
+
+            applyVoiceForActiveGender(engine, forceOffline = forceOffline)
+            val res = engine.speak(batch.phraseText, TextToSpeech.QUEUE_FLUSH, buildTtsParams(forceOffline), uttId)
+            if (res != TextToSpeech.SUCCESS) {
                 complete(false)
             }
-
-            override fun onError(utteranceId: String?, errorCode: Int) {
-                if (utteranceId != uttId) return
-                complete(false)
-            }
-        })
-
-        applyVoiceForActiveGender(engine)
-        val params = Bundle().apply {
-            putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
         }
-        val res = engine.speak(batch.phraseText, TextToSpeech.QUEUE_FLUSH, params, uttId)
-        if (res != TextToSpeech.SUCCESS) {
-            complete(false)
-        }
-    }
+    } ?: false
 
     private fun runProportionalVisualHighlightForMaleBatch(
         sessionId: Int,
@@ -1534,6 +1626,7 @@ object OfflineMisharyReciter {
         val fileName = url.substringAfterLast('/').ifBlank { "${sha256Short(url)}.mp3" }
         val mp3File = File(cacheDir, fileName)
         if (mp3File.exists() && mp3File.length() > 350L) return mp3File
+        if (!hasInternetConnection(app)) return null
 
         val ok = downloadUrlToFile(url, mp3File)
         return if (ok && mp3File.exists() && mp3File.length() > 350L) mp3File else null
@@ -1664,6 +1757,7 @@ object OfflineMisharyReciter {
         val cacheDir = File(app.cacheDir, "gtts_arabic_cache").apply { if (!exists()) mkdirs() }
         val cached = File(cacheDir, "g2_${sha256Short(arabicText)}.mp3")
         if (cached.exists() && isValidMp3File(cached)) return cached
+        if (!hasInternetConnection(app)) return null
 
         for (url in candidateGoogleTtsUrls(arabicText)) {
             val ok = downloadUrlToFile(url, cached)
@@ -1863,63 +1957,74 @@ object OfflineMisharyReciter {
         }
         if (token != seqCounter.get()) return
 
+        if (lockedFemaleVoice == null || !hasArabicTtsVoice) {
+            configureArabicTtsVoices(engine)
+        }
+        val forceOffline = !hasInternetConnection(app)
         requestAudioFocus()
         runCatching {
             engine.stop()
-            applyVoiceForActiveGender(engine, customFemaleRate = dynamicRate)
+            applyVoiceForActiveGender(engine, customFemaleRate = dynamicRate, forceOffline = forceOffline)
         }
 
-        val uttId = "female_fallback_${token}_${System.nanoTime()}"
-        val spokenOk = withTimeoutOrNull(15_000L) {
-            suspendCancellableCoroutine<Boolean> { cont ->
-                var settled = false
-                fun finish(ok: Boolean) {
-                    if (settled) return
-                    settled = true
-                    fallbackCadenceJob?.cancel()
-                    fallbackCadenceJob = null
-                    if (cont.isActive) cont.resume(ok)
-                }
+        suspend fun attemptSpeak(attemptOffline: Boolean, suffix: String): Boolean {
+            val uttId = "female_fallback_${token}_${suffix}_${System.nanoTime()}"
+            return withTimeoutOrNull(15_000L) {
+                suspendCancellableCoroutine<Boolean> { cont ->
+                    var settled = false
+                    fun finish(ok: Boolean) {
+                        if (settled) return
+                        settled = true
+                        fallbackCadenceJob?.cancel()
+                        fallbackCadenceJob = null
+                        if (cont.isActive) cont.resume(ok)
+                    }
 
-                cont.invokeOnCancellation {
-                    settled = true
-                    fallbackCadenceJob?.cancel()
-                    fallbackCadenceJob = null
-                    runCatching { engine.stop() }
-                }
+                    cont.invokeOnCancellation {
+                        settled = true
+                        fallbackCadenceJob?.cancel()
+                        fallbackCadenceJob = null
+                        runCatching { engine.stop() }
+                    }
 
-                engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) {
-                        if (utteranceId != uttId) return
-                        scope.launch {
-                            if (token == seqCounter.get() && !settled && window.isNotEmpty()) {
-                                runVisualFallbackCadence(token, window)
+                    engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(utteranceId: String?) {
+                            if (utteranceId != uttId) return
+                            scope.launch {
+                                if (token == seqCounter.get() && !settled && window.isNotEmpty()) {
+                                    runVisualFallbackCadence(token, window)
+                                }
                             }
                         }
-                    }
 
-                    override fun onDone(utteranceId: String?) {
-                        if (utteranceId == uttId) finish(true)
-                    }
+                        override fun onDone(utteranceId: String?) {
+                            if (utteranceId == uttId) finish(true)
+                        }
 
-                    @Deprecated("Deprecated in Java")
-                    override fun onError(utteranceId: String?) {
-                        if (utteranceId == uttId) finish(false)
-                    }
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(utteranceId: String?) {
+                            if (utteranceId == uttId) finish(false)
+                        }
 
-                    override fun onError(utteranceId: String?, errorCode: Int) {
-                        if (utteranceId == uttId) finish(false)
-                    }
-                })
+                        override fun onError(utteranceId: String?, errorCode: Int) {
+                            if (utteranceId == uttId) finish(false)
+                        }
+                    })
 
-                val params = Bundle().apply {
-                    putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+                    runCatching {
+                        applyVoiceForActiveGender(engine, customFemaleRate = dynamicRate, forceOffline = attemptOffline)
+                    }
+                    if (engine.speak(wordOrPhrase, TextToSpeech.QUEUE_FLUSH, buildTtsParams(attemptOffline), uttId) != TextToSpeech.SUCCESS) {
+                        finish(false)
+                    }
                 }
-                if (engine.speak(wordOrPhrase, TextToSpeech.QUEUE_FLUSH, params, uttId) != TextToSpeech.SUCCESS) {
-                    finish(false)
-                }
-            }
-        } ?: false
+            } ?: false
+        }
+
+        var spokenOk = attemptSpeak(attemptOffline = forceOffline, suffix = "a")
+        if (!spokenOk && !forceOffline && token == seqCounter.get()) {
+            spokenOk = attemptSpeak(attemptOffline = true, suffix = "offline")
+        }
 
         if (!spokenOk && token == seqCounter.get() && window.isNotEmpty()) {
             runVisualFallbackCadence(token, window)
@@ -1989,47 +2094,53 @@ object OfflineMisharyReciter {
         val clauses = splitTextForGoogleTts(fullPhrase, maxChars = 240)
         if (clauses.isEmpty()) return false
 
+        val forceOffline = !hasInternetConnection(app)
         val tempDir = File(app.cacheDir, "male_para_tts").apply { if (!exists()) mkdirs() }
         val rawChunkWavs = mutableListOf<File>()
         try {
             for ((idx, clause) in clauses.withIndex()) {
                 val rawWav = File(tempDir, "m_para_${System.nanoTime()}_$idx.wav")
-                val uttId = "m_para_synth_${System.nanoTime()}_$idx"
-                val ok = withTimeoutOrNull(7_000L) {
-                    suspendCancellableCoroutine<Boolean> { cont ->
-                        var done = false
-                        fun complete(res: Boolean) {
-                            if (done) return
-                            done = true
-                            if (cont.isActive) cont.resume(res)
-                        }
-                        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                            override fun onStart(utteranceId: String?) {}
-                            override fun onDone(utteranceId: String?) {
-                                if (utteranceId == uttId) complete(true)
+                suspend fun synthOnce(attemptOffline: Boolean, suffix: String): Boolean {
+                    val uttId = "m_para_synth_${suffix}_${System.nanoTime()}_$idx"
+                    return withTimeoutOrNull(9_000L) {
+                        suspendCancellableCoroutine<Boolean> { cont ->
+                            var done = false
+                            fun complete(res: Boolean) {
+                                if (done) return
+                                done = true
+                                if (cont.isActive) cont.resume(res)
                             }
-                            @Deprecated("Deprecated in Java")
-                            override fun onError(utteranceId: String?) {
-                                if (utteranceId == uttId) complete(false)
+                            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                                override fun onStart(utteranceId: String?) {}
+                                override fun onDone(utteranceId: String?) {
+                                    if (utteranceId == uttId) complete(true)
+                                }
+                                @Deprecated("Deprecated in Java")
+                                override fun onError(utteranceId: String?) {
+                                    if (utteranceId == uttId) complete(false)
+                                }
+                                override fun onError(utteranceId: String?, errorCode: Int) {
+                                    if (utteranceId == uttId) complete(false)
+                                }
+                            })
+                            runCatching {
+                                engine.stop()
+                                applyVoiceForActiveGender(engine, forceOffline = attemptOffline)
                             }
-                            override fun onError(utteranceId: String?, errorCode: Int) {
-                                if (utteranceId == uttId) complete(false)
+                            if (engine.synthesizeToFile(clause, buildTtsParams(attemptOffline), rawWav, uttId) != TextToSpeech.SUCCESS) {
+                                complete(false)
                             }
-                        })
-                        runCatching {
-                            engine.stop()
-                            applyVoiceForActiveGender(engine)
+                            cont.invokeOnCancellation {
+                                done = true
+                                runCatching { engine.stop() }
+                            }
                         }
-                        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f) }
-                        if (engine.synthesizeToFile(clause, params, rawWav, uttId) != TextToSpeech.SUCCESS) {
-                            complete(false)
-                        }
-                        cont.invokeOnCancellation {
-                            done = true
-                            runCatching { engine.stop() }
-                        }
-                    }
-                } ?: false
+                    } ?: false
+                }
+                var ok = synthOnce(forceOffline, "a")
+                if (!ok && !forceOffline) {
+                    ok = synthOnce(true, "offline")
+                }
                 if (!ok || !rawWav.exists() || rawWav.length() < 1024L) return false
                 rawChunkWavs.add(rawWav)
             }
@@ -2086,47 +2197,61 @@ object OfflineMisharyReciter {
             }
         }
         val engine = tts ?: return false
+        if (lockedFemaleVoice == null || !hasArabicTtsVoice) {
+            configureArabicTtsVoices(engine)
+        }
+        if (!hasArabicTtsVoice) return false
+        val forceOffline = !hasInternetConnection(app)
         val tempDir = File(app.cacheDir, "female_para_tts").apply { if (!exists()) mkdirs() }
         val rawChunkWavs = mutableListOf<File>()
         try {
             for ((idx, chunk) in chunks.withIndex()) {
                 val rawWav = File(tempDir, "f_para_${System.nanoTime()}_$idx.wav")
-                val uttId = "f_para_synth_${System.nanoTime()}_$idx"
-                val ok = withTimeoutOrNull(7_000L) {
-                    suspendCancellableCoroutine<Boolean> { cont ->
-                        var done = false
-                        fun complete(res: Boolean) {
-                            if (done) return
-                            done = true
-                            if (cont.isActive) cont.resume(res)
-                        }
-                        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                            override fun onStart(utteranceId: String?) {}
-                            override fun onDone(utteranceId: String?) {
-                                if (utteranceId == uttId) complete(true)
+                suspend fun synthOnce(attemptOffline: Boolean, suffix: String): Boolean {
+                    val uttId = "f_para_synth_${suffix}_${System.nanoTime()}_$idx"
+                    return withTimeoutOrNull(9_000L) {
+                        suspendCancellableCoroutine<Boolean> { cont ->
+                            var done = false
+                            fun complete(res: Boolean) {
+                                if (done) return
+                                done = true
+                                if (cont.isActive) cont.resume(res)
                             }
-                            @Deprecated("Deprecated in Java")
-                            override fun onError(utteranceId: String?) {
-                                if (utteranceId == uttId) complete(false)
+                            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                                override fun onStart(utteranceId: String?) {}
+                                override fun onDone(utteranceId: String?) {
+                                    if (utteranceId == uttId) complete(true)
+                                }
+                                @Deprecated("Deprecated in Java")
+                                override fun onError(utteranceId: String?) {
+                                    if (utteranceId == uttId) complete(false)
+                                }
+                                override fun onError(utteranceId: String?, errorCode: Int) {
+                                    if (utteranceId == uttId) complete(false)
+                                }
+                            })
+                            runCatching {
+                                engine.stop()
+                                applyVoiceForActiveGender(
+                                    engine,
+                                    customFemaleRate = shaped.rate,
+                                    forceOffline = attemptOffline
+                                )
                             }
-                            override fun onError(utteranceId: String?, errorCode: Int) {
-                                if (utteranceId == uttId) complete(false)
+                            if (engine.synthesizeToFile(chunk, buildTtsParams(attemptOffline), rawWav, uttId) != TextToSpeech.SUCCESS) {
+                                complete(false)
                             }
-                        })
-                        runCatching {
-                            engine.stop()
-                            applyVoiceForActiveGender(engine, customFemaleRate = shaped.rate)
+                            cont.invokeOnCancellation {
+                                done = true
+                                runCatching { engine.stop() }
+                            }
                         }
-                        val params = Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f) }
-                        if (engine.synthesizeToFile(chunk, params, rawWav, uttId) != TextToSpeech.SUCCESS) {
-                            complete(false)
-                        }
-                        cont.invokeOnCancellation {
-                            done = true
-                            runCatching { engine.stop() }
-                        }
-                    }
-                } ?: false
+                    } ?: false
+                }
+                var ok = synthOnce(forceOffline, "a")
+                if (!ok && !forceOffline) {
+                    ok = synthOnce(true, "offline")
+                }
                 if (!ok || !rawWav.exists() || rawWav.length() < 1024L) return false
                 rawChunkWavs.add(rawWav)
             }

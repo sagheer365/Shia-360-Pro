@@ -66,6 +66,7 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_AUDIO_SURAH = intPreferencesKey("last_audio_surah_number")
         val LAST_AUDIO_POS_MS = longPreferencesKey("last_audio_position_ms")
         val QURAN_BOOKMARKS = stringSetPreferencesKey("quran_bookmarks")
+        val SURAH_READ_PROGRESS = stringPreferencesKey("surah_read_progress_json")
 
         // D. Dua & Ziyarat Preferences
         val DEFAULT_DUA_LANGUAGE = stringPreferencesKey("default_dua_language")
@@ -198,6 +199,7 @@ class UserPreferencesRepository(private val context: Context) {
             lastAudioSurahNumber = (prefs[Keys.LAST_AUDIO_SURAH] ?: 78).coerceIn(78, 114),
             lastAudioPositionMs = (prefs[Keys.LAST_AUDIO_POS_MS] ?: 0L).coerceAtLeast(0L),
             quranBookmarks = prefs[Keys.QURAN_BOOKMARKS] ?: emptySet(),
+            surahReadProgress = parseSurahReadProgressJson(prefs[Keys.SURAH_READ_PROGRESS]),
             defaultDuaLanguage = prefs[Keys.DEFAULT_DUA_LANGUAGE] ?: "ARABIC",
             lineSpacingMultiplier = (prefs[Keys.LINE_SPACING_MULTIPLIER] ?: 1.95f).coerceIn(1.4f, 2.4f),
             textAlignmentPref = prefs[Keys.TEXT_ALIGNMENT_PREF] ?: "RIGHT",
@@ -381,6 +383,49 @@ class UserPreferencesRepository(private val context: Context) {
             }
             prefs[Keys.QURAN_BOOKMARKS] = current
         }
+    }
+
+    suspend fun saveSurahReadProgress(surahNumber: Int, progress: Float) {
+        if (surahNumber !in 1..114) return
+        val clamped = progress.coerceIn(0f, 1f)
+        if (clamped <= 0f) return
+        context.noorDataStore.edit { prefs ->
+            val currentMap = parseSurahReadProgressJson(prefs[Keys.SURAH_READ_PROGRESS]).toMutableMap()
+            val prev = currentMap[surahNumber] ?: 0f
+            if (clamped > prev + 0.005f || (prev == 0f && clamped > 0f)) {
+                currentMap[surahNumber] = if (clamped >= 0.99f) 1f else clamped
+                prefs[Keys.SURAH_READ_PROGRESS] = encodeSurahReadProgressJson(currentMap)
+            }
+        }
+    }
+
+    private fun parseSurahReadProgressJson(raw: String?): Map<Int, Float> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return runCatching {
+            val obj = JSONObject(raw)
+            val map = LinkedHashMap<Int, Float>(obj.length())
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val sNum = k.toIntOrNull() ?: continue
+                if (sNum !in 1..114) continue
+                val v = obj.optDouble(k, 0.0).toFloat()
+                if (v > 0f && v.isFinite()) {
+                    map[sNum] = v.coerceIn(0f, 1f)
+                }
+            }
+            map
+        }.getOrDefault(emptyMap())
+    }
+
+    private fun encodeSurahReadProgressJson(map: Map<Int, Float>): String {
+        val obj = JSONObject()
+        map.forEach { (surahNum, frac) ->
+            if (surahNum in 1..114 && frac > 0f && frac.isFinite()) {
+                obj.put(surahNum.toString(), frac.coerceIn(0f, 1f).toDouble())
+            }
+        }
+        return obj.toString()
     }
 
     suspend fun removeQuranBookmark(bookmarkKey: String) {
@@ -701,6 +746,7 @@ class UserPreferencesRepository(private val context: Context) {
             put("lastReadSurahNumber", current.lastReadSurahNumber)
             put("lastReadAyahNumber", current.lastReadAyahNumber)
             put("quranBookmarks", JSONArray(current.quranBookmarks.toList()))
+            put("surahReadProgress", JSONObject(encodeSurahReadProgressJson(current.surahReadProgress)))
             put("defaultDuaLanguage", current.defaultDuaLanguage)
             put("lineSpacingMultiplier", current.lineSpacingMultiplier.toDouble())
             put("textAlignmentPref", current.textAlignmentPref)
@@ -762,6 +808,14 @@ class UserPreferencesRepository(private val context: Context) {
                         set.add(arr.getString(i))
                     }
                     prefs[Keys.QURAN_BOOKMARKS] = set
+                }
+                if (obj.has("surahReadProgress")) {
+                    val progRaw = obj.optJSONObject("surahReadProgress")?.toString()
+                        ?: obj.optString("surahReadProgress", "")
+                    val parsed = parseSurahReadProgressJson(progRaw)
+                    if (parsed.isNotEmpty()) {
+                        prefs[Keys.SURAH_READ_PROGRESS] = encodeSurahReadProgressJson(parsed)
+                    }
                 }
                 if (obj.has("defaultDuaLanguage")) prefs[Keys.DEFAULT_DUA_LANGUAGE] = obj.getString("defaultDuaLanguage")
                 if (obj.has("lineSpacingMultiplier")) prefs[Keys.LINE_SPACING_MULTIPLIER] = obj.getDouble("lineSpacingMultiplier").toFloat().coerceIn(1.4f, 2.4f)

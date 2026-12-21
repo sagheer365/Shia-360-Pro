@@ -87,8 +87,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -383,17 +385,29 @@ fun QuranListScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     gridItems(surahs, key = { it.number }) { surah ->
+                        val progress = (preferences.surahReadProgress[surah.number] ?: 0f).coerceIn(0f, 1f)
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(0.8.dp, dividerColor.copy(alpha = 0.7f)),
+                            border = BorderStroke(
+                                0.8.dp,
+                                if (progress > 0f) dividerColor.copy(alpha = 0.7f)
+                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                            ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            SurahListRow(
-                                surah = surah,
-                                crimsonColor = crimsonColor,
-                                onClick = { onSelectSurah(surah.number) }
-                            )
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                SurahListRow(
+                                    surah = surah,
+                                    crimsonColor = crimsonColor,
+                                    onClick = { onSelectSurah(surah.number) }
+                                )
+                                SurahReadingProgressLine(
+                                    progress = progress,
+                                    progressColor = dividerColor,
+                                    modifier = Modifier.padding(horizontal = 12.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -406,14 +420,15 @@ fun QuranListScreen(
                     )
                 ) {
                     items(surahs, key = { it.number }) { surah ->
+                        val progress = (preferences.surahReadProgress[surah.number] ?: 0f).coerceIn(0f, 1f)
                         SurahListRow(
                             surah = surah,
                             crimsonColor = crimsonColor,
                             onClick = { onSelectSurah(surah.number) }
                         )
-                        HorizontalDivider(
-                            color = dividerColor,
-                            thickness = 0.8.dp,
+                        SurahReadingProgressLine(
+                            progress = progress,
+                            progressColor = dividerColor,
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
                     }
@@ -522,6 +537,30 @@ private fun SurahListRow(
 }
 
 @Composable
+private fun SurahReadingProgressLine(
+    progress: Float,
+    progressColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val clamped = progress.coerceIn(0f, 1f)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(2.dp)
+    ) {
+        if (clamped > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(clamped)
+                    .height(2.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(progressColor)
+            )
+        }
+    }
+}
+
+@Composable
 fun SurahDetailScreen(
     surah: Surah,
     preferences: UserPreferences,
@@ -536,6 +575,7 @@ fun SurahDetailScreen(
     onToggleTranslation: (Boolean) -> Unit,
     onSelectQuranTafsir: (QuranTafsirSelection) -> Unit = {},
     onSaveLastRead: (Int, Int) -> Unit = { _, _ -> },
+    onSaveSurahProgress: (Int, Float) -> Unit = { _, _ -> },
     onToggleBookmark: (Int, Int) -> Unit = { _, _ -> },
     onNavigateToSurah: ((Int) -> Unit)? = null,
     nextSurahTitle: String? = null
@@ -597,6 +637,45 @@ fun SurahDetailScreen(
     LaunchedEffect(surah.number, preferences.rememberLastReadQuran) {
         if (preferences.rememberLastReadQuran) {
             onSaveLastRead(surah.number, if (initialAyahNumber > 0) initialAyahNumber else 1)
+        }
+    }
+
+    val currentSaveSurahProgress by rememberUpdatedState(onSaveSurahProgress)
+    val maxTrackedProgress = remember(surah.number) {
+        mutableFloatStateOf((preferences.surahReadProgress[surah.number] ?: 0f).coerceIn(0f, 1f))
+    }
+
+    LaunchedEffect(listState, surah.number) {
+        snapshotFlow {
+            val info = listState.layoutInfo
+            val total = info.totalItemsCount
+            val lastVis = info.visibleItemsInfo.lastOrNull()
+            if (total <= 0 || lastVis == null) {
+                0f
+            } else if (!listState.canScrollForward) {
+                1f
+            } else {
+                ((lastVis.index + 1).toFloat() / total.toFloat()).coerceIn(0.04f, 0.99f)
+            }
+        }.collect { visibleFraction ->
+            if (visibleFraction > maxTrackedProgress.floatValue) {
+                maxTrackedProgress.floatValue = visibleFraction
+                if (visibleFraction >= 0.99f) {
+                    currentSaveSurahProgress(surah.number, 1f)
+                } else {
+                    delay(150L)
+                    currentSaveSurahProgress(surah.number, maxTrackedProgress.floatValue)
+                }
+            }
+        }
+    }
+
+    DisposableEffect(surah.number) {
+        onDispose {
+            val latest = maxTrackedProgress.floatValue
+            if (latest > 0f) {
+                currentSaveSurahProgress(surah.number, if (latest >= 0.99f) 1f else latest)
+            }
         }
     }
 

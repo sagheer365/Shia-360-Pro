@@ -665,7 +665,7 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth(if (isClassicLayout) 0.72f else 0.58f)
                         .height(1.2.dp)
-                        .background(if (isDark) Color(0xFF2A2A2A) else Color.Black)
+                        .background(if (isDark) Color(0xFFFF1717) else Color.Black)
                 )
             }
         }
