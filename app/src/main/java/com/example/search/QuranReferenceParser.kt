@@ -38,7 +38,56 @@ object QuranReferenceParser {
         109 to listOf("kafirun", "kafiroon", "کافرون", "الكافرون"),
         112 to listOf("ikhlas", "alikhlas", "tawheed", "اخلاص", "الاخلاص"),
         113 to listOf("falaq", "alfalaq", "فلق", "الفلق"),
-        114 to listOf("nas", "naas", "alnas", "ناس", "الناس")
+        114 to listOf("nas", "naas", "alnas", "ناس", "الناس"),
+        // Additional Roman-Urdu Surah spellings (additive only)
+        5 to listOf("maidah", "maida", "almaidah", "مائدہ"),
+        6 to listOf("anam", "alanam", "انعام"),
+        7 to listOf("araf", "alaraf", "اعراف"),
+        9 to listOf("tawbah", "toba", "tauba", "توبہ"),
+        10 to listOf("yunus", "younus", "یونس"),
+        11 to listOf("hud", "hood", "ہود"),
+        14 to listOf("ibrahim", "ibraheem", "ابراہیم"),
+        17 to listOf("isra", "baniisrail", "بنی اسرائیل", "اسراء"),
+        20 to listOf("taha", "taahaa", "طہ"),
+        21 to listOf("anbiya", "anbia", "انبیاء"),
+        22 to listOf("hajj", "haj", "حج"),
+        23 to listOf("muminun", "momineen", "مومنون"),
+        24 to listOf("nur", "noor", "نور"),
+        25 to listOf("furqan", "فرقان"),
+        31 to listOf("luqman", "lukman", "لقمان"),
+        32 to listOf("sajdah", "sajda", "سجدہ"),
+        33 to listOf("ahzab", "ahzaab", "احزاب"),
+        34 to listOf("saba", "sabaa", "سبا"),
+        40 to listOf("ghafir", "momin", "غافر", "مومن"),
+        48 to listOf("fath", "fatah", "فتح"),
+        49 to listOf("hujurat", "hujrat", "حجرات"),
+        50 to listOf("qaf", "qaaf", "ق"),
+        53 to listOf("najm", "نجم"),
+        54 to listOf("qamar", "قمر"),
+        57 to listOf("hadid", "hadeed", "حدید"),
+        59 to listOf("hashr", "حشر"),
+        62 to listOf("jumuah", "juma", "jumma", "جمعہ"),
+        71 to listOf("nuh", "nooh", "نوح"),
+        72 to listOf("jinn", "jin", "جن"),
+        73 to listOf("muzzammil", "muzammil", "مزمل"),
+        74 to listOf("muddaththir", "mudassir", "مدثر"),
+        75 to listOf("qiyamah", "qayamat", "قیامت"),
+        76 to listOf("insan", "insaan", "dahr", "دہر", "انسان"),
+        87 to listOf("ala", "aala", "اعلی"),
+        89 to listOf("fajr", "فجر"),
+        91 to listOf("shams", "شمس"),
+        92 to listOf("layl", "lail", "لیل"),
+        93 to listOf("duha", "zuha", "ضحی"),
+        94 to listOf("sharh", "inshirah", "alamnashrah", "انشراح", "شرح"),
+        95 to listOf("tin", "teen", "تین"),
+        96 to listOf("alaq", "علق"),
+        99 to listOf("zalzalah", "zilzal", "زلزال"),
+        103 to listOf("asr", "عصر"),
+        105 to listOf("fil", "feel", "فیل"),
+        106 to listOf("quraysh", "quraish", "قریش"),
+        107 to listOf("maun", "maoon", "ماعون"),
+        110 to listOf("nasr", "نصر"),
+        111 to listOf("masad", "lahab", "لہب", "مسد")
     )
 
     fun parse(rawQuery: String, surahs: List<Surah>): ParsedQuranReference? {
@@ -84,7 +133,8 @@ object QuranReferenceParser {
             )
         }
 
-        return null
+        // 4. Additive Roman-Urdu natural reference fallback (e.g., "surah baqarah ki ayat 255", "para 30", "sura yaseen ki pehli ayat")
+        return RomanUrduSearchBridge.parseRomanUrduReference(rawQuery, surahs)
     }
 
     private fun validateAndBuild(

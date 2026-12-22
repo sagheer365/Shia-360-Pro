@@ -104,6 +104,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -150,8 +151,8 @@ import com.example.ui.theme.JameelNooriNastaliqFontFamily
 import com.example.ui.theme.ScheherazadeNewFontFamily
 import com.example.ui.theme.containsUrduScript
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import java.util.Locale
+import kotlin.math.abs
 
 private enum class QuranReaderMode {
     TRANSLATION,
@@ -641,91 +642,164 @@ fun SurahDetailScreen(
         }
     }
 
+    val density = LocalDensity.current
     val currentSaveSurahProgress by rememberUpdatedState(onSaveSurahProgress)
     val currentIsProgrammaticJump by rememberUpdatedState(isProgrammaticJump)
     val maxTrackedProgress = remember(surah.number) {
         mutableFloatStateOf((preferences.surahReadProgress[surah.number] ?: 0f).coerceIn(0f, 1f))
     }
 
-    LaunchedEffect(listState, surah.number, readerMode) {
-        var lastTotal = -1
-        var confirmedMaxIdx = -1
-        var dwellTargetFirst = -1
-        var dwellTargetLast = -1
-        var dwellStartMs = 0L
+    LaunchedEffect(listState, surah.number, readerMode, density) {
+        val sampleIntervalMs = 200L
+        val maxSlowScrollDpPerSec = 90f
+        val fastScrollCooldownMs = 1_500L
+        val isReadingMode = readerMode == QuranReaderMode.READING
+        val localChunks = if (isReadingMode && surah.ayahs.isNotEmpty()) surah.ayahs.chunked(20) else emptyList()
+        val chunkSizes = if (isReadingMode) localChunks.map { it.size } else emptyList()
+        val chunkStartToIdx = if (isReadingMode) {
+            localChunks.withIndex().associate { (idx, chunk) -> chunk.first().number to idx }
+        } else {
+            emptyMap()
+        }
+        val totalUnits = if (isReadingMode) localChunks.size else surah.ayahCount
+        if (totalUnits <= 0) return@LaunchedEffect
 
-        snapshotFlow {
-            val info = listState.layoutInfo
-            val total = info.totalItemsCount
-            val firstVis = info.visibleItemsInfo.firstOrNull()?.index ?: -1
-            val lastVis = info.visibleItemsInfo.lastOrNull()?.index ?: -1
-            Triple(
-                listState.isScrollInProgress,
-                currentIsProgrammaticJump,
-                Triple(total, firstVis, lastVis)
-            )
-        }.collectLatest { (isScrolling, isJumping, bounds) ->
-            val (total, firstVis, lastVis) = bounds
-            if (total <= 0 || firstVis < 0 || lastVis < firstVis) {
-                dwellStartMs = 0L
-                return@collectLatest
-            }
-            // Re-sync frontier cleanly when item count changes (e.g., initial layout or mode switch)
-            if (total != lastTotal) {
-                lastTotal = total
-                val saved = maxTrackedProgress.floatValue
-                confirmedMaxIdx = if (saved >= 0.99f) {
-                    total - 1
-                } else if (saved > 0f) {
-                    ((saved * total).toInt() - 1).coerceIn(0, total - 1)
-                } else {
-                    -1
-                }
-                dwellStartMs = 0L
-            }
-            // Never count programmatic jumps or active scrolling/flinging as reading progress
-            if (isJumping || isScrolling) {
-                dwellStartMs = 0L
-                return@collectLatest
-            }
-            // Only consider positions that continue sequentially (no skipping ahead / jumping over unread ayahs)
-            val isSequential = firstVis <= confirmedMaxIdx + 2
-            val advancesFrontier = lastVis > confirmedMaxIdx
-            if (!isSequential || !advancesFrontier) {
-                dwellStartMs = 0L
-                return@collectLatest
-            }
+        // Restore already-saved sequential frontier without losing existing progress
+        val initialSaved = maxTrackedProgress.floatValue
+        var confirmedUpToUnit = when {
+            initialSaved >= 0.99f -> totalUnits
+            initialSaved > 0f -> (initialSaved * totalUnits).toInt().coerceIn(0, totalUnits - 1)
+            else -> 0
+        }
 
-            // Require a genuine pause/dwell before counting these ayahs as read
+        val unitDwellMs = HashMap<Int, Long>()
+        val unitRequiredMs = HashMap<Int, Long>()
+
+        var prevFirstVis = -1
+        var prevFirstOffsetPx = 0
+        var prevFirstSizePx = 0
+        var prevSampleMs = 0L
+        var cooldownRemainingMs = 0L
+
+        while (true) {
+            delay(sampleIntervalMs)
             val now = android.os.SystemClock.elapsedRealtime()
-            if (dwellTargetFirst != firstVis || dwellTargetLast != lastVis || dwellStartMs == 0L) {
-                dwellTargetFirst = firstVis
-                dwellTargetLast = lastVis
-                dwellStartMs = now
-            }
-            val elapsed = now - dwellStartMs
-            val requiredDwellMs = 2_000L
-            if (elapsed < requiredDwellMs) {
-                delay(requiredDwellMs - elapsed)
-            }
-            // Re-verify state after dwell to ensure user didn't fling away or jump
-            val curInfo = listState.layoutInfo
-            val curFirst = curInfo.visibleItemsInfo.firstOrNull()?.index ?: -1
-            val curLast = curInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-            if (currentIsProgrammaticJump || listState.isScrollInProgress) return@collectLatest
-            if (curInfo.totalItemsCount != total || curFirst > confirmedMaxIdx + 2 || curLast <= confirmedMaxIdx) {
-                return@collectLatest
+            val info = listState.layoutInfo
+            val firstItem = info.visibleItemsInfo.firstOrNull()
+            if (info.totalItemsCount <= 0 || firstItem == null) {
+                prevSampleMs = now
+                continue
             }
 
-            confirmedMaxIdx = maxOf(confirmedMaxIdx, curLast)
-            val computed = if (!listState.canScrollForward && confirmedMaxIdx >= total - 1) {
-                1f
-            } else {
-                ((confirmedMaxIdx + 1).toFloat() / total.toFloat()).coerceIn(0.03f, 0.99f)
+            val firstVis = firstItem.index
+            val firstOffsetPx = firstItem.offset
+            val firstSizePx = firstItem.size
+
+            if (prevSampleMs == 0L) {
+                prevFirstVis = firstVis
+                prevFirstOffsetPx = firstOffsetPx
+                prevFirstSizePx = firstSizePx
+                prevSampleMs = now
+                continue
             }
-            if (computed > maxTrackedProgress.floatValue) {
-                maxTrackedProgress.floatValue = computed
-                currentSaveSurahProgress(surah.number, computed)
+
+            val dtMs = (now - prevSampleMs).coerceIn(1L, 500L)
+            val dtSec = dtMs / 1000f
+            val spacingPx = info.mainAxisItemSpacing
+            val avgItemPx = info.visibleItemsInfo.map { it.size }.average().toFloat().coerceAtLeast(1f)
+            val rawDeltaPx = when (firstVis - prevFirstVis) {
+                0 -> abs(firstOffsetPx - prevFirstOffsetPx).toFloat()
+                1 -> (prevFirstSizePx + spacingPx + prevFirstOffsetPx - firstOffsetPx).coerceAtLeast(0).toFloat()
+                -1 -> (firstSizePx + spacingPx + firstOffsetPx - prevFirstOffsetPx).coerceAtLeast(0).toFloat()
+                else -> abs(firstVis - prevFirstVis) * (avgItemPx + spacingPx)
+            }
+            val dpPerSec = with(density) { rawDeltaPx.toDp().value } / dtSec
+            val indexJump = abs(firstVis - prevFirstVis)
+
+            prevFirstVis = firstVis
+            prevFirstOffsetPx = firstOffsetPx
+            prevFirstSizePx = firstSizePx
+            prevSampleMs = now
+
+            // Any programmatic jump, multi-item skip, or scroll faster than calm reading speed triggers cooldown
+            if (currentIsProgrammaticJump || indexJump > 1 || dpPerSec > maxSlowScrollDpPerSec) {
+                cooldownRemainingMs = fastScrollCooldownMs
+                continue
+            }
+
+            // Wait out cooldown after any fast scroll so fake scroll-stop-scroll pauses cannot earn credit
+            if (cooldownRemainingMs > 0L) {
+                cooldownRemainingMs = (cooldownRemainingMs - dtMs).coerceAtLeast(0L)
+                continue
+            }
+
+            // Credit genuine dwell time to each meaningfully visible ayah/chunk (headers ignored)
+            val viewportStart = info.viewportStartOffset
+            val viewportEnd = info.viewportEndOffset
+            val viewportPx = (viewportEnd - viewportStart).coerceAtLeast(1)
+
+            for (item in info.visibleItemsInfo) {
+                val unitNumber: Int = if (isReadingMode) {
+                    val keyStr = item.key as? String ?: continue
+                    if (!keyStr.startsWith("reading_chunk_")) continue
+                    val startAyah = keyStr.removePrefix("reading_chunk_").toIntOrNull() ?: continue
+                    val chunkIdx = chunkStartToIdx[startAyah] ?: continue
+                    chunkIdx + 1 // 1-based unit index
+                } else {
+                    val ayahNum = item.key as? Int ?: continue
+                    if (ayahNum !in 1..totalUnits) continue
+                    ayahNum
+                }
+
+                // Already completed unit doesn't need more dwell tracking
+                if (unitNumber <= confirmedUpToUnit) continue
+
+                val visTop = maxOf(item.offset, viewportStart)
+                val visBottom = minOf(item.offset + item.size, viewportEnd)
+                val visPx = (visBottom - visTop).coerceAtLeast(0)
+                val isMeaningfullyVisible = item.size > 0 && (
+                    visPx >= (item.size * 0.45f) || visPx >= (viewportPx * 0.45f)
+                )
+                if (!isMeaningfullyVisible) continue
+
+                if (!unitRequiredMs.containsKey(unitNumber)) {
+                    val reqMs = if (isReadingMode) {
+                        val count = chunkSizes.getOrElse(unitNumber - 1) { 20 }
+                        (count * 1_100L).coerceIn(3_500L, 12_000L)
+                    } else {
+                        val heightDp = with(density) { item.size.toDp().value }
+                        (2_500L + (heightDp.coerceIn(0f, 600f) * 9f).toLong()).coerceIn(3_000L, 8_000L)
+                    }
+                    unitRequiredMs[unitNumber] = reqMs
+                }
+
+                unitDwellMs[unitNumber] = (unitDwellMs[unitNumber] ?: 0L) + dtMs
+            }
+
+            // Advance frontier strictly sequentially (cannot skip over unread ayahs/chunks)
+            var advanced = false
+            while (confirmedUpToUnit < totalUnits) {
+                val nextUnit = confirmedUpToUnit + 1
+                val req = unitRequiredMs[nextUnit] ?: break
+                val earned = unitDwellMs[nextUnit] ?: 0L
+                if (earned >= req) {
+                    confirmedUpToUnit = nextUnit
+                    advanced = true
+                } else {
+                    break
+                }
+            }
+
+            if (advanced) {
+                val computed = if (confirmedUpToUnit >= totalUnits) {
+                    1f
+                } else {
+                    (confirmedUpToUnit.toFloat() / totalUnits.toFloat()).coerceIn(0.02f, 0.99f)
+                }
+                if (computed > maxTrackedProgress.floatValue) {
+                    maxTrackedProgress.floatValue = computed
+                    currentSaveSurahProgress(surah.number, computed)
+                }
             }
         }
     }

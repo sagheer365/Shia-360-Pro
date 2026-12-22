@@ -954,6 +954,7 @@ class UniversalSearchRepository(
         val vocabIndexMap = HashMap<String, Int>(24000)
         val prefix2ToVocabIndices = HashMap<String, IntArrayList>(2048)
         val skeletonToVocabIndices = HashMap<String, IntArrayList>(12000)
+        val urduPhoneticSkeletonToVocabIndices = HashMap<String, IntArrayList>(12000)
         val charBucketToVocabIndices = HashMap<Char, IntArrayList>(128)
 
         fun registerVocab(tok: String) {
@@ -968,6 +969,11 @@ class UniversalSearchRepository(
                 val skel = SearchTextNormalizer.romanPhoneticSkeleton(tok)
                 if (skel.length >= 2) {
                     skeletonToVocabIndices.getOrPut(skel) { IntArrayList(4) }.addUniqueLast(vIdx)
+                }
+            } else if (RomanUrduSearchBridge.isUrduOrArabicToken(tok) && tok.length >= 3) {
+                val urSkel = RomanUrduSearchBridge.urduToPhoneticSkeleton(tok)
+                if (urSkel.length >= 3) {
+                    urduPhoneticSkeletonToVocabIndices.getOrPut(urSkel) { IntArrayList(6) }.addUniqueLast(vIdx)
                 }
             }
         }
@@ -1031,6 +1037,7 @@ class UniversalSearchRepository(
             vocabList = vocabList,
             prefix2ToVocabIndices = prefix2ToVocabIndices,
             skeletonToVocabIndices = skeletonToVocabIndices,
+            urduPhoneticSkeletonToVocabIndices = urduPhoneticSkeletonToVocabIndices,
             charBucketToVocabIndices = charBucketToVocabIndices
         )
     }
@@ -1056,7 +1063,7 @@ class UniversalSearchRepository(
 
             val surahs = memIndex.surahs
             val surahByNumber = memIndex.surahByNumber
-            val parsedRef = QuranReferenceParser.parse(trimmed, surahs)
+            var parsedRef = QuranReferenceParser.parse(trimmed, surahs)
 
             val directRefResults = ArrayList<UniversalSearchResult>()
             if (parsedRef != null && parsedRef.isValid && parsedRef.surah != null && parsedRef.ayahNumber != null) {
@@ -1104,12 +1111,59 @@ class UniversalSearchRepository(
 
             val normQuery = SearchTextNormalizer.normalizeForSearch(trimmed)
             val allRawTokens = SearchTextNormalizer.tokenizeRawNormalized(trimmed)
-            val nonStopTokens = allRawTokens.filterNot { SearchTextNormalizer.isStopWord(it) }
-                .ifEmpty { allRawTokens }
-            val meaningfulRawTokens = SearchTextNormalizer.filterGenericQueryModifiers(nonStopTokens)
-            val effectiveNormQuery = meaningfulRawTokens.joinToString(" ").ifBlank { normQuery }
 
-            val expandedForConcepts = SearchTextNormalizer.expandMultilingualTokens(meaningfulRawTokens)
+            // Auto-correct misspelled Roman-Urdu, English, Surah, Dua & Islamic terms (skipping words already well-indexed)
+            val (correctedAllTokens, tokenCorrections) = RomanUrduSearchBridge.autoCorrectTokens(allRawTokens) { tok ->
+                (memIndex.tokenToDocIndices[tok]?.size ?: 0) >= 3 ||
+                    (tok.length >= 3 && RomanUrduSearchBridge.expandRomanUrduToScriptTokens(tok).any {
+                        (memIndex.tokenToDocIndices[it]?.size ?: 0) > 0
+                    })
+            }
+            val autoCorrectedQueryText: String? = if (tokenCorrections.isNotEmpty()) {
+                correctedAllTokens.joinToString(" ")
+            } else {
+                null
+            }
+
+            // Re-check direct Quran reference & phrase intents on auto-corrected query (e.g., "sruah bqaarah ki ayt 255")
+            if (parsedRef == null && autoCorrectedQueryText != null) {
+                val fixedRef = QuranReferenceParser.parse(autoCorrectedQueryText, surahs)
+                if (fixedRef != null && fixedRef.isValid && fixedRef.surah != null && fixedRef.ayahNumber != null) {
+                    parsedRef = fixedRef
+                    val s = fixedRef.surah
+                    val aNum = fixedRef.ayahNumber
+                    val ayah = s.ayahs.firstOrNull { it.number == aNum }
+                    if (ayah != null) {
+                        directRefResults.add(
+                            UniversalSearchResult(
+                                docKey = "direct_ref_${s.number}_$aNum",
+                                category = SearchCategory.QURAN_AYAT,
+                                titleEn = "Surah ${s.englishName} (${s.number}:$aNum) — Open Exact Ayat",
+                                titleAr = s.arabicName,
+                                titleUr = "سورہ ${s.englishName} • آیت $aNum",
+                                previewSnippet = "${ayah.arabic}\n${ayah.urduTranslation}\n${ayah.translation}".trim(),
+                                referenceLabel = "Quran ${s.number}:$aNum • ${s.revelationType}",
+                                matchedTerms = listOf(s.englishName, "$aNum"),
+                                matchType = MatchType.QURAN_REFERENCE,
+                                relevanceScore = 10_000,
+                                target = SearchNavigationTarget.QuranAyat(s.number, aNum),
+                                arabicText = ayah.arabic,
+                                urduTranslation = ayah.urduTranslation,
+                                englishTranslation = ayah.translation
+                            )
+                        )
+                    }
+                }
+            }
+
+            val workingTokens = if (tokenCorrections.isNotEmpty()) correctedAllTokens else allRawTokens
+            val nonStopTokens = workingTokens.filterNot { SearchTextNormalizer.isStopWord(it) }
+                .ifEmpty { workingTokens }
+            val meaningfulRawTokens = SearchTextNormalizer.filterGenericQueryModifiers(nonStopTokens)
+            val romanAwareTokens = RomanUrduSearchBridge.filterRomanUrduFillers(meaningfulRawTokens)
+            val effectiveNormQuery = romanAwareTokens.joinToString(" ").ifBlank { normQuery }
+
+            val expandedForConcepts = SearchTextNormalizer.expandMultilingualTokens(romanAwareTokens)
             val concepts = SearchSemanticEngine.resolveQueryConcepts(
                 queryTokens = expandedForConcepts.toList(),
                 normalizedQuery = effectiveNormQuery
@@ -1117,7 +1171,7 @@ class UniversalSearchRepository(
             val expandedSignals = SearchSemanticEngine.buildExpandedSignalTokens(concepts)
 
             // Resolve query tokens ONCE against the Vocabulary (~20K tokens) rather than scanning documents
-            val resolvedPerToken = meaningfulRawTokens.map { rawTok ->
+            val resolvedPerToken = romanAwareTokens.map { rawTok ->
                 resolveQueryTokenBuckets(rawTok, memIndex)
             }
 
@@ -1204,6 +1258,68 @@ class UniversalSearchRepository(
                     )
                 )
                 seenDocKeys.add("quran_${target.surahNumber}_${target.ayahNumber}")
+            }
+
+            // Additive Roman-Urdu partial translation / saying ("baat") / reference intents (also matches auto-corrected query)
+            val intentQueryText = autoCorrectedQueryText?.let { SearchTextNormalizer.normalizeForSearch(it) } ?: normQuery
+            val romanPhraseIntents = buildList {
+                addAll(RomanUrduSearchBridge.matchRomanUrduPhraseIntents(normQuery, meaningfulRawTokens))
+                if (intentQueryText != normQuery) {
+                    val existingIds = map { it.id }.toHashSet()
+                    RomanUrduSearchBridge.matchRomanUrduPhraseIntents(intentQueryText, meaningfulRawTokens).forEach {
+                        if (existingIds.add(it.id)) add(it)
+                    }
+                }
+            }
+            for (intent in romanPhraseIntents) {
+                for ((sNum, aNum) in intent.verses) {
+                    val key = "quran_${sNum}_$aNum"
+                    if (seenDocKeys.contains(key)) continue
+                    val surah = surahByNumber[sNum] ?: continue
+                    val ayah = surah.ayahs.firstOrNull { it.number == aNum } ?: continue
+                    val localTafsir = MohsinAliNajafiTafsirProvider.getAllSpecificTafasirForSearch(sNum, aNum)
+                    val ready = UniversalSearchResult(
+                        docKey = key,
+                        category = SearchCategory.QURAN_AYAT,
+                        titleEn = "Surah ${surah.englishName} (${surah.number}:${ayah.number}) — ${intent.labelEn}",
+                        titleAr = "${surah.arabicName} (${ayah.number})",
+                        titleUr = "سورہ ${surah.englishName} • آیت ${ayah.number} — ${intent.labelUr}",
+                        previewSnippet = "${ayah.arabic}\n${ayah.urduTranslation}\n${ayah.translation}".trim(),
+                        referenceLabel = "Quran ${surah.number}:${ayah.number} • Surah ${surah.englishName}",
+                        matchedTerms = listOf(trimmed) + intent.urduKeywords,
+                        matchType = MatchType.EXACT_PHRASE,
+                        relevanceScore = 9_200,
+                        target = SearchNavigationTarget.QuranAyat(surah.number, ayah.number),
+                        arabicText = ayah.arabic,
+                        urduTranslation = ayah.urduTranslation,
+                        englishTranslation = ayah.translation,
+                        surahNumber = surah.number,
+                        ayahNumber = ayah.number,
+                        surahNameAr = surah.arabicName,
+                        surahNameUr = "سورہ ${surah.englishName}",
+                        surahNameEn = surah.englishName,
+                        shortTafseer = localTafsir.take(420),
+                        eventContext = intent.labelUr,
+                        isDirectQuranMention = true
+                    )
+                    candidates.add(
+                        RankedSearchCandidate(
+                            relevanceScore = 9_200,
+                            matchType = MatchType.EXACT_PHRASE,
+                            category = SearchCategory.QURAN_AYAT,
+                            surahNumber = surah.number,
+                            ayahNumber = ayah.number,
+                            parentId = surah.number.toString(),
+                            subIndex = ayah.number,
+                            sectionKey = "AYAH",
+                            isSummaryDoc = false,
+                            isDirectQuranTier = true,
+                            isTopicPrimaryVerse = true,
+                            preBuiltResult = ready
+                        )
+                    )
+                    seenDocKeys.add(key)
+                }
             }
 
             // Inject curated offline topic knowledge base insights & ALL verified topic verses
@@ -1582,7 +1698,8 @@ class UniversalSearchRepository(
                 relatedTopicSuggestions = relatedTopicSuggestions.toList().take(8),
                 isOfflineIncomplete = isIncomplete,
                 hasSavedOnlineTopic = savedOnlineTopics.isNotEmpty(),
-                elapsedMs = System.currentTimeMillis() - startTime
+                elapsedMs = System.currentTimeMillis() - startTime,
+                autoCorrectedQuery = autoCorrectedQueryText
             ).also { putCachedResponse(cacheKey, it) }
         } catch (ce: CancellationException) {
             throw ce
@@ -1674,6 +1791,35 @@ class UniversalSearchRepository(
             }
         }
 
+        // 3b. Additive Roman-Urdu -> Urdu/English dictionary & cross-script phonetic skeleton bridge
+        if (RomanUrduSearchBridge.isLatinToken(rawTok)) {
+            val romanMapped = RomanUrduSearchBridge.expandRomanUrduToScriptTokens(rawTok)
+            for (eq in romanMapped) {
+                if (!exactTokens.contains(eq)) {
+                    translationTokens.add(eq)
+                    for (stem in SearchTextNormalizer.extractStems(eq)) {
+                        if (stem.length >= 3) translationTokens.add(stem)
+                    }
+                }
+            }
+            if (rawTok.length >= 3) {
+                val urSkel = RomanUrduSearchBridge.romanToUrduPhoneticSkeleton(rawTok)
+                if (urSkel.length >= 3) {
+                    val urList = memIndex.urduPhoneticSkeletonToVocabIndices[urSkel]
+                    if (urList != null) {
+                        val cap = if (urSkel.length >= 4) 12 else 6
+                        val limit = minOf(urList.size, cap)
+                        for (i in 0 until limit) {
+                            val v = memIndex.vocabList[urList.data[i]]
+                            if (!exactTokens.contains(v)) {
+                                translationTokens.add(v)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // 4. Fuzzy & Typo-tolerant lookup against the vocabulary (O(1) phonetic skeleton + bounded first-char bucket)
         val hasStrongDirectHits = (memIndex.tokenToDocIndices[rawTok]?.size ?: 0) >= 12 ||
             translationTokens.count { (memIndex.tokenToDocIndices[it]?.size ?: 0) > 0 } >= 2
@@ -1702,7 +1848,7 @@ class UniversalSearchRepository(
                 val bucket = memIndex.charBucketToVocabIndices[rawTok[0]]
                 if (bucket != null) {
                     var added = 0
-                    val scanLimit = minOf(bucket.size, 450)
+                    val scanLimit = minOf(bucket.size, 1200)
                     for (i in 0 until scanLimit) {
                         val v = memIndex.vocabList[bucket.data[i]]
                         if (abs(v.length - rawTok.length) > 2) continue
@@ -2563,6 +2709,7 @@ class UniversalSearchRepository(
         val vocabList: List<String>,
         val prefix2ToVocabIndices: Map<String, IntArrayList>,
         val skeletonToVocabIndices: Map<String, IntArrayList>,
+        val urduPhoneticSkeletonToVocabIndices: Map<String, IntArrayList>,
         val charBucketToVocabIndices: Map<Char, IntArrayList>
     )
 

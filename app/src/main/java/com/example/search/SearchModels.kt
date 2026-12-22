@@ -170,5 +170,6 @@ data class UniversalSearchResponse(
     val isOfflineIncomplete: Boolean = false,
     val hasSavedOnlineTopic: Boolean = false,
     val elapsedMs: Long = 0L,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val autoCorrectedQuery: String? = null
 )

@@ -487,9 +487,48 @@ fun UniversalSearchScreen(
                     }
                 }
 
-                // 2. Direct Quran Reference Card (e.g. "2:3", "2 3", "Surah Baqarah 3", "البقرة 3", or validation error)
+                // 1b. Subtle Auto-Correction indicator when a typo was automatically fixed
+                val autoFixed = uiState.response.autoCorrectedQuery
+                if (!autoFixed.isNullOrBlank() && uiState.query.isNotBlank()) {
+                    item(key = "auto_corrected_banner") {
+                        val accent = if (isDark) Color(0xFF66BB6A) else Color(0xFF1B7A43)
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = accent.copy(alpha = if (isDark) 0.16f else 0.09f),
+                            border = BorderStroke(0.7.dp, accent.copy(alpha = 0.4f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("search_auto_corrected_banner")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = accent,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "Auto-corrected: \"$autoFixed\"",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = accent,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 2. Direct Quran Reference Card (visible only for All or Quran filter)
                 val qRef = uiState.response.parsedQuranRef
-                if (qRef != null && uiState.query.isNotBlank()) {
+                val showQuranRefBanner = uiState.selectedFilter == SearchFilterGroup.ALL ||
+                    uiState.selectedFilter == SearchFilterGroup.QURAN
+                if (qRef != null && uiState.query.isNotBlank() && showQuranRefBanner) {
                     item(key = "quran_ref_banner") {
                         if (qRef.isValid && qRef.surah != null && qRef.ayahNumber != null) {
                             val surah = qRef.surah
@@ -595,8 +634,8 @@ fun UniversalSearchScreen(
                     }
                 }
 
-                // 3. Semantic concept banner if meaning-based search expanded terms
-                if (uiState.query.isNotBlank() && uiState.response.expandedConcepts.isNotEmpty()) {
+                // 3. Semantic concept banner if meaning-based search expanded terms (only in All view)
+                if (uiState.query.isNotBlank() && uiState.selectedFilter == SearchFilterGroup.ALL && uiState.response.expandedConcepts.isNotEmpty()) {
                     item(key = "semantic_concepts_strip") {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
@@ -626,8 +665,8 @@ fun UniversalSearchScreen(
                     }
                 }
 
-                // 3b. Pending Offline-to-Online Search Queue Card
-                if (uiState.pendingQueue.isNotEmpty()) {
+                // 3b. Pending Offline-to-Online Search Queue Card (only in All view)
+                if (uiState.selectedFilter == SearchFilterGroup.ALL && uiState.pendingQueue.isNotEmpty()) {
                     item(key = "pending_search_queue_card") {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
@@ -701,10 +740,9 @@ fun UniversalSearchScreen(
                     }
                 }
 
-                // 3c. Structured Smart Topic Sections:
-                // (1) Prophets & Personalities, (2) Historical Events & Nations, (3) Tafseer & Explanations
+                // 3c. Structured Smart Topic Sections (only in All view so category filters stay strictly pure)
                 val insights = uiState.response.topicInsights
-                if (uiState.query.isNotBlank() && insights.isNotEmpty()) {
+                if (uiState.query.isNotBlank() && uiState.selectedFilter == SearchFilterGroup.ALL && insights.isNotEmpty()) {
                     val personalities = insights.filter { it.sectionKind == TopicSectionKind.PROPHET_PERSONALITY }
                     val historical = insights.filter {
                         it.sectionKind == TopicSectionKind.HISTORICAL_EVENT ||
@@ -764,8 +802,8 @@ fun UniversalSearchScreen(
                     }
                 }
 
-                // 3d. Related Topics Clickable Strip
-                if (uiState.query.isNotBlank() && uiState.response.relatedTopicSuggestions.isNotEmpty()) {
+                // 3d. Related Topics Clickable Strip (only in All view)
+                if (uiState.query.isNotBlank() && uiState.selectedFilter == SearchFilterGroup.ALL && uiState.response.relatedTopicSuggestions.isNotEmpty()) {
                     item(key = "section_related_topics") {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
@@ -824,7 +862,11 @@ fun UniversalSearchScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "${filteredResults.size} offline results (${uiState.response.elapsedMs} ms)",
+                                    text = if (uiState.selectedFilter == SearchFilterGroup.ALL) {
+                                        "${filteredResults.size} offline results (${uiState.response.elapsedMs} ms)"
+                                    } else {
+                                        "${filteredResults.size} ${uiState.selectedFilter.label} results (${uiState.response.elapsedMs} ms)"
+                                    },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -836,29 +878,31 @@ fun UniversalSearchScreen(
                                     )
                                 }
                             }
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                SearchCategory.entries.forEach { cat ->
-                                    val c = uiState.response.categoryCounts[cat] ?: 0
-                                    if (c > 0) {
-                                        Surface(
-                                            shape = RoundedCornerShape(10.dp),
-                                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                                            border = BorderStroke(0.6.dp, cardBorder),
-                                            modifier = Modifier.clickable {
-                                                onSelectFilter(cat.filterGroup)
+                            if (uiState.selectedFilter == SearchFilterGroup.ALL) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    SearchCategory.entries.forEach { cat ->
+                                        val c = uiState.response.categoryCounts[cat] ?: 0
+                                        if (c > 0) {
+                                            Surface(
+                                                shape = RoundedCornerShape(10.dp),
+                                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                                                border = BorderStroke(0.6.dp, cardBorder),
+                                                modifier = Modifier.clickable {
+                                                    onSelectFilter(cat.filterGroup)
+                                                }
+                                            ) {
+                                                Text(
+                                                    text = "${cat.displayLabel}: $c",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                                                )
                                             }
-                                        ) {
-                                            Text(
-                                                text = "${cat.displayLabel}: $c",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                                            )
                                         }
                                     }
                                 }
@@ -1625,6 +1669,31 @@ private fun SearchResultCard(
     }
     val subtitleIsUrdu = remember(subtitleText) { containsUrduScript(subtitleText) }
 
+    val compactArabicPreview = remember(result, headlineText) {
+        val raw = result.arabicText.replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
+        if (raw.isNotBlank() && raw != headlineText) raw else ""
+    }
+    val compactTranslationPreview = remember(result, headlineText, compactArabicPreview) {
+        val ur = result.urduTranslation.replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
+        val en = result.englishTranslation.replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
+        when {
+            ur.isNotBlank() && ur != headlineText && ur != compactArabicPreview -> ur
+            en.isNotBlank() && en != headlineText && en != compactArabicPreview -> en
+            else -> result.previewSnippet.lineSequence()
+                .map { it.trim() }
+                .firstOrNull { line ->
+                    line.isNotBlank() && line != headlineText && line != compactArabicPreview
+                }.orEmpty()
+        }
+    }
+    val translationIsUrdu = remember(compactTranslationPreview) {
+        containsUrduScript(compactTranslationPreview)
+    }
+    val translationIsRtl = remember(compactTranslationPreview, translationIsUrdu) {
+        translationIsUrdu || compactTranslationPreview.any { it in '\u0600'..'\u06FF' }
+    }
+    val hasPreviewLines = compactArabicPreview.isNotBlank() || compactTranslationPreview.isNotBlank()
+
     Surface(
         shape = RoundedCornerShape(11.dp),
         color = cardBg,
@@ -1640,20 +1709,20 @@ private fun SearchResultCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Box(
                 modifier = Modifier
                     .width(2.5.dp)
-                    .height(26.dp)
+                    .height(if (hasPreviewLines) 44.dp else 26.dp)
                     .clip(RoundedCornerShape(50))
                     .background(if (isDirectQuran) crimsonColor else greenAccent)
             )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 CompositionLocalProvider(
                     LocalLayoutDirection provides if (headlineIsRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
@@ -1666,11 +1735,11 @@ private fun SearchResultCard(
                             else -> FontFamily.SansSerif
                         },
                         fontSize = when {
-                            headlineIsUrdu -> 16.5.sp
-                            headlineIsRtl -> 16.sp
-                            else -> 14.sp
+                            headlineIsUrdu -> 15.5.sp
+                            headlineIsRtl -> 15.sp
+                            else -> 13.5.sp
                         },
-                        lineHeight = if (headlineIsRtl) 24.sp else 18.sp,
+                        lineHeight = if (headlineIsRtl) 22.sp else 17.sp,
                         fontWeight = if (headlineIsRtl) FontWeight.Normal else FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -1682,14 +1751,54 @@ private fun SearchResultCard(
                     Text(
                         text = subtitleText,
                         fontFamily = if (subtitleIsUrdu) JameelNooriNastaliqFontFamily else FontFamily.SansSerif,
-                        fontSize = if (subtitleIsUrdu) 12.5.sp else 11.5.sp,
-                        lineHeight = if (subtitleIsUrdu) 18.sp else 15.sp,
+                        fontSize = if (subtitleIsUrdu) 12.sp else 11.sp,
+                        lineHeight = if (subtitleIsUrdu) 17.sp else 14.sp,
                         fontWeight = FontWeight.Normal,
                         color = if (isDirectQuran) crimsonColor else greenAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.fillMaxWidth()
                     )
+                }
+                if (compactArabicPreview.isNotBlank()) {
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        Text(
+                            text = compactArabicPreview,
+                            fontFamily = ScheherazadeNewFontFamily,
+                            fontSize = 15.5.sp,
+                            lineHeight = 22.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.90f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+                if (compactTranslationPreview.isNotBlank()) {
+                    CompositionLocalProvider(
+                        LocalLayoutDirection provides if (translationIsRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                    ) {
+                        Text(
+                            text = compactTranslationPreview,
+                            fontFamily = when {
+                                translationIsUrdu -> JameelNooriNastaliqFontFamily
+                                translationIsRtl -> ScheherazadeNewFontFamily
+                                else -> FontFamily.SansSerif
+                            },
+                            fontSize = when {
+                                translationIsUrdu -> 13.5.sp
+                                translationIsRtl -> 13.sp
+                                else -> 11.5.sp
+                            },
+                            lineHeight = if (translationIsRtl) 20.sp else 15.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
             Icon(
