@@ -44,14 +44,17 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import com.example.ui.components.AdaptiveScreenBox
 import com.example.ui.components.GreenScrollProgressBar
 import com.example.ui.components.PullUpNextContainer
 import com.example.ui.components.UniversalSearchFab
 import com.example.ui.components.adaptiveCenteredHorizontalPadding
 import com.example.ui.components.adaptiveMaxWidth
+import com.example.ui.components.animatedSmoothRainbowBorder
 import com.example.ui.components.rememberScrollProgress
 import com.example.ui.components.rememberShiaScrollProgressColor
+import com.example.ui.components.rememberSmoothBorderPhase
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
@@ -66,7 +69,6 @@ import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -97,7 +99,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -117,10 +121,14 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -571,6 +579,7 @@ fun SurahDetailScreen(
     onAdjustFont: (Float) -> Unit,
     onSetArabicFontSize: (Float) -> Unit = {},
     onSetUrduFontSize: (Float) -> Unit = {},
+    onSetEnglishFontSize: (Float) -> Unit = {},
     onSetThemeMode: (ThemeMode) -> Unit = {},
     onToggleUrdu: (Boolean) -> Unit,
     onToggleTransliteration: (Boolean) -> Unit,
@@ -862,224 +871,40 @@ fun SurahDetailScreen(
     )
 
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val goldenActiveBg = if (isDark) Color(0xFFD4AF37) else Color(0xFFD4AF37)
+    val goldenActiveBg = if (isDark) Color(0xFFD4AF37).copy(alpha = 0.84f) else Color(0xFFD4AF37).copy(alpha = 0.86f)
     val goldenActiveContent = Color(0xFF1A1200)
     val goldenBorder = if (isDark) Color(0xFFE5C158) else Color(0xFFB88A14)
-    val goldenInactiveBg = if (isDark) Color(0xFF000000) else Color(0xFFFFFCF2)
+    val goldenInactiveBg = if (isDark) Color(0xFF000000).copy(alpha = 0.34f) else Color(0xFFFFFCF2).copy(alpha = 0.46f)
     val goldenInactiveContent = if (isDark) Color(0xFFE5C158) else Color(0xFF7A5908)
+    val controlGlassBg = MaterialTheme.colorScheme.surface.copy(alpha = if (isDark) 0.48f else 0.56f)
+    val controlGlassBorder = MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.32f else 0.28f)
 
     AdaptiveScreenBox(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) { metrics ->
-        Column(
+        val isReadingMode = readerMode == QuranReaderMode.READING
+        val surahFullAudioKey = remember(surah.number) {
+            VerseAudioPlaybackManager.surahFullKey(surah.number)
+        }
+        val hasNextSurah = surah.number < 114 && onNavigateToSurah != null
+        val resolvedNextSurahTitle = remember(surah.number, nextSurahTitle) {
+            nextSurahTitle?.takeIf { it.isNotBlank() } ?: "Surah ${surah.number + 1}"
+        }
+        val readerHorizontalPad = adaptiveCenteredHorizontalPadding(
+            availableWidth = metrics.maxWidth,
+            basePadding = if (isReadingMode) 3.dp else 6.dp,
+            maxContentWidth = metrics.readerMaxWidth
+        )
+        val nextSurahCircleGreen = rememberShiaScrollProgressColor()
+
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .nestedScroll(toolbarNestedScrollConnection),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .nestedScroll(toolbarNestedScrollConnection)
         ) {
-            // 1. Thin green reading progress bar at the very top immediately below Android Status Bar
-            GreenScrollProgressBar(progress = animatedScrollProgress)
-
-            // 2. Collapsible toolbar (hides on scroll down, immediately reveals on scroll up)
-            AnimatedVisibility(
-                visible = isToolbarVisible || showSettingsMenu,
-                enter = expandVertically(
-                    animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-                    expandFrom = Alignment.Top
-                ) + fadeIn(animationSpec = tween(durationMillis = 150)),
-                exit = shrinkVertically(
-                    animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-                    shrinkTowards = Alignment.Top
-                ) + fadeOut(animationSpec = tween(durationMillis = 140)),
-                modifier = Modifier.testTag("quran_toolbar_container")
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.94f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .adaptiveMaxWidth(840.dp)
-                            .padding(horizontal = 9.dp, vertical = 7.dp)
-                            .testTag("quran_reading_toolbar"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                    // Left Corner: Circular Frosted Back Button (.read-circle)
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-                        shadowElevation = 1.dp,
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .clickable(onClick = onBack)
-                            .testTag("back_button")
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Navigate back",
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    }
-
-                    // Center: Compact Pill Golden Translation / Reading Switcher (.read-mode-bar pill)
-                    Surface(
-                        shape = CircleShape,
-                        color = goldenInactiveBg,
-                        border = BorderStroke(1.dp, goldenBorder.copy(alpha = 0.55f)),
-                        shadowElevation = 1.dp,
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .padding(horizontal = 6.dp)
-                            .widthIn(min = 148.dp, max = 176.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val isTransSelected = readerMode == QuranReaderMode.TRANSLATION
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(29.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isTransSelected) goldenActiveBg else Color.Transparent)
-                                    .clickable { readerMode = QuranReaderMode.TRANSLATION }
-                                    .testTag("quran_mode_translation"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Translation",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isTransSelected) goldenActiveContent else goldenInactiveContent,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            val isReadSelected = readerMode == QuranReaderMode.READING
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(29.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isReadSelected) goldenActiveBg else Color.Transparent)
-                                    .clickable { readerMode = QuranReaderMode.READING }
-                                    .testTag("quran_mode_reading"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "Reading",
-                                    fontSize = 11.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isReadSelected) goldenActiveContent else goldenInactiveContent,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-
-                    // Right Corner: Circular Frosted Settings Button
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box {
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-                                shadowElevation = 1.dp,
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(CircleShape)
-                                    .clickable { showSettingsMenu = true }
-                                    .testTag("quran_settings_menu_button")
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Default.MoreVert,
-                                        contentDescription = "Quran display settings",
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
-                            }
-
-                            DropdownMenu(
-                                expanded = showSettingsMenu,
-                                onDismissRequest = { showSettingsMenu = false },
-                                modifier = Modifier
-                                    .width(264.dp)
-                                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                QuranQuickSettingsPopupContent(
-                                    downloadStatus = surahDownloadStatus,
-                                    onDownloadSurahAudio = {
-                                        SurahOfflineAudioDownloader.downloadSurahPackage(
-                                            context = context,
-                                            surahNumber = surah.number,
-                                            totalAyahs = surah.ayahCount
-                                        )
-                                    },
-                                    onCancelDownloadAudio = {
-                                        SurahOfflineAudioDownloader.cancelDownload(
-                                            context = context,
-                                            surahNumber = surah.number,
-                                            totalAyahs = surah.ayahCount
-                                        )
-                                    },
-                                    onDeleteSurahAudio = {
-                                        SurahOfflineAudioDownloader.deleteSurahOfflineAudio(
-                                            context = context,
-                                            surahNumber = surah.number,
-                                            totalAyahs = surah.ayahCount
-                                        )
-                                    },
-                                    preferences = preferences,
-                                    onAdjustFont = onAdjustFont,
-                                    onSetArabicFontSize = onSetArabicFontSize,
-                                    onSetUrduFontSize = onSetUrduFontSize,
-                                    onSetThemeMode = onSetThemeMode,
-                                    onToggleUrdu = onToggleUrdu,
-                                    onToggleTransliteration = onToggleTransliteration,
-                                    onToggleTranslation = onToggleTranslation,
-                                    onSelectQuranTafsir = onSelectQuranTafsir
-                                )
-                            }
-                        }
-                    }
-                }
-                }
-            }
-
-            // 3. Quran Reading Content (.mushaf-page)
-            val isReadingMode = readerMode == QuranReaderMode.READING
-            val surahFullAudioKey = remember(surah.number) {
-                VerseAudioPlaybackManager.surahFullKey(surah.number)
-            }
-            val hasNextSurah = surah.number < 114 && onNavigateToSurah != null
-            val resolvedNextSurahTitle = remember(surah.number, nextSurahTitle) {
-                nextSurahTitle?.takeIf { it.isNotBlank() } ?: "Surah ${surah.number + 1}"
-            }
-            val readerHorizontalPad = adaptiveCenteredHorizontalPadding(
-                availableWidth = metrics.maxWidth,
-                basePadding = if (isReadingMode) 3.dp else 6.dp,
-                maxContentWidth = metrics.readerMaxWidth
-            )
-            val nextSurahCircleGreen = rememberShiaScrollProgressColor()
+            // 3. Quran Reading Content (.mushaf-page) — extends all the way to the top edge under the transparent mode bar
             PullUpNextContainer(
                 listState = listState,
                 hasNext = hasNextSurah,
@@ -1092,7 +917,7 @@ fun SurahDetailScreen(
                         onNavigateToSurah?.invoke(surah.number + 1)
                     }
                 },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.fillMaxSize()
             ) {
                 LazyColumn(
                     state = listState,
@@ -1102,7 +927,7 @@ fun SurahDetailScreen(
                     contentPadding = PaddingValues(
                         start = readerHorizontalPad,
                         end = readerHorizontalPad,
-                        top = if (isReadingMode) 6.dp else 4.dp,
+                        top = if (isReadingMode) 58.dp else 56.dp,
                         bottom = 88.dp
                     )
                 ) {
@@ -1381,6 +1206,271 @@ fun SurahDetailScreen(
                 }
             }
             }
+
+            // Floating top progress bar + transparent collapsible Translation / Reading toolbar
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .zIndex(10f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                GreenScrollProgressBar(progress = animatedScrollProgress)
+
+                AnimatedVisibility(
+                    visible = isToolbarVisible || showSettingsMenu,
+                    enter = expandVertically(
+                        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+                        expandFrom = Alignment.Top
+                    ) + fadeIn(animationSpec = tween(durationMillis = 150)),
+                    exit = shrinkVertically(
+                        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+                        shrinkTowards = Alignment.Top
+                    ) + fadeOut(animationSpec = tween(durationMillis = 140)),
+                    modifier = Modifier.testTag("quran_toolbar_container")
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color.Transparent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .adaptiveMaxWidth(840.dp)
+                                .padding(horizontal = 9.dp, vertical = 7.dp)
+                                .testTag("quran_reading_toolbar"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            // Left Corner: Translucent Frosted Back Button
+                            Surface(
+                                shape = CircleShape,
+                                color = controlGlassBg,
+                                border = BorderStroke(1.dp, controlGlassBorder),
+                                shadowElevation = 0.dp,
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .clickable(onClick = onBack)
+                                    .testTag("back_button")
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "Navigate back",
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                            }
+
+                            // Center: Transparent Golden Translation / Reading Switcher Pill
+                            Surface(
+                                shape = CircleShape,
+                                color = goldenInactiveBg,
+                                border = BorderStroke(1.dp, goldenBorder.copy(alpha = 0.55f)),
+                                shadowElevation = 0.dp,
+                                modifier = Modifier
+                                    .weight(1f, fill = false)
+                                    .padding(horizontal = 6.dp)
+                                    .widthIn(min = 148.dp, max = 176.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val isTransSelected = readerMode == QuranReaderMode.TRANSLATION
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(29.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isTransSelected) goldenActiveBg else Color.Transparent)
+                                            .clickable { readerMode = QuranReaderMode.TRANSLATION }
+                                            .testTag("quran_mode_translation"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "Translation",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isTransSelected) goldenActiveContent else goldenInactiveContent,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    val isReadSelected = readerMode == QuranReaderMode.READING
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(29.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isReadSelected) goldenActiveBg else Color.Transparent)
+                                            .clickable { readerMode = QuranReaderMode.READING }
+                                            .testTag("quran_mode_reading"),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "Reading",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isReadSelected) goldenActiveContent else goldenInactiveContent,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Right Corner: Colorful Solid Color-Changing Settings Button + Solid White Popup
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box {
+                                    val settingsColorPhase by rememberSmoothBorderPhase(
+                                        enabled = true,
+                                        cycleDurationSeconds = 6.0f
+                                    )
+                                    val solidButtonPalette = remember {
+                                        listOf(
+                                            Color(0xFF0D9F6E), // Emerald
+                                            Color(0xFF2563EB), // Royal Blue
+                                            Color(0xFF7C3AED), // Vivid Violet
+                                            Color(0xFFE11D48), // Rose Crimson
+                                            Color(0xFFD97706), // Deep Amber
+                                            Color(0xFF0891B2)  // Teal Cyan
+                                        )
+                                    }
+                                    val scaledBtn = ((settingsColorPhase % 1f) + 1f) % 1f * solidButtonPalette.size
+                                    val btnIdxA = scaledBtn.toInt() % solidButtonPalette.size
+                                    val btnIdxB = (btnIdxA + 1) % solidButtonPalette.size
+                                    val btnBlendT = scaledBtn - scaledBtn.toInt()
+                                    val activeSolidButtonColor = lerp(
+                                        solidButtonPalette[btnIdxA],
+                                        solidButtonPalette[btnIdxB],
+                                        btnBlendT
+                                    )
+
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = activeSolidButtonColor,
+                                        shadowElevation = 3.dp,
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .clip(CircleShape)
+                                            .clickable { showSettingsMenu = true }
+                                            .testTag("quran_settings_menu_button")
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Default.MoreVert,
+                                                contentDescription = "Quran display settings",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(19.dp)
+                                            )
+                                        }
+                                    }
+
+                                    if (showSettingsMenu) {
+                                        val popupOffsetY = with(density) { 44.dp.roundToPx() }
+                                        val popupShape = RoundedCornerShape(18.dp)
+                                        val baseScheme = MaterialTheme.colorScheme
+                                        val solidWhitePopupScheme = baseScheme.copy(
+                                            surface = Color.White,
+                                            background = Color.White,
+                                            onSurface = Color(0xFF1A1A1A),
+                                            onBackground = Color(0xFF1A1A1A),
+                                            surfaceVariant = Color(0xFFF1F3F5),
+                                            onSurfaceVariant = Color(0xFF4B5563),
+                                            outline = Color(0xFFCBD5E1),
+                                            primaryContainer = Color(0xFFE0F2FE),
+                                            onPrimaryContainer = Color(0xFF0C4A6E),
+                                            secondaryContainer = Color(0xFFEEF2F6),
+                                            onSecondaryContainer = Color(0xFF1E293B),
+                                            errorContainer = Color(0xFFFEE2E2),
+                                            onErrorContainer = Color(0xFF991B1B)
+                                        )
+
+                                        Popup(
+                                            alignment = Alignment.TopEnd,
+                                            offset = IntOffset(0, popupOffsetY),
+                                            onDismissRequest = { showSettingsMenu = false },
+                                            properties = PopupProperties(
+                                                focusable = true,
+                                                dismissOnBackPress = true,
+                                                dismissOnClickOutside = true
+                                            )
+                                        ) {
+                                            Box(modifier = Modifier.padding(6.dp)) {
+                                                Surface(
+                                                    shape = popupShape,
+                                                    color = Color.White,
+                                                    shadowElevation = 10.dp,
+                                                    border = BorderStroke(
+                                                        1.2.dp,
+                                                        activeSolidButtonColor.copy(alpha = 0.35f)
+                                                    ),
+                                                    modifier = Modifier
+                                                        .width(276.dp)
+                                                        .testTag("quran_solid_white_settings_popup")
+                                                ) {
+                                                    MaterialTheme(colorScheme = solidWhitePopupScheme) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .background(Color.White)
+                                                                .padding(horizontal = 12.dp, vertical = 12.dp)
+                                                                .verticalScroll(rememberScrollState())
+                                                        ) {
+                                                            QuranQuickSettingsPopupContent(
+                                                                downloadStatus = surahDownloadStatus,
+                                                                onDownloadSurahAudio = {
+                                                                    SurahOfflineAudioDownloader.downloadSurahPackage(
+                                                                        context = context,
+                                                                        surahNumber = surah.number,
+                                                                        totalAyahs = surah.ayahCount
+                                                                    )
+                                                                },
+                                                                onCancelDownloadAudio = {
+                                                                    SurahOfflineAudioDownloader.cancelDownload(
+                                                                        context = context,
+                                                                        surahNumber = surah.number,
+                                                                        totalAyahs = surah.ayahCount
+                                                                    )
+                                                                },
+                                                                onDeleteSurahAudio = {
+                                                                    SurahOfflineAudioDownloader.deleteSurahOfflineAudio(
+                                                                        context = context,
+                                                                        surahNumber = surah.number,
+                                                                        totalAyahs = surah.ayahCount
+                                                                    )
+                                                                },
+                                                                preferences = preferences,
+                                                                onAdjustFont = onAdjustFont,
+                                                                onSetArabicFontSize = onSetArabicFontSize,
+                                                                onSetUrduFontSize = onSetUrduFontSize,
+                                                                onSetEnglishFontSize = onSetEnglishFontSize,
+                                                                onSetThemeMode = onSetThemeMode,
+                                                                onToggleUrdu = onToggleUrdu,
+                                                                onToggleTransliteration = onToggleTransliteration,
+                                                                onToggleTranslation = onToggleTranslation,
+                                                                onSelectQuranTafsir = onSelectQuranTafsir
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         val activeLongPressedAyah = longPressedAyah
@@ -1441,6 +1531,7 @@ private fun QuranQuickSettingsPopupContent(
     onAdjustFont: (Float) -> Unit,
     onSetArabicFontSize: (Float) -> Unit,
     onSetUrduFontSize: (Float) -> Unit,
+    onSetEnglishFontSize: (Float) -> Unit = {},
     onSetThemeMode: (ThemeMode) -> Unit,
     onToggleUrdu: (Boolean) -> Unit,
     onToggleTransliteration: (Boolean) -> Unit,
@@ -1455,6 +1546,9 @@ private fun QuranQuickSettingsPopupContent(
     }
     var localUrduSize by remember(preferences.urduFontSizeSp) {
         mutableStateOf(preferences.urduFontSizeSp.coerceIn(8f, 54f))
+    }
+    var localEnglishSize by remember(preferences.englishFontSizeSp) {
+        mutableStateOf(preferences.englishFontSizeSp.coerceIn(8f, 54f))
     }
 
     Column(
@@ -1692,10 +1786,13 @@ private fun QuranQuickSettingsPopupContent(
                     .clickable {
                         val nextAr = (localArabicSize - 2f).coerceIn(8f, 54f)
                         val nextUr = (localUrduSize - 1.5f).coerceIn(8f, 54f)
+                        val nextEn = (localEnglishSize - 1f).coerceIn(8f, 54f)
                         localArabicSize = nextAr
                         localUrduSize = nextUr
+                        localEnglishSize = nextEn
                         onAdjustFont(-2f)
                         onSetUrduFontSize(nextUr)
+                        onSetEnglishFontSize(nextEn)
                     }
                     .testTag("font_decrease_button")
             ) {
@@ -1713,10 +1810,13 @@ private fun QuranQuickSettingsPopupContent(
                     .clickable {
                         val nextAr = (localArabicSize + 2f).coerceIn(8f, 54f)
                         val nextUr = (localUrduSize + 1.5f).coerceIn(8f, 54f)
+                        val nextEn = (localEnglishSize + 1f).coerceIn(8f, 54f)
                         localArabicSize = nextAr
                         localUrduSize = nextUr
+                        localEnglishSize = nextEn
                         onAdjustFont(2f)
                         onSetUrduFontSize(nextUr)
+                        onSetEnglishFontSize(nextEn)
                     }
                     .testTag("font_increase_button")
             ) {
@@ -1805,6 +1905,44 @@ private fun QuranQuickSettingsPopupContent(
                     .weight(1f)
                     .height(36.dp)
                     .testTag("popup_urdu_font_slider")
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Column(
+                modifier = Modifier.width(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "EN",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeight = 12.sp
+                )
+                Text(
+                    text = "RM",
+                    fontSize = 8.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 9.sp
+                )
+            }
+            Slider(
+                value = localEnglishSize,
+                onValueChange = { newVal ->
+                    localEnglishSize = newVal
+                    onSetEnglishFontSize(newVal)
+                },
+                valueRange = 8f..54f,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(36.dp)
+                    .testTag("popup_english_font_slider")
             )
         }
 

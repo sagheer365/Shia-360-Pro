@@ -16,8 +16,41 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
         val action = intent.action
         val notificationId = intent.getIntExtra(PrayerNotificationHelper.EXTRA_NOTIFICATION_ID, 100)
 
+        if (action == PrayerNotificationHelper.ACTION_STOP_ALARM) {
+            val prayerName = intent.getStringExtra(PrayerNotificationHelper.EXTRA_PRAYER_NAME) ?: "Salah"
+            val prayerArabic = intent.getStringExtra(PrayerNotificationHelper.EXTRA_PRAYER_ARABIC) ?: "صلاة"
+            val reminderMin = intent.getIntExtra(PrayerNotificationHelper.EXTRA_REMINDER_MIN, 0)
+            val wasServicePlaying = AzanAlarmPlaybackService.isPlayingState.value
+            PrayerNotificationHelper.stopActiveAlarmSound(
+                context = context,
+                notificationId = notificationId,
+                cancelNotification = false
+            )
+            if (!wasServicePlaying && notificationId > 0) {
+                runCatching {
+                    val stoppedNotif = PrayerNotificationHelper.buildPrayerNotification(
+                        context = context.applicationContext,
+                        prayerName = prayerName,
+                        prayerArabic = prayerArabic,
+                        reminderMin = reminderMin,
+                        notificationId = notificationId,
+                        vibrateEnabled = false,
+                        isPlayingAzan = false,
+                        silentChannelSound = true
+                    )
+                    androidx.core.app.NotificationManagerCompat.from(context.applicationContext)
+                        .notify(notificationId, stoppedNotif)
+                }
+            }
+            return
+        }
+
         if (action == PrayerNotificationHelper.ACTION_DISMISS_ALARM) {
-            PrayerNotificationHelper.stopActiveAlarmSound(context, notificationId)
+            PrayerNotificationHelper.stopActiveAlarmSound(
+                context = context,
+                notificationId = notificationId,
+                cancelNotification = true
+            )
             NotificationDeliveryGate.onNotificationReadOrDismissed(context.applicationContext, notificationId)
             return
         }
@@ -91,7 +124,7 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
             val vibrateEnabled = intent.getBooleanExtra(PrayerNotificationHelper.EXTRA_VIBRATE_ENABLED, true)
             val alarmModeName = intent.getStringExtra(PrayerNotificationHelper.EXTRA_ALARM_MODE).orEmpty()
             val alarmMode = runCatching { PrayerAlarmMode.valueOf(alarmModeName) }
-                .getOrDefault(PrayerAlarmMode.NOTIFICATION_ONLY)
+                .getOrDefault(PrayerAlarmMode.ADHAN_ALARM)
             val customAdhanUri = intent.getStringExtra(PrayerNotificationHelper.EXTRA_CUSTOM_ADHAN_URI).orEmpty()
 
             if (PrayerNotificationHelper.markPrayerDeliveredIfNew(appContext, deliveryKey)) {

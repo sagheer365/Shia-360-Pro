@@ -8,8 +8,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -1627,6 +1632,23 @@ private fun SolarArcTracker(
     val rightTimeOnly = summary.arcRightTimeOnly.ifBlank { summary.sunsetTimeOnly }
     val rightPeriod = if (summary.arcRightTimeOnly.isNotBlank()) summary.arcRightAmPm else summary.sunsetAmPm
 
+    val showShahabESaqib = isDark && !isDayMode
+    val meteorCyclePhase: Float = if (showShahabESaqib) {
+        val meteorTransition = rememberInfiniteTransition(label = "shahab_e_saqib_transition")
+        val phase by meteorTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 5200, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "shahab_e_saqib_phase"
+        )
+        phase
+    } else {
+        0f
+    }
+
     val arcDescription = if (isDayMode) {
         "Day Mode Sun Arc from $leftTimeOnly $leftPeriod Sunrise to $rightTimeOnly $rightPeriod Sunset"
     } else {
@@ -1654,6 +1676,147 @@ private fun SolarArcTracker(
 
             val arcTopLeft = Offset(centerX - arcRadius, arcCenterY - arcRadius)
             val arcSize = Size(effectiveDiameter, effectiveDiameter)
+
+            // Dark mode nighttime: subtle stars + Shahab-e-Saqib (shooting stars) gliding BEHIND the arc
+            if (showShahabESaqib) {
+                clipRect(left = 0f, top = 0f, right = size.width, bottom = baselineY) {
+                    val twinkle1 = 0.35f + 0.45f * kotlin.math.abs(sin(meteorCyclePhase * 2f * Math.PI).toFloat())
+                    val twinkle2 = 0.30f + 0.50f * kotlin.math.abs(cos(meteorCyclePhase * 2f * Math.PI + 1.1f).toFloat())
+                    val ambientStars = listOf(
+                        Triple(0.16f, 0.24f, 1.1f),
+                        Triple(0.28f, 0.14f, 1.35f),
+                        Triple(0.42f, 0.28f, 0.95f),
+                        Triple(0.58f, 0.12f, 1.25f),
+                        Triple(0.71f, 0.22f, 1.05f),
+                        Triple(0.84f, 0.17f, 1.3f),
+                        Triple(0.23f, 0.48f, 0.9f),
+                        Triple(0.77f, 0.46f, 0.95f),
+                        Triple(0.50f, 0.38f, 1.0f),
+                        Triple(0.35f, 0.42f, 0.85f),
+                        Triple(0.65f, 0.39f, 0.9f)
+                    )
+                    ambientStars.forEachIndexed { idx, (xf, yf, rDp) ->
+                        val alpha = if (idx % 2 == 0) twinkle1 else twinkle2
+                        drawCircle(
+                            color = Color(0xFFEAF2FF).copy(alpha = (alpha * 0.55f).coerceIn(0f, 1f)),
+                            radius = rDp.dp.toPx(),
+                            center = Offset(size.width * xf, baselineY * yf)
+                        )
+                    }
+
+                    fun drawShootingStar(
+                        phase: Float,
+                        windowStart: Float,
+                        windowEnd: Float,
+                        startXFrac: Float,
+                        startYFrac: Float,
+                        endXFrac: Float,
+                        endYFrac: Float,
+                        tailLengthDp: Float,
+                        headRadiusDp: Float
+                    ) {
+                        if (phase < windowStart || phase > windowEnd) return
+                        val localT = ((phase - windowStart) / (windowEnd - windowStart)).coerceIn(0f, 1f)
+                        val alpha = when {
+                            localT < 0.18f -> localT / 0.18f
+                            localT > 0.72f -> (1f - localT) / 0.28f
+                            else -> 1f
+                        }.coerceIn(0f, 1f)
+
+                        val startPt = Offset(size.width * startXFrac, baselineY * startYFrac)
+                        val endPt = Offset(size.width * endXFrac, baselineY * endYFrac)
+                        val headX = startPt.x + (endPt.x - startPt.x) * localT
+                        val headY = startPt.y + (endPt.y - startPt.y) * localT
+                        val head = Offset(headX, headY)
+
+                        val dx = endPt.x - startPt.x
+                        val dy = endPt.y - startPt.y
+                        val dist = kotlin.math.hypot(dx.toDouble(), dy.toDouble()).toFloat().coerceAtLeast(1f)
+                        val tailLen = tailLengthDp.dp.toPx() * (0.45f + 0.55f * (1f - kotlin.math.abs(localT - 0.5f) * 1.4f).coerceIn(0f, 1f))
+                        val tail = Offset(
+                            x = head.x - (dx / dist) * tailLen,
+                            y = head.y - (dy / dist) * tailLen
+                        )
+
+                        // Soft outer glow trail
+                        drawLine(
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color(0xFF7EC8FF).copy(alpha = 0.28f * alpha),
+                                    Color(0xFFFFF4D2).copy(alpha = 0.58f * alpha)
+                                ),
+                                start = tail,
+                                end = head
+                            ),
+                            start = tail,
+                            end = head,
+                            strokeWidth = 4.2.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                        // Crisp bright meteor streak
+                        drawLine(
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    Color(0xFFD6EEFF).copy(alpha = 0.55f * alpha),
+                                    Color.White.copy(alpha = 0.96f * alpha)
+                                ),
+                                start = tail,
+                                end = head
+                            ),
+                            start = tail,
+                            end = head,
+                            strokeWidth = 1.7.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                        // Luminous head halo + pinpoint core
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.95f * alpha),
+                                    Color(0xFFFFE59E).copy(alpha = 0.55f * alpha),
+                                    Color.Transparent
+                                ),
+                                center = head,
+                                radius = headRadiusDp.dp.toPx() * 3.4f
+                            ),
+                            radius = headRadiusDp.dp.toPx() * 3.4f,
+                            center = head
+                        )
+                        drawCircle(
+                            color = Color.White.copy(alpha = alpha),
+                            radius = headRadiusDp.dp.toPx(),
+                            center = head
+                        )
+                    }
+
+                    // Streak 1: Upper right to lower left across the night sky dome
+                    drawShootingStar(
+                        phase = meteorCyclePhase,
+                        windowStart = 0.06f,
+                        windowEnd = 0.40f,
+                        startXFrac = 0.88f,
+                        startYFrac = 0.07f,
+                        endXFrac = 0.24f,
+                        endYFrac = 0.56f,
+                        tailLengthDp = 76f,
+                        headRadiusDp = 2.0f
+                    )
+                    // Streak 2: Upper center-left gliding gracefully diagonally
+                    drawShootingStar(
+                        phase = meteorCyclePhase,
+                        windowStart = 0.52f,
+                        windowEnd = 0.84f,
+                        startXFrac = 0.72f,
+                        startYFrac = 0.03f,
+                        endXFrac = 0.14f,
+                        endYFrac = 0.46f,
+                        tailLengthDp = 62f,
+                        headRadiusDp = 1.6f
+                    )
+                }
+            }
 
             val arcGradientBrush = Brush.horizontalGradient(
                 colors = listOf(

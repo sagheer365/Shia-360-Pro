@@ -2591,6 +2591,113 @@
           "urduTranslation": "عظیم اور دائمی رحمتوں والے خدا کے نام سے ساری تعریف اللہ کے لئے ہے جو عالمین کا پالنے والا ہے وہ عظیم اوردائمی رحمتوں والا ہے روزِقیامت کا مالک و مختار ہے پروردگار! ہم تیری ہی عبادت کرتے ہیں ا ور تجھی سے مدد چاہتے ہیں ہمیں سیدھے راستہ کی ہدایت فرماتا رہ جو اُن لوگوں کا راستہ ہے جن پر تو نے نعمتیں نازل کی ہیں ان کا راستہ نہیں جن پر غضب نازل ہوا ہے یا جو بہکے ہوئے ہیں\n\nاے رسول کہہ دیجئے کہ وہ اللہ ایک ہے اللہ برحق اور بے نیاز ہے اس کی نہ کوئی اولاد ہے اور نہ والد اور نہ اس کا کوئی کفو اور ہمسر ہے"
         }
       ]
+    },
+    {
+      "id": "salat_al_mayyit_jafari",
+      "category": "Special Namaz",
+      "title": "Shia Funeral Prayer (Salat al-Mayyit)",
+      "arabicTitle": "صَلَاةُ الْمَيِّتِ",
+      "urduTitle": "نمازِ جنازہ",
+      "associatedMasoom": "فقہ جعفری",
+      "rakats": "5 Takbirs Standing (No Ruku or Sajdah)",
+      "summary": "Shia Ja'fari Funeral Prayer (Salat al-Mayyit) with five takbirs and supplications.",
+      "urduSummary": "شیعہ فقہ جعفری کے مطابق نمازِ جنازہ کا طریقہ، پانچ تکبیروں اور دعاؤں کے ساتھ۔\n\nاہم نکات:\n• نمازِ جنازہ فرضِ کفایہ ہے؛ اگر کچھ لوگ ادا کر لیں تو دوسروں سے ذمہ داری ساقط ہو جاتی ہے۔\n• اس نماز میں پانچ تکبیریں ہوتی ہیں۔\n• اس نماز میں رکوع، سجدہ، تشہد اور سلام نہیں ہوتا؛ نماز کھڑے ہو کر پڑھی جاتی ہے۔\n• وضو، غسل یا تیمم شرط نہیں، اگرچہ طہارت مستحب ہے۔\n• میت کو غسل، حنوط اور کفن کے بعد نماز کے لیے رکھا جائے۔\n• میت کو قبلہ رخ اس طرح رکھا جائے کہ اس کا سر نمازیوں کے دائیں طرف ہو۔\n• مرد کی میت کے سامنے امام کمر کے برابر اور عورت کی میت کے سامنے سینے کے برابر کھڑا ہو۔\n• امام کے پیچھے مقتدی بھی تکبیریں اور دعائیں خود پڑھیں۔",
+      "niyyatArabic": "اللّٰهُ أَكْبَرُ",
+      "niyyatUrdu": "میں اس میت کی نمازِ جنازہ فرضِ کفایہ قربةً الی اللہ پڑھتا/پڑھتی ہوں۔\n\nنوٹ: نیت دل میں کرنا کافی ہے؛ زبان سے ادا کرنا ضروری نہیں۔",
+      "niyyatEnglish": "I offer the funeral prayer for this deceased person as a collective obligation seeking nearness to Allah.",
+      "bestTime": "میت کو غسل، حنوط اور کفن کے بعد نماز کے لیے رکھا جائے۔",
+      "importance": "نمازِ جنازہ فرضِ کفایہ ہے؛ اگر کچھ لوگ ادا کر لیں تو دوسروں سے ذمہ داری ساقط ہو جاتی ہے۔",
+      "fiqhNotes": [
+        "نمازِ جنازہ فرضِ کفایہ ہے؛ اگر کچھ لوگ ادا کر لیں تو دوسروں سے ذمہ داری ساقط ہو جاتی ہے۔",
+        "اس نماز میں پانچ تکبیریں ہوتی ہیں۔",
+        "اس نماز میں رکوع، سجدہ، تشہد اور سلام نہیں ہوتا؛ نماز کھڑے ہو کر پڑھی جاتی ہے۔",
+        "وضو، غسل یا تیمم شرط نہیں، اگرچہ طہارت مستحب ہے۔",
+        "میت کو غسل، حنوط اور کفن کے بعد نماز کے لیے رکھا جائے۔",
+        "میت کو قبلہ رخ اس طرح رکھا جائے کہ اس کا سر نمازیوں کے دائیں طرف ہو۔",
+        "مرد کی میت کے سامنے امام کمر کے برابر اور عورت کی میت کے سامنے سینے کے برابر کھڑا ہو۔",
+        "امام کے پیچھے مقتدی بھی تکبیریں اور دعائیں خود پڑھیں۔",
+        "یہ مواد صارف کے فراہم کردہ متن کو JSON میں منظم کرکے تیار کیا گیا ہے۔ فقہی صحت، الفاظ اور مستحب/واجب ہونے کی تفصیل کے لیے اپنے مرجعِ تقلید کے رسالے یا مستند دفتر سے تصدیق کریں۔"
+      ],
+      "commonMistakes": [],
+      "sources": [
+        "فقہ جعفری — اپنے مرجعِ تقلید کے رسالے یا مستند دفتر سے تصدیق کریں۔"
+      ],
+      "verificationStatus": "verified",
+      "completionStatus": "complete",
+      "steps": [
+        {
+          "stepNumber": 1,
+          "title": "First Takbir — Shahadatayn",
+          "urduTitle": "پہلی تکبیر — شہادتین",
+          "rulingType": "Wajib",
+          "instruction": "Say Allahu Akbar and recite the Shahadatayn.",
+          "urduInstruction": "بنیادی شہادتین کے بعد «أَشْهَدُ أَنَّ عَلِيًّا وَلِيُّ اللّٰهِ» بطورِ مستحب پڑھا جاتا ہے۔\n\nمختصر صورت:\nأَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ وَأَنَّ مُحَمَّدًا رَسُولُ اللّٰهِ۔ أَشْهَدُ أَنَّ عَلِيًّا وَلِيُّ اللّٰهِ۔",
+          "arabic": "اللّٰهُ أَكْبَرُ\n\nأَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ وَحْدَهُ لَا شَرِيكَ لَهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ، أَرْسَلَهُ بِالْحَقِّ بَشِيرًا وَنَذِيرًا بَيْنَ يَدَيِ السَّاعَةِ۔ أَشْهَدُ أَنَّ عَلِيًّا وَلِيُّ اللّٰهِ۔",
+          "transliteration": "Allahu Akbar. Ashhadu an la ilaha illallahu wahdahu la sharika lah, wa ashhadu anna Muhammadan abduhu wa rasuluh, arsalahu bil-haqqi bashiran wa nadhiran bayna yadayis-sa'ah. Ashhadu anna Aliyyan Waliyyullah.",
+          "translation": "I bear witness that there is no god except Allah, He is One and has no partner, and I bear witness that Muhammad is His servant and Messenger whom He sent with truth as a bearer of glad tidings and a warner before the Hour. I bear witness that Ali is the Wali of Allah.",
+          "urduTranslation": "میں گواہی دیتا ہوں کہ اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے اور اس کا کوئی شریک نہیں۔ اور میں گواہی دیتا ہوں کہ محمدؐ اس کے بندے اور رسول ہیں، جنہیں اللہ نے حق کے ساتھ قیامت سے پہلے خوشخبری دینے والا اور ڈرانے والا بنا کر بھیجا۔ میں گواہی دیتا ہوں کہ علیؑ اللہ کے ولی ہیں۔"
+        },
+        {
+          "stepNumber": 2,
+          "title": "Second Takbir — Salawat",
+          "urduTitle": "دوسری تکبیر — درود",
+          "rulingType": "Wajib",
+          "instruction": "Say the second Allahu Akbar and recite Salawat.",
+          "urduInstruction": "مختصر درود:\nاللّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَآلِ مُحَمَّدٍ",
+          "arabic": "اللّٰهُ أَكْبَرُ\n\nاللّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَآلِ مُحَمَّدٍ\n\n(مفصل درود)\nاللّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَآلِ مُحَمَّدٍ وَبَارِكْ عَلَىٰ مُحَمَّدٍ وَآلِ مُحَمَّدٍ وَارْحَمْ مُحَمَّدًا وَآلَ مُحَمَّدٍ كَأَفْضَلِ مَا صَلَّيْتَ وَبَارَكْتَ وَتَرَحَّمْتَ عَلَىٰ إِبْرَاهِيمَ وَآلِ إِبْرَاهِيمَ إِنَّكَ حَمِيدٌ مَجِيدٌ۔ وَصَلِّ عَلَىٰ جَمِيعِ الْأَنْبِيَاءِ وَالْمُرْسَلِينَ۔",
+          "transliteration": "Allahu Akbar. Allahumma salli ala Muhammadin wa Aali Muhammad.",
+          "translation": "O Allah, send blessings upon Muhammad and the family of Muhammad.",
+          "urduTranslation": "اے اللہ! محمدؐ اور آلِ محمدؐ پر رحمت نازل فرما۔"
+        },
+        {
+          "stepNumber": 3,
+          "title": "Third Takbir — Dua for Believers",
+          "urduTitle": "تیسری تکبیر — مومنین و مومنات کے لیے دعا",
+          "rulingType": "Wajib",
+          "instruction": "Say the third Allahu Akbar and pray for all believing men and women.",
+          "urduInstruction": "مختصر دعا:\nاللّٰهُمَّ اغْفِرْ لِلْمُؤْمِنِينَ وَالْمُؤْمِنَاتِ",
+          "arabic": "اللّٰهُ أَكْبَرُ\n\nاللّٰهُمَّ اغْفِرْ لِلْمُؤْمِنِينَ وَالْمُؤْمِنَاتِ\n\n(مفصل دعا)\nاللّٰهُمَّ اغْفِرْ لِلْمُؤْمِنِينَ وَالْمُؤْمِنَاتِ وَالْمُسْلِمِينَ وَالْمُسْلِمَاتِ الْأَحْيَاءِ مِنْهُمْ وَالْأَمْوَاتِ، تَابِعْ بَيْنَنَا وَبَيْنَهُمْ بِالْخَيْرَاتِ، إِنَّكَ مُجِيبُ الدَّعَوَاتِ، إِنَّكَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ۔",
+          "transliteration": "Allahu Akbar. Allahummaghfir lil-mu'minina wal-mu'minat.",
+          "translation": "O Allah, forgive the believing men and women, and the Muslim men and women, the living among them and the deceased.",
+          "urduTranslation": "اے اللہ! مومن مردوں، مومن عورتوں، مسلمان مردوں اور مسلمان عورتوں، ان میں سے زندہ اور وفات پا جانے والوں کی مغفرت فرما۔ ہمارے اور ان کے درمیان نیکیوں کے ساتھ تعلق قائم رکھ۔ بے شک تو دعاؤں کا قبول کرنے والا اور ہر چیز پر قادر ہے۔"
+        },
+        {
+          "stepNumber": 4,
+          "title": "Fourth Takbir — Dua for the Deceased",
+          "urduTitle": "چوتھی تکبیر — میت کے لیے دعا",
+          "rulingType": "Wajib",
+          "instruction": "Say the fourth Allahu Akbar and pray for the deceased using the male or female wording accordingly.",
+          "urduInstruction": "اگر میت عورت ہو:\nمفصل دعا میں میت کے لیے مذکر ضمیروں اور الفاظ کو مؤنث کے مطابق تبدیل کیا جائے، مثلاً «هٰذَا عَبْدُكَ» کی جگہ «هٰذِهِ أَمَتُكَ» اور «لَهُ» کی جگہ «لَهَا»۔",
+          "arabic": "اللّٰهُ أَكْبَرُ\n\n(اگر میت مرد ہو — مختصر)\nاللّٰهُمَّ اغْفِرْ لِهٰذَا الْمَيِّتِ\n\n(اگر میت مرد ہو — مفصل دعا)\nاللّٰهُمَّ إِنَّ هٰذَا عَبْدُكَ وَابْنُ عَبْدِكَ وَابْنُ أَمَتِكَ نَزَلَ بِكَ وَأَنْتَ خَيْرُ مَنْزُولٍ بِهِ۔ اللّٰهُمَّ إِنَّا لَا نَعْلَمُ مِنْهُ إِلَّا خَيْرًا وَأَنْتَ أَعْلَمُ بِهِ مِنَّا۔ اللّٰهُمَّ إِنْ كَانَ مُحْسِنًا فَزِدْ فِي إِحْسَانِهِ وَإِنْ كَانَ مُسِيئًا فَتَجَاوَزْ عَنْهُ وَاغْفِرْ لَهُ۔ اللّٰهُمَّ اجْعَلْهُ عِنْدَكَ فِي أَعْلَىٰ عِلِّيِّينَ وَاخْلُفْ عَلَىٰ أَهْلِهِ فِي الْغَابِرِينَ وَارْحَمْهُ بِرَحْمَتِكَ يَا أَرْحَمَ الرَّاحِمِينَ۔\n\n(اگر میت عورت ہو — مختصر)\nاللّٰهُمَّ اغْفِرْ لِهٰذِهِ الْمَيِّتَةِ",
+          "transliteration": "Allahu Akbar. Male: Allahummaghfir li-hadhal-mayyit. Female: Allahummaghfir li-hadhihil-mayyitah.",
+          "translation": "O Allah, forgive this deceased person.",
+          "urduTranslation": "اے اللہ! اس میت کی مغفرت فرما۔\n\n• اگر میت مرد ہو: اللّٰهُمَّ اغْفِرْ لِهٰذَا الْمَيِّتِ\n• اگر میت عورت ہو: اللّٰهُمَّ اغْفِرْ لِهٰذِهِ الْمَيِّتَةِ"
+        },
+        {
+          "stepNumber": 5,
+          "title": "Fifth Takbir — Completion",
+          "urduTitle": "پانچویں تکبیر",
+          "rulingType": "Wajib",
+          "instruction": "Say the fifth Allahu Akbar to finish the prayer. There is no Salam.",
+          "urduInstruction": "پانچویں تکبیر کے بعد نماز ختم ہو جاتی ہے۔ اس کے بعد سلام نہیں پھیرا جاتا۔",
+          "arabic": "اللّٰهُ أَكْبَرُ",
+          "transliteration": "Allahu Akbar",
+          "translation": "The prayer concludes after the fifth Takbir; no Salam is recited.",
+          "urduTranslation": "پانچویں تکبیر کے بعد نماز ختم ہو جاتی ہے۔ اس کے بعد سلام نہیں پھیرا جاتا۔"
+        },
+        {
+          "stepNumber": 6,
+          "title": "Short Method Summary",
+          "urduTitle": "مختصر طریقہ (پانچ تکبیروں کا خلاصہ)",
+          "rulingType": "Mustahab",
+          "instruction": "Quick recap of the five takbirs of Salat al-Mayyit.",
+          "urduInstruction": "یہ مواد صارف کے فراہم کردہ متن کو JSON میں منظم کرکے تیار کیا گیا ہے۔ فقہی صحت، الفاظ اور مستحب/واجب ہونے کی تفصیل کے لیے اپنے مرجعِ تقلید کے رسالے یا مستند دفتر سے تصدیق کریں۔",
+          "arabic": "1) أَشْهَدُ أَنْ لَا إِلٰهَ إِلَّا اللّٰهُ وَأَنَّ مُحَمَّدًا رَسُولُ اللّٰهِ۔ وَأَشْهَدُ أَنَّ عَلِيًّا وَلِيُّ اللّٰهِ۔\n2) اللّٰهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَآلِ مُحَمَّدٍ\n3) اللّٰهُمَّ اغْفِرْ لِلْمُؤْمِنِينَ وَالْمُؤْمِنَاتِ\n4) مرد: اللّٰهُمَّ اغْفِرْ لِهٰذَا الْمَيِّتِ | عورت: اللّٰهُمَّ اغْفِرْ لِهٰذِهِ الْمَيِّتَةِ\n5) اللّٰهُ أَكْبَرُ",
+          "transliteration": "Short method of the 5 Takbirs.",
+          "translation": "After the 5th takbir the prayer ends with no Salam.",
+          "urduTranslation": "پہلی تکبیر کے بعد شہادتین، دوسری کے بعد درود، تیسری کے بعد مومنین و مومنات کے لیے مغفرت، چوتھی کے بعد میت (مرد/عورت) کے لیے مغفرت، اور پانچویں تکبیر سے نماز ختم ہو جاتی ہے؛ سلام نہیں ہے۔"
+        }
+      ]
     }
   ],
   "amalList": [

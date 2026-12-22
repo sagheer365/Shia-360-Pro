@@ -144,6 +144,8 @@ class UserPreferencesRepository(private val context: Context) {
         val EVENT_NOTIFY_7_DAYS = booleanPreferencesKey("event_notify_7_days")
         val EVENT_NOTIFICATION_LANG = stringPreferencesKey("event_notification_lang")
         val DELIVERED_EVENT_KEYS = stringSetPreferencesKey("delivered_event_keys")
+        val MASUMEEN_EVENTS_AUTO_ON_V1 = booleanPreferencesKey("masumeen_events_auto_on_v1")
+        val DEFAULT_AZAN_ALARM_V1 = booleanPreferencesKey("default_azan_alarm_v1")
     }
 
     val userPreferencesFlow: Flow<UserPreferences> = context.noorDataStore.data
@@ -164,9 +166,9 @@ class UserPreferencesRepository(private val context: Context) {
         val jafariMethod = runCatching { JafariCalculationMethod.valueOf(jafariStr) }
             .getOrDefault(JafariCalculationMethod.LEVA_QUM)
 
-        val alarmModeStr = prefs[Keys.ALARM_MODE] ?: PrayerAlarmMode.NOTIFICATION_ONLY.name
+        val alarmModeStr = prefs[Keys.ALARM_MODE] ?: PrayerAlarmMode.ADHAN_ALARM.name
         val alarmMode = runCatching { PrayerAlarmMode.valueOf(alarmModeStr) }
-            .getOrDefault(PrayerAlarmMode.NOTIFICATION_ONLY)
+            .getOrDefault(PrayerAlarmMode.ADHAN_ALARM)
 
         val urduSize = (prefs[Keys.URDU_FONT_SIZE] ?: 16f).coerceIn(8f, 54f)
         val englishSize = (prefs[Keys.ENGLISH_FONT_SIZE] ?: urduSize).coerceIn(8f, 54f)
@@ -647,6 +649,29 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setShahadatNotificationsEnabled(enabled: Boolean) {
         context.noorDataStore.edit { it[Keys.SHAHADAT_NOTIFICATIONS] = enabled }
+    }
+
+    suspend fun ensureMasumeenEventsAutoEnabled() {
+        context.noorDataStore.edit { prefs ->
+            if (prefs[Keys.MASUMEEN_EVENTS_AUTO_ON_V1] != true) {
+                prefs[Keys.ISLAMIC_EVENTS_NOTIFICATION] = true
+                prefs[Keys.WILADAT_NOTIFICATIONS] = true
+                prefs[Keys.SHAHADAT_NOTIFICATIONS] = true
+                prefs[Keys.MASUMEEN_EVENTS_AUTO_ON_V1] = true
+            }
+        }
+    }
+
+    suspend fun ensureDefaultAzanAlarmEnabled() {
+        context.noorDataStore.edit { prefs ->
+            if (prefs[Keys.DEFAULT_AZAN_ALARM_V1] != true) {
+                val currentMode = prefs[Keys.ALARM_MODE]
+                if (currentMode.isNullOrBlank() || currentMode == PrayerAlarmMode.NOTIFICATION_ONLY.name) {
+                    prefs[Keys.ALARM_MODE] = PrayerAlarmMode.ADHAN_ALARM.name
+                }
+                prefs[Keys.DEFAULT_AZAN_ALARM_V1] = true
+            }
+        }
     }
 
     suspend fun setShuhadaKarbalaNotificationsEnabled(enabled: Boolean) {

@@ -853,6 +853,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             // Yield briefly so Frame-1 UI render and touch responsiveness have 100% CPU priority
             delay(550L)
             runPeriodicStorageMaintenance()
+            prefsRepo.ensureMasumeenEventsAutoEnabled()
+            prefsRepo.ensureDefaultAzanAlarmEnabled()
             val prefs = prefsRepo.userPreferencesFlow.first()
             if (prefs.prayerSettings.autoAstronomicalSyncEnabled) {
                 AstronomicalSyncScheduler.scheduleDailyPeriodicSync(getApplication())

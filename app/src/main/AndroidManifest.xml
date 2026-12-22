@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <queries>
         <intent>
@@ -54,11 +56,19 @@
                 <action android:name="com.example.action.DAILY_REMINDER" />
                 <action android:name="com.example.action.DAILY_WISDOM" />
                 <action android:name="com.example.action.ISLAMIC_EVENT_CHECK" />
+                <action android:name="com.example.action.STOP_ALARM" />
                 <action android:name="com.example.action.DISMISS_ALARM" />
                 <action android:name="com.example.action.NOTIFICATION_DISMISSED" />
                 <action android:name="com.example.action.SEARCH_NOT_WANTED" />
             </intent-filter>
         </receiver>
+
+        <service
+            android:name=".notifications.AzanAlarmPlaybackService"
+            android:directBootAware="true"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <receiver
             android:name=".notifications.PrayerBootReceiver"

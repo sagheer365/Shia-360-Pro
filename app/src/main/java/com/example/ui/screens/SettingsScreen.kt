@@ -119,6 +119,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.R
 import com.example.astronomy.AstronomicalCalculator
 import com.example.audio.OfflineMisharyReciter
 import com.example.audio.TtsVoiceGender
@@ -128,6 +129,7 @@ import com.example.data.model.PageTransitionStyle
 import com.example.data.model.PrayerAlarmMode
 import com.example.data.model.PrayerKey
 import com.example.data.model.QuranTafsirSelection
+import com.example.notifications.AzanAlarmPlaybackService
 import com.example.data.model.ThemeMode
 import com.example.notifications.DeviceLocationHelper
 import com.example.notifications.PrayerNotificationHelper
@@ -455,6 +457,9 @@ fun SettingsScreen(
         }
     }
 
+    val isAlarmPlaying by AzanAlarmPlaybackService.isPlayingState.collectAsStateWithLifecycle()
+    val activeAlarmNotifId by AzanAlarmPlaybackService.activeNotificationIdState.collectAsStateWithLifecycle()
+
     val adhanAudioPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -465,10 +470,17 @@ fun SettingsScreen(
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             }
-            val fileName = resolveAudioFileName(context, uri.toString())
-            onSetCustomAdhanUri(uri.toString(), fileName)
-            onSetAlarmMode(PrayerAlarmMode.CUSTOM_SOUND)
-            Toast.makeText(context, "منتخب شدہ آڈیو محفوظ ہو گئی: $fileName", Toast.LENGTH_SHORT).show()
+            val readable = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { true } ?: false
+            }.getOrDefault(false)
+            if (readable) {
+                val fileName = resolveAudioFileName(context, uri.toString())
+                onSetCustomAdhanUri(uri.toString(), fileName)
+                onSetAlarmMode(PrayerAlarmMode.CUSTOM_SOUND)
+                Toast.makeText(context, "منتخب شدہ آڈیو محفوظ ہو گئی: $fileName", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, "آڈیو فائل نہیں کھل سکی۔ ڈیفالٹ اذان استعمال ہوگی۔", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -1331,7 +1343,7 @@ fun SettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (resolvedFileName.isNotBlank()) "Audio: $resolvedFileName" else "Audio: Default System Sound",
+                                    text = if (resolvedFileName.isNotBlank()) "Audio: $resolvedFileName" else "Audio: Default Azan (1m 48s Built-in)",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -1395,22 +1407,17 @@ fun SettingsScreen(
                                             previewMediaPlayer = null
                                             isPreviewPlaying = false
                                         } else {
-                                            try {
-                                                val targetUri = if (prayerSettings.customAdhanUri.isNotBlank()) {
-                                                    Uri.parse(prayerSettings.customAdhanUri)
-                                                } else {
-                                                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                                                        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                                                }
-                                                if (targetUri != null) {
+                                            val audioAttrs = AudioAttributes.Builder()
+                                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                                                .setUsage(AudioAttributes.USAGE_ALARM)
+                                                .build()
+                                            var started = false
+                                            if (prayerSettings.customAdhanUri.isNotBlank()) {
+                                                started = runCatching {
                                                     val mp = MediaPlayer().apply {
-                                                        setDataSource(context, targetUri)
-                                                        setAudioAttributes(
-                                                            AudioAttributes.Builder()
-                                                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                                                                .setUsage(AudioAttributes.USAGE_ALARM)
-                                                                .build()
-                                                        )
+                                                        setDataSource(context, Uri.parse(prayerSettings.customAdhanUri))
+                                                        setAudioAttributes(audioAttrs)
+                                                        isLooping = false
                                                         setOnCompletionListener {
                                                             isPreviewPlaying = false
                                                             previewMediaPlayer = null
@@ -1424,12 +1431,34 @@ fun SettingsScreen(
                                                         start()
                                                     }
                                                     previewMediaPlayer = mp
-                                                    isPreviewPlaying = true
-                                                }
-                                            } catch (_: Exception) {
-                                                isPreviewPlaying = false
-                                                previewMediaPlayer = null
+                                                    true
+                                                }.getOrDefault(false)
                                             }
+                                            if (!started) {
+                                                started = runCatching {
+                                                    val mp = MediaPlayer().apply {
+                                                        context.resources.openRawResourceFd(R.raw.azan_alarm).use { afd ->
+                                                            setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                                                        }
+                                                        setAudioAttributes(audioAttrs)
+                                                        isLooping = false
+                                                        setOnCompletionListener {
+                                                            isPreviewPlaying = false
+                                                            previewMediaPlayer = null
+                                                        }
+                                                        setOnErrorListener { _, _, _ ->
+                                                            isPreviewPlaying = false
+                                                            previewMediaPlayer = null
+                                                            true
+                                                        }
+                                                        prepare()
+                                                        start()
+                                                    }
+                                                    previewMediaPlayer = mp
+                                                    true
+                                                }.getOrDefault(false)
+                                            }
+                                            isPreviewPlaying = started
                                         }
                                     },
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
@@ -1446,6 +1475,70 @@ fun SettingsScreen(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(if (isPreviewPlaying) "Stop" else "Preview", fontSize = 11.sp)
+                                }
+                            }
+
+                            if (isAlarmPlaying) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            PrayerNotificationHelper.stopActiveAlarmSound(
+                                                context = context,
+                                                notificationId = activeAlarmNotifId,
+                                                cancelNotification = false
+                                            )
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(32.dp)
+                                            .testTag("stop_active_azan_button")
+                                    ) {
+                                        Text("Stop Azan", fontSize = 11.sp, color = Color.White)
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            PrayerNotificationHelper.stopActiveAlarmSound(
+                                                context = context,
+                                                notificationId = activeAlarmNotifId,
+                                                cancelNotification = true
+                                            )
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(32.dp)
+                                            .testTag("dismiss_active_azan_button")
+                                    ) {
+                                        Text("Dismiss Alarm", fontSize = 11.sp)
+                                    }
+                                }
+                            }
+
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                                !PrayerNotificationHelper.canScheduleExactAlarms(context)
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        runCatching {
+                                            val exactIntent = Intent(
+                                                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                                Uri.parse("package:${context.packageName}")
+                                            )
+                                            context.startActivity(exactIntent)
+                                        }
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(32.dp)
+                                        .testTag("allow_exact_alarms_button")
+                                ) {
+                                    Text("Allow Exact Alarms Permission", fontSize = 11.sp)
                                 }
                             }
                         }

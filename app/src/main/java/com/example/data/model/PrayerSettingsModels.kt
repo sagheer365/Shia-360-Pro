@@ -117,7 +117,7 @@ data class PrayerNotificationSettings(
     val reminderMinutesBefore: Int = 0, // 0, 5, 10, 15, 30
     val soundEnabled: Boolean = true,
     val vibrateEnabled: Boolean = true,
-    val alarmMode: PrayerAlarmMode = PrayerAlarmMode.NOTIFICATION_ONLY,
+    val alarmMode: PrayerAlarmMode = PrayerAlarmMode.ADHAN_ALARM,
     val customAdhanUri: String = "",
     val customAdhanTitle: String = "",
 

@@ -747,6 +747,7 @@ fun NoorAlHudaApp(
                                         onAdjustFont = { viewModel.adjustArabicFontSize(it) },
                                         onSetArabicFontSize = { viewModel.setArabicFontSize(it) },
                                         onSetUrduFontSize = { viewModel.setUrduFontSize(it) },
+                                        onSetEnglishFontSize = { viewModel.setEnglishFontSize(it) },
                                         onSetThemeMode = { viewModel.setThemeMode(it) },
                                         onToggleUrdu = { viewModel.setShowUrdu(it) },
                                         onToggleTransliteration = { viewModel.setShowTransliteration(it) },

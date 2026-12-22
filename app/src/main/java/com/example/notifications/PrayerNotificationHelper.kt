@@ -9,10 +9,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.media.Ringtone
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -40,6 +42,7 @@ object PrayerNotificationHelper {
     const val ACTION_DAILY_REMINDER = "com.example.action.DAILY_REMINDER"
     const val ACTION_DAILY_WISDOM = "com.example.action.DAILY_WISDOM"
     const val ACTION_ISLAMIC_EVENT_CHECK = "com.example.action.ISLAMIC_EVENT_CHECK"
+    const val ACTION_STOP_ALARM = "com.example.action.STOP_ALARM"
     const val ACTION_DISMISS_ALARM = "com.example.action.DISMISS_ALARM"
     const val ACTION_NOTIFICATION_DISMISSED = "com.example.action.NOTIFICATION_DISMISSED"
     const val ACTION_SEARCH_NOT_WANTED = "com.example.action.SEARCH_NOT_WANTED"
@@ -74,6 +77,7 @@ object PrayerNotificationHelper {
     private const val RLM = "\u200F"
 
     private var activeRingtone: Ringtone? = null
+    private var activeMediaPlayer: MediaPlayer? = null
     private val deliveredPrayerKeysMemory = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     fun createNotificationChannel(context: Context) {
@@ -331,14 +335,30 @@ object PrayerNotificationHelper {
         }
     }
 
-    fun stopActiveAlarmSound(context: Context, notificationId: Int = -1) {
+    fun stopActiveAlarmSound(
+        context: Context,
+        notificationId: Int = -1,
+        cancelNotification: Boolean = true
+    ) {
+        AzanAlarmPlaybackService.stopPlayback(
+            context = context.applicationContext,
+            notificationId = notificationId,
+            cancelNotification = cancelNotification
+        )
+        runCatching {
+            activeMediaPlayer?.setOnCompletionListener(null)
+            activeMediaPlayer?.setOnErrorListener(null)
+            if (activeMediaPlayer?.isPlaying == true) activeMediaPlayer?.stop()
+            activeMediaPlayer?.release()
+        }
+        activeMediaPlayer = null
         runCatching {
             activeRingtone?.let {
                 if (it.isPlaying) it.stop()
             }
             activeRingtone = null
         }
-        if (notificationId > 0) {
+        if (cancelNotification && notificationId > 0) {
             runCatching {
                 NotificationManagerCompat.from(context).cancel(notificationId)
             }
@@ -1004,20 +1024,16 @@ object PrayerNotificationHelper {
         }
     }
 
-    fun showPrayerNotification(
+    internal fun buildPrayerNotification(
         context: Context,
         prayerName: String,
         prayerArabic: String,
         reminderMin: Int,
         notificationId: Int,
-        soundEnabled: Boolean = true,
-        vibrateEnabled: Boolean = true,
-        alarmMode: PrayerAlarmMode = PrayerAlarmMode.NOTIFICATION_ONLY,
-        customAdhanUri: String = ""
-    ): Boolean {
-        createNotificationChannel(context)
-        if (!areSystemNotificationsEnabled(context)) return false
-
+        vibrateEnabled: Boolean,
+        isPlayingAzan: Boolean,
+        silentChannelSound: Boolean
+    ): android.app.Notification {
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(EXTRA_OPEN_DEST, "amal_namaz")
@@ -1027,6 +1043,21 @@ object PrayerNotificationHelper {
             context,
             notificationId,
             openAppIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val stopIntent = Intent(context, PrayerNotificationReceiver::class.java).apply {
+            action = ACTION_STOP_ALARM
+            setPackage(context.packageName)
+            putExtra(EXTRA_NOTIFICATION_ID, notificationId)
+            putExtra(EXTRA_PRAYER_NAME, prayerName)
+            putExtra(EXTRA_PRAYER_ARABIC, prayerArabic)
+            putExtra(EXTRA_REMINDER_MIN, reminderMin)
+        }
+        val stopPendingIntent = PendingIntent.getBroadcast(
+            context,
+            notificationId + 2000,
+            stopIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -1050,8 +1081,6 @@ object PrayerNotificationHelper {
         }
         val body = "${RLM}حَیَّ عَلٰی خَیْرِ الْعَمَل — آؤ بہترین عمل کی طرف"
 
-        val isSilentMode = !soundEnabled || alarmMode == PrayerAlarmMode.SILENT
-
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_mosque)
             .setContentTitle(title)
@@ -1059,14 +1088,23 @@ object PrayerNotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setAutoCancel(true)
+            .setAutoCancel(!isPlayingAzan)
+            .setOngoing(isPlayingAzan)
             .setContentIntent(contentIntent)
-            .addAction(
-                android.R.drawable.ic_menu_close_clear_cancel,
-                "بند کریں",
-                dismissPendingIntent
-            )
             .setDeleteIntent(dismissPendingIntent)
+
+        if (isPlayingAzan) {
+            builder.addAction(
+                android.R.drawable.ic_media_pause,
+                "Stop",
+                stopPendingIntent
+            )
+        }
+        builder.addAction(
+            android.R.drawable.ic_menu_close_clear_cancel,
+            "Dismiss",
+            dismissPendingIntent
+        )
 
         val appliedNastaliq = NastaliqNotificationRenderer.applyNastaliqStyle(
             context = context,
@@ -1082,7 +1120,7 @@ object PrayerNotificationHelper {
             )
         }
 
-        if (isSilentMode) {
+        if (silentChannelSound) {
             builder.setSilent(true)
         }
         if (!vibrateEnabled) {
@@ -1091,50 +1129,155 @@ object PrayerNotificationHelper {
             builder.setVibrate(longArrayOf(0L, 400L, 200L, 400L))
         }
 
-        // Play Adhan / Custom Audio for Namaz alarms with safe fallback to default alarm sound
-        if (!isSilentMode && (alarmMode == PrayerAlarmMode.ADHAN_ALARM || alarmMode == PrayerAlarmMode.CUSTOM_SOUND || customAdhanUri.isNotBlank())) {
-            stopActiveAlarmSound(context)
-            var played = false
-            val alarmAudioAttrs = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
+        return builder.build()
+    }
 
-            if (customAdhanUri.isNotBlank()) {
-                runCatching {
-                    val customUri = Uri.parse(customAdhanUri)
-                    context.contentResolver.openInputStream(customUri)?.close()
-                    val ringtone = RingtoneManager.getRingtone(context.applicationContext, customUri)
-                    if (ringtone != null) {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                            ringtone.audioAttributes = alarmAudioAttrs
+    private fun playAzanFallbackInProcess(
+        context: Context,
+        customAdhanUri: String,
+        notificationId: Int,
+        prayerName: String,
+        prayerArabic: String,
+        reminderMin: Int
+    ): Boolean {
+        val appCtx = context.applicationContext
+        val audioAttrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .build()
+
+        fun startWith(configure: (MediaPlayer) -> Unit): Boolean {
+            var player: MediaPlayer? = null
+            return try {
+                player = MediaPlayer().apply {
+                    setAudioAttributes(audioAttrs)
+                    setWakeMode(appCtx, PowerManager.PARTIAL_WAKE_LOCK)
+                    isLooping = false
+                    configure(this)
+                    setOnCompletionListener {
+                        stopActiveAlarmSound(appCtx, notificationId, cancelNotification = false)
+                        runCatching {
+                            val stopped = buildPrayerNotification(
+                                context = appCtx,
+                                prayerName = prayerName,
+                                prayerArabic = prayerArabic,
+                                reminderMin = reminderMin,
+                                notificationId = notificationId,
+                                vibrateEnabled = false,
+                                isPlayingAzan = false,
+                                silentChannelSound = true
+                            )
+                            NotificationManagerCompat.from(appCtx).notify(notificationId, stopped)
                         }
-                        activeRingtone = ringtone
-                        ringtone.play()
-                        played = true
                     }
-                }
-            }
-            if (!played) {
-                runCatching {
-                    val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                    if (defaultUri != null) {
-                        val ringtone = RingtoneManager.getRingtone(context.applicationContext, defaultUri)
-                        if (ringtone != null) {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                                ringtone.audioAttributes = alarmAudioAttrs
-                            }
-                            activeRingtone = ringtone
-                            ringtone.play()
-                        }
+                    setOnErrorListener { _, _, _ ->
+                        stopActiveAlarmSound(appCtx, notificationId, cancelNotification = false)
+                        true
                     }
+                    prepare()
+                    start()
                 }
+                activeMediaPlayer = player
+                true
+            } catch (_: Exception) {
+                runCatching { player?.release() }
+                false
             }
         }
 
+        if (customAdhanUri.isNotBlank()) {
+            if (startWith { mp -> mp.setDataSource(appCtx, Uri.parse(customAdhanUri)) }) {
+                return true
+            }
+        }
+        return startWith { mp ->
+            appCtx.resources.openRawResourceFd(R.raw.azan_alarm).use { afd ->
+                mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            }
+        }
+    }
+
+    fun showPrayerNotification(
+        context: Context,
+        prayerName: String,
+        prayerArabic: String,
+        reminderMin: Int,
+        notificationId: Int,
+        soundEnabled: Boolean = true,
+        vibrateEnabled: Boolean = true,
+        alarmMode: PrayerAlarmMode = PrayerAlarmMode.ADHAN_ALARM,
+        customAdhanUri: String = ""
+    ): Boolean {
+        createNotificationChannel(context)
+        if (!areSystemNotificationsEnabled(context)) return false
+
+        val isSilentMode = !soundEnabled || alarmMode == PrayerAlarmMode.SILENT
+        val shouldPlayAzan = !isSilentMode && (
+            alarmMode == PrayerAlarmMode.ADHAN_ALARM ||
+                alarmMode == PrayerAlarmMode.CUSTOM_SOUND ||
+                customAdhanUri.isNotBlank()
+            )
+
+        if (shouldPlayAzan) {
+            stopActiveAlarmSound(context, notificationId, cancelNotification = false)
+            val serviceIntent = AzanAlarmPlaybackService.startIntent(
+                context = context.applicationContext,
+                prayerName = prayerName,
+                prayerArabic = prayerArabic,
+                reminderMin = reminderMin,
+                notificationId = notificationId,
+                vibrateEnabled = vibrateEnabled,
+                customAdhanUri = customAdhanUri
+            )
+            val serviceStarted = runCatching {
+                ContextCompat.startForegroundService(context.applicationContext, serviceIntent)
+                true
+            }.getOrDefault(false)
+
+            if (serviceStarted) {
+                return true
+            }
+
+            // Fallback if OS restricts foreground service start: play via in-process MediaPlayer
+            val startedFallback = playAzanFallbackInProcess(
+                context = context,
+                customAdhanUri = customAdhanUri,
+                notificationId = notificationId,
+                prayerName = prayerName,
+                prayerArabic = prayerArabic,
+                reminderMin = reminderMin
+            )
+            val notification = buildPrayerNotification(
+                context = context,
+                prayerName = prayerName,
+                prayerArabic = prayerArabic,
+                reminderMin = reminderMin,
+                notificationId = notificationId,
+                vibrateEnabled = vibrateEnabled,
+                isPlayingAzan = startedFallback,
+                silentChannelSound = startedFallback
+            )
+            return try {
+                NotificationManagerCompat.from(context).notify(notificationId, notification)
+                true
+            } catch (_: SecurityException) {
+                false
+            }
+        }
+
+        val notification = buildPrayerNotification(
+            context = context,
+            prayerName = prayerName,
+            prayerArabic = prayerArabic,
+            reminderMin = reminderMin,
+            notificationId = notificationId,
+            vibrateEnabled = vibrateEnabled,
+            isPlayingAzan = false,
+            silentChannelSound = isSilentMode
+        )
+
         return try {
-            NotificationManagerCompat.from(context).notify(notificationId, builder.build())
+            NotificationManagerCompat.from(context).notify(notificationId, notification)
             true
         } catch (_: SecurityException) {
             false
@@ -1427,7 +1570,7 @@ object PrayerNotificationHelper {
         reminderMin: Int,
         soundEnabled: Boolean = true,
         vibrateEnabled: Boolean = true,
-        alarmMode: PrayerAlarmMode = PrayerAlarmMode.NOTIFICATION_ONLY,
+        alarmMode: PrayerAlarmMode = PrayerAlarmMode.ADHAN_ALARM,
         customAdhanUri: String = "",
         deliveryKey: String = ""
     ): PendingIntent {
