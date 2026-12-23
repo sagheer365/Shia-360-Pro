@@ -73,6 +73,8 @@ object PrayerNotificationHelper {
     const val NOTIFICATION_ID_DEMO_TEST = 999
     private const val NOTIFICATION_ID_EVENT_CHECK = 300
     private const val NOTIFICATION_ID_EVENT_CHECK_EVENING = 301
+    private const val EVENT_MORNING_HOUR = 6
+    private const val EVENT_MORNING_MINUTE = 0
     private const val DEDUP_PREFS_NAME = "noor_prayer_alarm_dedup_prefs"
     private const val RLM = "\u200F"
 
@@ -503,15 +505,15 @@ object PrayerNotificationHelper {
             )
         }
 
-        // Double Reminder Shia Islamic Events Check Alarms (Morning 8:30 AM & Evening 7:00 PM)
+        // Double Reminder Shia Islamic Events Check Alarms (Morning 6:00 AM & Evening 7:00 PM)
         val eventCheckMorningIntent = buildEventCheckPendingIntent(context, NOTIFICATION_ID_EVENT_CHECK)
         val eventCheckEveningIntent = buildEventCheckPendingIntent(context, NOTIFICATION_ID_EVENT_CHECK_EVENING)
         alarmManager.cancel(eventCheckMorningIntent)
         alarmManager.cancel(eventCheckEveningIntent)
         if (settings.islamicEventsNotificationEnabled) {
             val morningEventCal = Calendar.getInstance(tz).apply {
-                set(Calendar.HOUR_OF_DAY, 8)
-                set(Calendar.MINUTE, 30)
+                set(Calendar.HOUR_OF_DAY, EVENT_MORNING_HOUR)
+                set(Calendar.MINUTE, EVENT_MORNING_MINUTE)
                 set(Calendar.SECOND, 0)
                 set(Calendar.MILLISECOND, 0)
                 if (timeInMillis <= nowMillis + 2_000L) {
@@ -864,10 +866,26 @@ object PrayerNotificationHelper {
         }
 
         var deliveredKeys = settings.deliveredEventNotificationKeys
+        val eventTz = TimeZone.getTimeZone(summary.city.timeZoneId)
+        val nowCal = Calendar.getInstance(eventTz)
+        val morningWindowCal = Calendar.getInstance(eventTz).apply {
+            set(Calendar.HOUR_OF_DAY, EVENT_MORNING_HOUR)
+            set(Calendar.MINUTE, EVENT_MORNING_MINUTE)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val isBeforeMorningEventWindow = nowCal.timeInMillis < (morningWindowCal.timeInMillis - 5_000L)
 
         for (item in upcomingList) {
             if (item.daysUntil !in enabledOffsets) continue
             val ev = item.event
+
+            // Keep birthday (Wiladat) & death day (Shahadat/Wafat) notifications at or after 6:00 AM
+            if ((ev.eventType == ShiaEventType.WILADAT || ev.eventType == ShiaEventType.SHAHADAT) &&
+                isBeforeMorningEventWindow
+            ) {
+                continue
+            }
 
             // Respect category & type toggles
             if (ev.eventType == ShiaEventType.WILADAT && !settings.wiladatNotificationsEnabled) continue

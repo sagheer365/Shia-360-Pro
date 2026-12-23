@@ -2,9 +2,11 @@ package com.example
 
 import android.Manifest
 import android.content.Intent
+import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.Display
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -163,9 +165,50 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var displayManager: DisplayManager? = null
+    private val highRefreshRateDisplayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {
+            if (displayId == Display.DEFAULT_DISPLAY) applyHighestRefreshRate()
+        }
+
+        override fun onDisplayRemoved(displayId: Int) = Unit
+
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == Display.DEFAULT_DISPLAY) applyHighestRefreshRate()
+        }
+    }
+
+    private fun applyHighestRefreshRate() {
+        runCatching {
+            val dm = displayManager ?: getSystemService(DisplayManager::class.java).also {
+                displayManager = it
+            }
+            val currentDisplay = dm?.getDisplay(Display.DEFAULT_DISPLAY) ?: return
+            val currentMode = currentDisplay.mode ?: return
+            val supportedModes = currentDisplay.supportedModes ?: return
+            val matchingResolutionModes = supportedModes.filter {
+                it.physicalWidth == currentMode.physicalWidth &&
+                    it.physicalHeight == currentMode.physicalHeight
+            }
+            val bestMode = (if (matchingResolutionModes.isNotEmpty()) matchingResolutionModes else supportedModes.toList())
+                .maxByOrNull { it.refreshRate } ?: return
+
+            val params = window.attributes
+            if (params.preferredDisplayModeId != bestMode.modeId) {
+                params.preferredDisplayModeId = bestMode.modeId
+                window.attributes = params
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                window.setFrameRatePowerSavingsBalanced(false)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE))
+        applyHighestRefreshRate()
         PrayerNotificationHelper.createNotificationChannel(this)
         handleIncomingNotificationIntent(intent)
         enableEdgeToEdge()
@@ -303,6 +346,32 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIncomingNotificationIntent(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val dm = displayManager ?: getSystemService(DisplayManager::class.java).also {
+            displayManager = it
+        }
+        dm?.registerDisplayListener(highRefreshRateDisplayListener, null)
+        applyHighestRefreshRate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyHighestRefreshRate()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            applyHighestRefreshRate()
+        }
+    }
+
+    override fun onStop() {
+        displayManager?.unregisterDisplayListener(highRefreshRateDisplayListener)
+        super.onStop()
     }
 
     override fun onTrimMemory(level: Int) {
